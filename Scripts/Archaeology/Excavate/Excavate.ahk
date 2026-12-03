@@ -62,13 +62,15 @@ CheckPixel:
 if (!LLARS_RUNNING)
     return
 
-; Skip this timer sample instead of entering the passive foreground wait while an LLARS GUI has focus.
-if (LLARS_PAUSED || !LLARS_RunRuneScapeHwnd || DllCall("GetForegroundWindow", "Ptr") != LLARS_RunRuneScapeHwnd)
+; Continue observing Watchdog in RuneScape while covered. Paused/invalid
+; captures return -1 and must never change the trigger state.
+if (LLARS_PAUSED || !LLARS_RunRuneScapeHwnd)
     return
 
 LLARS_SetStatus("Monitoring", "Excavation")
 
-if LLARS_PixelMatches("Pixel Coordinate", "Red")
+pixelState := LLARS_WatchdogPixelMatchState("Pixel Coordinate", "Red")
+if (pixelState = 1)
 {
     DisableButton()
     SetTimer, CheckPixel, Off
@@ -101,11 +103,14 @@ ResetCheck:
 if (!LLARS_RUNNING)
     return
 
-; Skip this timer sample instead of entering the passive foreground wait while an LLARS GUI has focus.
-if (LLARS_PAUSED || !LLARS_RunRuneScapeHwnd || DllCall("GetForegroundWindow", "Ptr") != LLARS_RunRuneScapeHwnd)
+; Continue observing Watchdog in RuneScape while covered. Paused/invalid
+; captures return -1 and must never change the trigger state.
+if (LLARS_PAUSED || !LLARS_RunRuneScapeHwnd)
     return
 
-if !LLARS_PixelMatches("Pixel Coordinate", "Red")
+pixelState := LLARS_WatchdogPixelMatchState("Pixel Coordinate", "Red")
+; Rearm after verified non-red, including credible dark RuneScape frames.
+if (pixelState = 0)
 {
     SetTimer, ResetCheck, Off
     SetTimer, CheckPixel, 100
