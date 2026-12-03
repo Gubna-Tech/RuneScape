@@ -12,6 +12,7 @@ required	Backup/Config Backup.bat
 required	Backup/Config Restore.bat
 required	Backup/User Files Snapshot.ps1
 required	Core/LLARS_SetupTools.ahk
+required	Core/LLARS_Watchdog.ahk
 required	Core/LLARS_RunTiming.ahk
 required	Core/LLARS_Support.ahk
 required	Core/LLARS_Update.ahk
@@ -458,3 +459,6 @@ required	Assets/UI/panel_688x142.png
 required	Assets/UI/panel_688x170.png
 required	Assets/UI/panel_1218x67.png
 required	Documentation/Script Instructions/Scripts/Waterfall Fishing/Waterfall Fishing.txt
+required	Documentation/Watchdog/Scripts/Croesus Front/Croesus Front.json
+required	Documentation/Watchdog/Scripts/Archaeology/Excavate/Excavate.json
+required	Documentation/Watchdog/Scripts/Waterfall Fishing/Waterfall Fishing.json

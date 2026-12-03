@@ -2176,10 +2176,14 @@ LLARS_PixelMatchesWithinTolerance(coordinateSection, colorSection, tolerance := 
 }
 
 ; Reads a configured pixel from a compatible Alt1/RuneApps overlay window when available.
-LLARS_PixelMatchesWithinTolerancePrintWindow(coordinateSection, colorSection, tolerance := 0, scope := "script")
+LLARS_PixelMatchesWithinTolerancePrintWindow(coordinateSection, colorSection, tolerance := 0, scope := "script", ByRef sampleAvailable := "")
 {
 	global LLARS_RunRuneScapeHwnd, LLARS_RunStartTick
 	static observedStates := {}
+
+	; A failed or blank off-screen read is UNKNOWN, not a verified non-match.
+	; Background polling must never rearm a color-change trigger on capture failure.
+	sampleAvailable := false
 
 	if !LLARS_ConfigEnabled(colorSection, true, scope)
 		return false
@@ -2248,7 +2252,9 @@ LLARS_PixelMatchesWithinTolerancePrintWindow(coordinateSection, colorSection, to
 
 		captureMethod := ""
 		capturedColor := LLARS_CreatorPrintWindowPixel(hWnd, clientX, clientY, captureMethod)
-		if (capturedColor = "")
+		; A black PrintWindow result for a non-black target may be an empty GPU/layered frame.
+		; Do not treat that as proof the Alt1 status color was cleared.
+		if (capturedColor = "" || (capturedColor = "0x000000" && targetColor != "0x000000"))
 			continue
 
 		if (observedColor = "")
@@ -2270,6 +2276,7 @@ LLARS_PixelMatchesWithinTolerancePrintWindow(coordinateSection, colorSection, to
 
 	if (observedColor != "")
 	{
+		sampleAvailable := true
 		stateKey := (LLARS_RunStartTick + 0) . "|" . scope . "|" . coordinateSection . "|" . colorSection
 		observedToken := "READY|" . observedSource
 		if (!observedStates.HasKey(stateKey) || observedStates[stateKey] != observedToken)
@@ -2295,15 +2302,92 @@ LLARS_PixelMatchesWithinTolerancePrintWindow(coordinateSection, colorSection, to
 
 	; The normal reader is safe only while the selected RuneScape client is the foreground window; otherwise it would wait for focus and defeat this probe.
 	if (DllCall("GetForegroundWindow", "Ptr") = runeScapeHwnd)
+	{
+		sampleAvailable := true
 		return LLARS_PixelMatchesWithinTolerance(coordinateSection, colorSection, tolerance, scope)
+	}
 
 	return false
 }
 
+; Returns 1 for a confirmed Alt1 indicator match, 0 for a confirmed clear
+; indicator, and -1 when sampling is unavailable. Foreground reads retain
+; the original screen-based behavior; covered RuneScape reads the Alt1/RuneApps
+; window without activating or exposing it. Game input remains independently
+; guarded by LLARS_WaitForRuneScape when an action is actually triggered.
+LLARS_Alt1PixelMatchState(coordinateSection, colorSection, scope := "script")
+{
+	global LLARS_RUNNING, LLARS_PAUSED, LLARS_RunRuneScapeHwnd, LLARS_RunStartTick
+	static backgroundReadTicks := {}
+
+	if (!LLARS_RUNNING || LLARS_PAUSED || !LLARS_RunRuneScapeHwnd)
+		return -1
+	if (!DllCall("IsWindow", "Ptr", LLARS_RunRuneScapeHwnd) || !LLARS_IsRuneScapeWindow(LLARS_RunRuneScapeHwnd))
+		return -1
+
+	foregroundHwnd := DllCall("GetForegroundWindow", "Ptr")
+	if (foregroundHwnd = LLARS_RunRuneScapeHwnd)
+		return LLARS_PixelMatches(coordinateSection, colorSection, scope) ? 1 : 0
+
+	; An open LLARS setup/confirmation GUI must not cause a background trigger.
+	if (foregroundHwnd)
+	{
+		foregroundPID := 0
+		DllCall("GetWindowThreadProcessId", "Ptr", foregroundHwnd, "UInt*", foregroundPID)
+		if (foregroundPID = DllCall("GetCurrentProcessId", "UInt"))
+			return -1
+	}
+
+	; Off-screen PrintWindow is heavier than PixelGetColor. Skip excess timer
+	; samples rather than reusing stale match/mismatch results.
+	backgroundKey := (LLARS_RunStartTick + 0) . "|" . scope . "|" . coordinateSection . "|" . colorSection
+	readTick := LLARS_NowMS()
+	if (backgroundReadTicks.HasKey(backgroundKey))
+	{
+		elapsed := readTick - backgroundReadTicks[backgroundKey]
+		if (elapsed >= 0 && elapsed < 350)
+			return -1
+	}
+	backgroundReadTicks[backgroundKey] := readTick
+	sampleAvailable := false
+	matched := LLARS_PixelMatchesWithinTolerancePrintWindow(coordinateSection, colorSection, 0, scope, sampleAvailable)
+	if (!sampleAvailable)
+		return -1
+	return matched ? 1 : 0
+}
+
+; A black watched pixel is credible only if a grid of other points from the
+; SAME off-screen frame has multiple non-black colors. This rejects a zeroed
+; PrintWindow bitmap without assuming a dark game pixel is an empty capture.
+LLARS_CreatorPrintFrameHasScene(bits, width, height)
+{
+	if (!bits || width < 20 || height < 20)
+		return false
+	seenColors := {}
+	visible := 0
+	for _, fx in [0.125, 0.375, 0.625, 0.875]
+	{
+		for _, fy in [0.125, 0.375, 0.625, 0.875]
+		{
+			sx := Floor((width - 1) * fx)
+			sy := Floor((height - 1) * fy)
+			pixel := NumGet(bits + ((sy * width + sx) * 4), 0, "UInt") & 0xFFFFFF
+			if (pixel = 0)
+				continue
+			visible++
+			seenColors[pixel] := true
+			if (visible >= 3 && seenColors.Count() >= 2)
+				return true
+		}
+	}
+	return false
+}
+
 ; Renders a full target-window client into a top-down DIB and samples the requested pixel afterward.
-LLARS_CreatorPrintWindowPixel(hWnd, clientX, clientY, ByRef captureMethod := "")
+LLARS_CreatorPrintWindowPixel(hWnd, clientX, clientY, ByRef captureMethod := "", ByRef verifiedDark := "", checkDarkContent := false)
 {
 	captureMethod := ""
+	verifiedDark := false
 	if (!hWnd || clientX < 0 || clientY < 0)
 		return ""
 	if DllCall("IsIconic", "Ptr", hWnd)
@@ -2359,9 +2443,11 @@ LLARS_CreatorPrintWindowPixel(hWnd, clientX, clientY, ByRef captureMethod := "")
 	{
 		pixel := NumGet(bits + pixelOffset, 0, "UInt")
 		captureMethod := "Full client flags=3"
+		if (checkDarkContent && pixel = 0)
+			verifiedDark := LLARS_CreatorPrintFrameHasScene(bits, clientWidth, clientHeight)
 	}
 
-	if (!printed || pixel = 0)
+	if (!printed || (pixel = 0 && !verifiedDark))
 	{
 		DllCall("ntdll\RtlZeroMemory", "Ptr", bits, "UPtr", bufferBytes)
 		printedClient := DllCall("PrintWindow", "Ptr", hWnd, "Ptr", hMemoryDC, "UInt", 1)
@@ -2370,6 +2456,8 @@ LLARS_CreatorPrintWindowPixel(hWnd, clientX, clientY, ByRef captureMethod := "")
 			printed := true
 			pixel := NumGet(bits + pixelOffset, 0, "UInt")
 			captureMethod := "Full client flags=1"
+			if (checkDarkContent && pixel = 0)
+				verifiedDark := LLARS_CreatorPrintFrameHasScene(bits, clientWidth, clientHeight)
 		}
 	}
 
@@ -2378,7 +2466,7 @@ LLARS_CreatorPrintWindowPixel(hWnd, clientX, clientY, ByRef captureMethod := "")
 	DllCall("gdi32\DeleteObject", "Ptr", hBitmap)
 	DllCall("gdi32\DeleteDC", "Ptr", hMemoryDC)
 
-	if (printed && pixel != 0)
+	if (printed && (pixel != 0 || verifiedDark))
 	{
 		blue := pixel & 0xFF
 		green := (pixel >> 8) & 0xFF

@@ -330,12 +330,42 @@ Gui Combo: Add, Text, x20 y350 w440 h22 Center BackgroundTrans, Helpers
 Gui Combo: Font, s10 Bold c24324A, Segoe UI
 Gui Combo: Add, Button, x20 y377 w210 h35 gLLARS_OpenCoordinateVerifier, Coordinate Verifier
 Gui Combo: Add, Button, x250 y377 w210 h35 gLLARS_OpenTimerHelper, Timer Helper
-Gui Combo: Add, Button, x130 y428 w220 h33 gCloseCombo, Close Setup
+; Only scripts shipping an approved, relative Watchdog profile display the
+; additional importer. Keep every other script's Setup geometry unchanged.
+if (LLARS_WatchdogHasProfile())
+{
+    Gui Combo: Add, Button, x130 y419 w220 h33 gLLARS_OpenWatchdog, Watchdog
+    setupCloseY := 461
+    setupHeight := 509
+}
+else
+{
+    setupCloseY := 428
+    setupHeight := 475
+}
+Gui Combo: Add, Button, % "x130 y" . setupCloseY . " w220 h33 gCloseCombo", Close Setup
 Gui Combo: -ToolWindow +E0x40000
 Gui Combo: -caption
-Gui Combo: Show, Center w480 h475, Setup
+Gui Combo: Show, % "Center w480 h" . setupHeight, Setup
 LLARS_VisualFinish("Combo")
 LLARS_DeveloperUIAction("Setup")
+return
+
+; Watchdog profile setup is read-only; importing is performed inside RuneScape.
+LLARS_OpenWatchdog:
+LLARS_WatchdogShow()
+return
+
+LLARS_WatchdogCopyButton:
+LLARS_WatchdogCopy()
+return
+
+LLARS_WatchdogCloseButton:
+WatchdogGuiClose:
+WatchdogGuiEscape:
+Gui, Watchdog:Destroy
+LLARSWatchdogProfileContent := ""
+Gui, Combo:Show
 return
 
 ; The same Header Appearance panel is available from the Setup menu.
@@ -412,6 +442,8 @@ return
 
 ; Returns from Setup to the main LLARS window.
 closecombo:
+Gui, Watchdog:Destroy
+LLARSWatchdogProfileContent := ""
 LLARS_DeveloperUIAction("Setup", "Closed")
 Gui Combo: Destroy
 Gui SetupCheck: Destroy
@@ -1162,25 +1194,26 @@ LLARS_ShowCoordinatePreview(x1, y1, x2, y2)
 		height := border * 2
 
 	; These are top-level layered + transparent windows.
+	; ClientToScreen supplies screen pixels, so keep these border strips -DPIScale.
 
-	Gui, 14: +AlwaysOnTop -Caption -Border +ToolWindow +E0x08080020 +HwndoverlayTopHwnd
+	Gui, 14: -DPIScale +AlwaysOnTop -Caption -Border +ToolWindow +E0x08080020 +HwndoverlayTopHwnd
 	Gui, 14: Color, Red
 	Gui, 14: Show, NoActivate x%left% y%top% w%width% h%border%, LLARSCoordinatePreviewTop
 	LLARS_MakeCoordinateOverlayLayered(overlayTopHwnd)
 
 	bottomY := top + height - border
-	Gui, 15: +AlwaysOnTop -Caption -Border +ToolWindow +E0x08080020 +HwndoverlayBottomHwnd
+	Gui, 15: -DPIScale +AlwaysOnTop -Caption -Border +ToolWindow +E0x08080020 +HwndoverlayBottomHwnd
 	Gui, 15: Color, Red
 	Gui, 15: Show, NoActivate x%left% y%bottomY% w%width% h%border%, LLARSCoordinatePreviewBottom
 	LLARS_MakeCoordinateOverlayLayered(overlayBottomHwnd)
 
-	Gui, 16: +AlwaysOnTop -Caption -Border +ToolWindow +E0x08080020 +HwndoverlayLeftHwnd
+	Gui, 16: -DPIScale +AlwaysOnTop -Caption -Border +ToolWindow +E0x08080020 +HwndoverlayLeftHwnd
 	Gui, 16: Color, Red
 	Gui, 16: Show, NoActivate x%left% y%top% w%border% h%height%, LLARSCoordinatePreviewLeft
 	LLARS_MakeCoordinateOverlayLayered(overlayLeftHwnd)
 
 	rightX := left + width - border
-	Gui, 17: +AlwaysOnTop -Caption -Border +ToolWindow +E0x08080020 +HwndoverlayRightHwnd
+	Gui, 17: -DPIScale +AlwaysOnTop -Caption -Border +ToolWindow +E0x08080020 +HwndoverlayRightHwnd
 	Gui, 17: Color, Red
 	Gui, 17: Show, NoActivate x%rightX% y%top% w%border% h%height%, LLARSCoordinatePreviewRight
 	LLARS_MakeCoordinateOverlayLayered(overlayRightHwnd)
