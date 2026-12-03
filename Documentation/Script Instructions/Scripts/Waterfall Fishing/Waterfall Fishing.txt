@@ -3,22 +3,33 @@ Script variant: Waterfall Fishing (Standard)
 
 BEFORE YOU START
 
-- ALT1 IS REQUIRED FOR THIS SCRIPT TO WORK!
+- THE RUNESCAPE WATCHDOG PLUGIN IS REQUIRED FOR THIS SCRIPT.
+- The included Fishing profile waits 45 seconds without Fishing XP.
+- Your original red marker is now a smaller default rectangle (x=1607, y=3, width=113, height=111); most users should redraw it to match their RuneScape layout and display scaling.
 
 STEPS TO RUN
 
-1. Open Alt1 AFK Warden and set its no-XP alert for Fishing to about 45 seconds. Wait for the warning to turn red before capturing its position and color.
+1. Install and enable Watchdog from RuneScape's Plugin Hub.
 
-2. Open Setup > Coordinates and capture [Pixel Coordinate] on the red Alt1 AFK Warden warning after it appears. Capture the warning itself, not a pixel in RuneScape.
+2. In LLARS, open Setup > Watchdog. The JSON is automatically copied, and the same code remains selectable (Copy Code Again is available).
 
-3. Open Setup > Colors and capture [Red] from that warning while it is red. Do not capture its normal color.
+3. In RuneScape, press F8, choose Import in Watchdog's upper-right corner, paste the copied JSON, and enable the alert.
 
-4. Capture [Fishing Spot] as a rectangle covering the clickable part of the Waterfall fishing spot.
+4. To reposition or resize the marker, press F8, open the imported alert named "Fishing - Idle Xp" and find its LAST node, "Screen Marker - Colored Box".
 
-5. Check the Setup Checklist and resolve any Missing or Invalid entries before starting.
+5. Click the coordinates shown in the "rect" field of that last node. Watchdog lets you draw a NEW rectangle to fit your screen, UI layout, and zoom. You generally do not need to change the timer, graph, skill, or color.
 
-6. Press Start and choose how long you want to run. When the Alt1 warning turns red, check that the script clicks your saved fishing spot and resumes fishing.
+6. Confirm that the red marker is visible inside RuneScape after 45 seconds without Fishing XP. Adjust the Watchdog rectangle before calibration if it covers the wrong part of your RuneScape interface.
+
+7. In LLARS Setup > Coordinates, capture [Pixel Coordinate] on a solid red pixel INSIDE the marker when shown; in Setup > Colors capture [Red] from the same visible marker. Recapture these settings if you later move or resize the Watchdog rectangle.
+
+8. Capture [Fishing Spot] around the clickable waterfall fishing spot.
+
+9. Use Setup > Check Setup, then Start and validate a complete red > action > clear > rearm cycle.
 
 ADDITIONAL SCRIPT NOTES
 
-- Timing: Keep the default Sleep values unless actions happen too early or too late. You can adjust them in Setup > Timer; test a full cycle after each change.
+- Default sleep ranges can be adjusted in Setup > Timer after testing an entire cycle.
+- The marker must appear inside RuneScape; the old external-overlay pixel reader is not used for this script.
+- Foreground color changes are read normally. When another window covers RuneScape, LLARS tries a bounded background client capture; GPU rendering may prevent reliable off-screen sampling. Background dark pixels can count as clear only if the same frame has other visible game pixels. Fully blank or stale captures remain untrusted and never trigger/rearm; some GPU renderers may still fail this test.
+- The included Fishing alert is named Fishing - Idle Xp. It has not yet been field-validated for every viewport or plugin version.

@@ -3,22 +3,34 @@ Script variant: Croesus Front (Standard)
 
 BEFORE YOU START
 
-- ALT1 IS REQUIRED FOR THIS SCRIPT TO WORK!
+- THE RUNESCAPE WATCHDOG PLUGIN IS REQUIRED FOR THIS SCRIPT.
+- The included Hunter profile waits 14 seconds without Hunter XP.
+- The imported red marker starts at x=1607, y=3, width=113, height=111; most users should redraw it to match their RuneScape layout and display scaling.
 
 STEPS TO RUN
 
-1. Open Alt1 AFK Warden and set its no-XP alert for Decaying Guard to about 14 seconds. Wait for the warning to turn red before capturing its position and color.
+1. Install and enable Watchdog from RuneScape's Plugin Hub.
 
-2. Open Setup > Coordinates and capture [Pixel Coordinate] on the red Alt1 AFK Warden warning after it appears. Capture the warning itself, not a pixel in RuneScape.
+2. In LLARS, open Setup > Watchdog. The JSON is automatically copied, and the same code remains selectable (Copy Code Again is available).
 
-3. Open Setup > Colors and capture [Red] from that warning while it is red. Do not capture its normal color.
+3. In RuneScape, press F8, choose Import in Watchdog's upper-right corner, paste the copied JSON, and enable the alert.
 
-4. Capture [Guard Location] over the Decaying Guard you want to click when the no-XP warning turns red.
+4. To reposition or resize the marker, press F8, open the imported alert named "Croesus Front, Decaying Guards - Idle Xp" and find its LAST node, "Screen Marker - Colored Box".
 
-5. Check the Setup Checklist and resolve any Missing or Invalid entries before starting.
+5. Click the coordinates shown in the "rect" field of that last node. Watchdog lets you draw a NEW rectangle to fit your screen, UI layout, and zoom. You generally do not need to change the timer, graph, skill, or color.
 
-6. Press Start and choose how long you want to run. When the Alt1 warning turns red, check that the script clicks your saved guard location and resumes gathering.
+6. Confirm that the red marker is visible inside RuneScape after 14 seconds without Hunter XP. Adjust the Watchdog rectangle before calibration if it covers the wrong part of your RuneScape interface.
+
+7. In LLARS Setup > Coordinates, capture [Pixel Coordinate] on a solid red pixel INSIDE the marker when shown; in Setup > Colors capture [Red] from the same visible marker. Recapture these settings if you later move or resize the Watchdog rectangle.
+
+8. Capture [Guard Location] around the Decaying Guard you want LLARS to click.
+
+9. Use Setup > Check Setup, then Start and validate a complete red > action > clear > rearm cycle.
 
 ADDITIONAL SCRIPT NOTES
 
-- Timing: Keep the default Sleep values unless actions happen too early or too late. You can adjust them in Setup > Timer; test a full cycle after each change.
+- You may adjust the script's [Sleep Timer] using Setup > Timer after completing a full cycle.
+- The original guard click and timer behavior are unchanged.
+- Watchdog's marker is drawn inside RuneScape itself, not in a separate window.
+- Foreground marker reads use the original visible pixel reader. When RuneScape is covered, LLARS uses a limited PrintWindow capture. Completely blank or stale captures cannot be guaranteed to show a marker clearing; a failed/uncertain read never triggers or rearms the script.
+- These script-specific imports and background clear behavior require native RuneScape/Watchdog field testing.
