@@ -21,6 +21,7 @@ LLARS_StartRun()
 
 	if (ConfigError())
 		return false
+	LLARS_TargetingCaptureRunStart()
 
 	if IsFunc("LLARS_TimerStopAll")
 		LLARS_TimerStopAll()
@@ -82,7 +83,10 @@ LLARS_StartRun()
 	}
 
 	Gosub, UpdateEstimatedTime
-	Gui, 1:Show
+	if (LLARS_TargetingIsUnlocked())
+		Gui, 1:Show, NoActivate
+	else
+		Gui, 1:Show
 	Sleep, 500
 	SetTimer, UpdateEstimatedTime, 250
 	if IsFunc("LLARS_ActivateRuneScapeAtRunStart")
@@ -109,6 +113,7 @@ LLARS_StartUntilDoneRun()
 
 	if (ConfigError())
 		return false
+	LLARS_TargetingCaptureRunStart()
 
 	if IsFunc("LLARS_TimerStopAll")
 		LLARS_TimerStopAll()
@@ -169,6 +174,7 @@ LLARS_StartTimerRun()
 
 	if (ConfigError())
 		return false
+	LLARS_TargetingCaptureRunStart()
 
 	if IsFunc("LLARS_TimerStopAll")
 		LLARS_TimerStopAll()
@@ -306,7 +312,7 @@ LLARS_BeginLoop()
 	EstFinalSleepEndTick := 0
 	EstLoopStartTick := LLARS_NowMS()
 	LLARS_DeveloperAction("Loop Started || " . (count2 + 1) . "/" . runcount3)
-	if IsFunc("LLARS_WaitForRuneScape")
+	if (!LLARS_TargetingIsUnlocked() && IsFunc("LLARS_WaitForRuneScape"))
 		LLARS_WaitForRuneScape("RunCount loop start")
 
 	++count
@@ -606,7 +612,7 @@ LLARS_RandomSleep()
 	SetTimer, UpdateCountdown, Off
 	SetTimer, UpdateCountdown, 1000
 	Sleep, %RandomSleepAmount%
-	if (LLARS_RUNNING && IsFunc("LLARS_WaitForRuneScape"))
+	if (LLARS_RUNNING && !LLARS_TargetingIsUnlocked() && IsFunc("LLARS_WaitForRuneScape"))
 		LLARS_WaitForRuneScape("Random Sleep complete")
 	SetTimer, UpdateCountdown, Off
 

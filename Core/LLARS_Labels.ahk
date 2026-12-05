@@ -128,6 +128,9 @@ if (LLARS_ConfigCaptureActive = "")
     Return
 cancelledCaptureKind := LLARS_ConfigCaptureActive
 LLARS_ConfigCaptureActive := ""
+LLARS_ConfigCaptureHoverHwnd := 0
+LLARS_ConfigCaptureTargetHwnd := 0
+LLARS_ConfigCaptureRightClickEvent := false
 SetTimer, CheckClicks, Off
 SetTimer, CheckClicksPixel, Off
 SetTimer, CheckColorClick, Off
@@ -151,6 +154,7 @@ return
 ; Developer Mode remains available independently of normal control locking.
 LLARS_AlwaysOnHotkeyWatchdog:
 LLARS_EnableDeveloperHotkey(LLARS_lhk5)
+LLARS_TargetingObserveExternal()
 return
 
 ; Updates the temporary Random Sleep countdown shown in the status area.
@@ -330,25 +334,42 @@ Gui Combo: Add, Text, x20 y350 w440 h22 Center BackgroundTrans, Helpers
 Gui Combo: Font, s10 Bold c24324A, Segoe UI
 Gui Combo: Add, Button, x20 y377 w210 h35 gLLARS_OpenCoordinateVerifier, Coordinate Verifier
 Gui Combo: Add, Button, x250 y377 w210 h35 gLLARS_OpenTimerHelper, Timer Helper
-; Only scripts shipping an approved, relative Watchdog profile display the
-; additional importer. Keep every other script's Setup geometry unchanged.
+; Window Targeting is installation-wide. Center the lone button under the
+; two Helpers controls, or pair it evenly with a script-specific Watchdog.
 if (LLARS_WatchdogHasProfile())
 {
-    Gui Combo: Add, Button, x130 y419 w220 h33 gLLARS_OpenWatchdog, Watchdog
-    setupCloseY := 461
-    setupHeight := 509
+    Gui Combo: Add, Button, x20 y419 w210 h33 gLLARS_OpenWindowTargeting, Window Targeting
+    Gui Combo: Add, Button, x250 y419 w210 h33 gLLARS_OpenWatchdog, Watchdog
 }
 else
-{
-    setupCloseY := 428
-    setupHeight := 475
-}
+    Gui Combo: Add, Button, x135 y419 w210 h33 gLLARS_OpenWindowTargeting, Window Targeting
+setupCloseY := 467
+setupHeight := 515
 Gui Combo: Add, Button, % "x130 y" . setupCloseY . " w220 h33 gCloseCombo", Close Setup
 Gui Combo: -ToolWindow +E0x40000
 Gui Combo: -caption
 Gui Combo: Show, % "Center w480 h" . setupHeight, Setup
 LLARS_VisualFinish("Combo")
 LLARS_DeveloperUIAction("Setup")
+return
+
+; Installation-wide runtime target selector; Setup writes the root LLARS Config.ini.
+LLARS_OpenWindowTargeting:
+LLARS_TargetingShow()
+return
+
+LLARS_TargetingModeChanged:
+LLARS_TargetingUpdateEdit()
+return
+
+LLARS_TargetingSaveButton:
+LLARS_TargetingSave()
+return
+
+LLARS_TargetingCloseButton:
+TargetingGuiClose:
+TargetingGuiEscape:
+Gui, Targeting:Destroy
 return
 
 ; Watchdog profile setup is read-only; importing is performed inside RuneScape.
@@ -442,6 +463,7 @@ return
 
 ; Returns from Setup to the main LLARS window.
 closecombo:
+Gui, Targeting:Destroy
 Gui, Watchdog:Destroy
 LLARSWatchdogProfileContent := ""
 LLARS_DeveloperUIAction("Setup", "Closed")
@@ -931,6 +953,8 @@ return
 ; automatically included without requiring their names in the script.
 Coordinates:
 LLARS_ConfigCaptureActive := ""
+LLARS_ConfigCaptureHoverHwnd := 0
+LLARS_ConfigCaptureTargetHwnd := 0
 LLARS_MainSavePosition()
 Gui 1: Hide
 LLARS_DeveloperUIAction("Setup", "Closed")
@@ -1006,6 +1030,8 @@ return
 
 ; Closes the coordinate editor and returns to the main LLARS window.
 Close:
+LLARS_ConfigCaptureHoverHwnd := 0
+LLARS_ConfigCaptureTargetHwnd := 0
 LLARS_DeveloperUIAction("Coordinates", "Closed")
 Gui 2: Destroy
 LLARS_VisualRestoreMain()
@@ -1048,11 +1074,15 @@ pointCoordinateSection := hasPointCoordinateKeys
 if (pointCoordinateSection)
 {
     Gui, 2: Hide
-    LLARS_ActivateValidatedRuneScape()
+    if (!LLARS_TargetingIsUnlocked())
+        LLARS_ActivateValidatedRuneScape()
+    LLARS_ConfigCaptureHoverHwnd := 0
+    LLARS_ConfigCaptureTargetHwnd := 0
     x := ""
     y := ""
     ButtonText := selectedSection
     CoordinateRButtonWasDown := false
+    LLARS_ConfigCaptureRightClickEvent := false
     LLARS_VisualCapturePrompt("11", "Update Coordinates", "Right-click the pixel for [ " . selectedSection . " ]")
     LLARS_ConfigCaptureActive := "coordinate"
     SetTimer, CheckClicksPixel, 10
@@ -1061,7 +1091,10 @@ if (pointCoordinateSection)
 else
 {
     Gui, 2: Hide
-    LLARS_ActivateValidatedRuneScape()
+    if (!LLARS_TargetingIsUnlocked())
+        LLARS_ActivateValidatedRuneScape()
+    LLARS_ConfigCaptureHoverHwnd := 0
+    LLARS_ConfigCaptureTargetHwnd := 0
     ClickCount := 0
     xmin := ""
     ymin := ""
@@ -1069,6 +1102,7 @@ else
     ymax := ""
     ButtonText := selectedSection
     CoordinateRButtonWasDown := false
+    LLARS_ConfigCaptureRightClickEvent := false
     LLARS_VisualCapturePrompt("11", "Update Coordinates", "Right-click the top-left corner for [ " . selectedSection . " ]")
     LLARS_ConfigCaptureActive := "coordinate"
     SetTimer, CheckClicks, 10
@@ -1084,11 +1118,24 @@ if GetKeyState("Esc", "P")
     Return
 }
 
-CoordinateRButtonDown := GetKeyState("RButton")
+CoordinateRButtonDown := (LLARS_ConfigCaptureRightClickEvent || GetKeyState("RButton", "P"))
+if (LLARS_TargetingIsUnlocked() && !CoordinateRButtonDown)
+    LLARS_ConfigCaptureHoverHwnd := LLARS_CaptureSetupHoverWindow()
 if (CoordinateRButtonDown && !CoordinateRButtonWasDown)
 {
-	if !LLARS_CaptureRuneScapeClientPoint(MouseX, MouseY)
-		return
+    ; Latch immediately: the timer and mouse hook must never count one click twice.
+    CoordinateRButtonWasDown := true
+    clickedHwnd := 0
+    expectedHwnd := (ClickCount > 0 && LLARS_TargetingIsUnlocked()) ? LLARS_ConfigCaptureTargetHwnd : 0
+    if !LLARS_CaptureRuneScapeClientPoint(MouseX, MouseY, clickedHwnd, expectedHwnd, captureReason)
+    {
+        LLARS_DeveloperAction("Coordinates || Capture Rejected || " . captureReason, false)
+        return
+    }
+    if (ClickCount = 0)
+        LLARS_ConfigCaptureTargetHwnd := clickedHwnd
+    if (ClickCount = 0 && LLARS_TargetingIsUnlocked())
+        LLARS_TargetingRememberExternal(clickedHwnd)
 	ClickCount++
 	if (ClickCount = 1)
 	{
@@ -1106,7 +1153,8 @@ if (CoordinateRButtonDown && !CoordinateRButtonWasDown)
 		ymax := MouseY
 
 		; Show the selected area while the saved confirmation is visible.
-		LLARS_ShowCoordinatePreview(xmin, ymin, xmax, ymax)
+		LLARS_ShowCoordinatePreview(xmin, ymin, xmax, ymax
+            , LLARS_TargetingIsUnlocked() ? LLARS_ConfigCaptureTargetHwnd : 0)
 		SetTimer, CheckClicks, Off
         LLARS_ConfigCaptureActive := ""
 		configFile := (coordinateConfigFile != "") ? coordinateConfigFile : ((ButtonText = "Logout") ? LLARS_CONFIG_FILE : "Config.ini")
@@ -1118,6 +1166,8 @@ if (CoordinateRButtonDown && !CoordinateRButtonWasDown)
 		coordinateConfigDisplay := (configFile = LLARS_CONFIG_FILE) ? "LLARS Config.ini" : "Config.ini"
 		LLARS_VisualConfigNotice("COORDINATES UPDATED", selectedSection, "Saved to " . coordinateConfigDisplay, 1500)
 		LLARS_HideCoordinatePreview()
+        LLARS_ConfigCaptureHoverHwnd := 0
+        LLARS_ConfigCaptureTargetHwnd := 0
 		LLARS_DeveloperUIAction("Coordinates", "Closed")
 		Gui, 2: Destroy
 		LLARS_VisualRestoreMain()
@@ -1138,11 +1188,22 @@ if GetKeyState("Esc", "P")
     Return
 }
 
-CoordinateRButtonDown := GetKeyState("RButton")
+CoordinateRButtonDown := (LLARS_ConfigCaptureRightClickEvent || GetKeyState("RButton", "P"))
+if (LLARS_TargetingIsUnlocked() && !CoordinateRButtonDown)
+    LLARS_ConfigCaptureHoverHwnd := LLARS_CaptureSetupHoverWindow()
 if (CoordinateRButtonDown && !CoordinateRButtonWasDown)
 {
-	if !LLARS_CaptureRuneScapeClientPoint(MouseX, MouseY)
-		return
+    ; Latch immediately: the timer and mouse hook must never count one click twice.
+    CoordinateRButtonWasDown := true
+    clickedHwnd := 0
+    if !LLARS_CaptureRuneScapeClientPoint(MouseX, MouseY, clickedHwnd, 0, captureReason)
+    {
+        LLARS_DeveloperAction("Coordinates || Capture Rejected || " . captureReason, false)
+        return
+    }
+    LLARS_ConfigCaptureTargetHwnd := clickedHwnd
+    if (LLARS_TargetingIsUnlocked())
+        LLARS_TargetingRememberExternal(clickedHwnd)
 	Gui 11: Destroy
 	Gui 11u: Destroy
 	x := MouseX
@@ -1160,6 +1221,8 @@ if (CoordinateRButtonDown && !CoordinateRButtonWasDown)
 	LLARS_DeveloperAction("Coordinates || " . selectedSection . " || X=" . x . " || Y=" . y, false)
 	coordinateConfigDisplay := (configFile = LLARS_CONFIG_FILE) ? "LLARS Config.ini" : "Config.ini"
 	LLARS_VisualConfigNotice("COORDINATES UPDATED", selectedSection, "Saved to " . coordinateConfigDisplay, 1500)
+    LLARS_ConfigCaptureHoverHwnd := 0
+    LLARS_ConfigCaptureTargetHwnd := 0
 	LLARS_DeveloperUIAction("Coordinates", "Closed")
 	Gui, 2: Destroy
 	LLARS_VisualRestoreMain()
@@ -1170,14 +1233,30 @@ CoordinateRButtonWasDown := CoordinateRButtonDown
 
 return
 
+; A transient context menu can take focus before a 10-ms timer sees a
+; quick right-click. This Setup-only, pass-through mouse hook processes the
+; press immediately without blocking the user's normal right-click.
+#If (LLARS_ConfigCaptureActive = "coordinate")
+~*RButton::
+    LLARS_ConfigCaptureRightClickEvent := true
+    if (pointCoordinateSection)
+        GoSub, CheckClicksPixel
+    else
+        GoSub, CheckClicks
+    LLARS_ConfigCaptureRightClickEvent := false
+return
+#If
+
 ; Draws a temporary border around a two-click coordinate range so the user
 ; can visually confirm the saved rectangle before continuing.
-LLARS_ShowCoordinatePreview(x1, y1, x2, y2)
+LLARS_ShowCoordinatePreview(x1, y1, x2, y2, captureHwnd := 0)
 {
 	LLARS_HideCoordinatePreview()
 
-	; Mouse coordinates are captured relative to the RuneScape client area.
-	if (!LLARS_ClientToScreen(x1, y1) || !LLARS_ClientToScreen(x2, y2))
+    ; A Multiple Applications capture must draw on the same client that
+    ; supplied both points, even after a right-click opens a context menu.
+	if (!LLARS_ClientToScreen(x1, y1, captureHwnd)
+        || !LLARS_ClientToScreen(x2, y2, captureHwnd))
 		return false
 	border := 3
 	left := (x1 < x2) ? x1 : x2
@@ -1314,43 +1393,112 @@ LLARS_HideDeveloperCoordinateOverlay:
 LLARS_HideCoordinatePreview()
 return
 
-; Captures an actual physical cursor point through the RuneScape client.
-; If focus is missing we DO NOT write incorrect coordinates to Config.ini.
-LLARS_CaptureRuneScapeClientPoint(ByRef clientX, ByRef clientY)
+; Resolve the external application directly beneath the physical pointer for
+; Setup capture. Foreground lookup alone can select a context-menu popup after
+; the right mouse button is pressed, even though the click was in an app.
+LLARS_CaptureSetupHoverWindow()
 {
-    global LLARS_RunRuneScapeHwnd
-    hwnd := 0
-    if (LLARS_RunRuneScapeHwnd && DllCall("user32\IsWindow", "Ptr", LLARS_RunRuneScapeHwnd)
-        && LLARS_IsRuneScapeWindow(LLARS_RunRuneScapeHwnd))
-        hwnd := LLARS_RunRuneScapeHwnd
-    if (!hwnd)
+    VarSetCapacity(point, 8, 0)
+    if !DllCall("user32\GetCursorPos", "Ptr", &point)
+        return 0
+    ; Win32 POINT is two signed 32-bit fields passed by value as 64 bits.
+    pointedHwnd := DllCall("user32\WindowFromPoint", "Int64", NumGet(point, 0, "Int64"), "Ptr")
+    if (!pointedHwnd)
+        return 0
+    rootHwnd := DllCall("user32\GetAncestor", "Ptr", pointedHwnd, "UInt", 2, "Ptr")
+    if (rootHwnd)
+        pointedHwnd := rootHwnd
+    if (!LLARS_TargetingSafeWindow(pointedHwnd))
+        return 0
+    WinGetClass, pointedClass, ahk_id %pointedHwnd%
+    ; A right-click may create a transient popup before the timer samples it.
+    ; For native menus, use their owned root if it is a safe application window.
+    if (pointedClass = "#32768")
     {
-        hwnd := DllCall("user32\GetForegroundWindow", "Ptr")
-        if (!hwnd || !LLARS_IsRuneScapeWindow(hwnd))
-            hwnd := LLARS_FindRuneScapeWindow()
+        ownerHwnd := DllCall("user32\GetAncestor", "Ptr", pointedHwnd, "UInt", 3, "Ptr")
+        return (ownerHwnd != pointedHwnd && LLARS_TargetingSafeWindow(ownerHwnd)) ? ownerHwnd : 0
+    }
+    if (pointedClass = "tooltips_class32")
+        return 0
+    return pointedHwnd
+}
+
+; Capture client-relative coordinates using the actual window the user clicked.
+; In Multiple mode a pre-click hover HWND survives native context-menu focus
+; changes. A rectangle's second point must belong to that same client.
+LLARS_CaptureRuneScapeClientPoint(ByRef clientX, ByRef clientY, ByRef capturedHwnd := "", requiredHwnd := 0, ByRef captureReason := "")
+{
+    global LLARS_RunRuneScapeHwnd, LLARS_ConfigCaptureHoverHwnd
+    capturedHwnd := 0
+    captureReason := "No eligible window"
+    if (LLARS_TargetingIsUnlocked())
+    {
+        hwnd := LLARS_CaptureSetupHoverWindow()
+        if (!hwnd)
+            hwnd := LLARS_ConfigCaptureHoverHwnd
+        if (!LLARS_TargetingSafeWindow(hwnd))
+            return false
+        if (requiredHwnd && hwnd != requiredHwnd)
+        {
+            captureReason := "Rectangle corners must use the same application"
+            return false
+        }
+    }
+    else
+    {
+        hwnd := 0
+        if (LLARS_RunRuneScapeHwnd && DllCall("user32\IsWindow", "Ptr", LLARS_RunRuneScapeHwnd)
+            && LLARS_IsRuneScapeWindow(LLARS_RunRuneScapeHwnd))
+            hwnd := LLARS_RunRuneScapeHwnd
+        if (!hwnd)
+        {
+            hwnd := DllCall("user32\GetForegroundWindow", "Ptr")
+            if (!hwnd || !LLARS_IsRuneScapeWindow(hwnd))
+                hwnd := LLARS_FindRuneScapeWindow()
+        }
     }
     if (!hwnd)
         return false
     if !LLARS_AHI_CursorClientPoint(hwnd, clientX, clientY)
+    {
+        captureReason := "Could not read client-relative pointer position"
         return false
+    }
     VarSetCapacity(clientRect, 16, 0)
     if !DllCall("user32\GetClientRect", "Ptr", hwnd, "Ptr", &clientRect)
+    {
+        captureReason := "Could not read window client area"
         return false
-    return (clientX >= 0 && clientY >= 0 && clientX < NumGet(clientRect, 8, "Int")
+    }
+    if !(clientX >= 0 && clientY >= 0 && clientX < NumGet(clientRect, 8, "Int")
         && clientY < NumGet(clientRect, 12, "Int"))
+    {
+        captureReason := "Pointer is outside the application client area"
+        return false
+    }
+    capturedHwnd := hwnd
+    return true
 }
 
-; The red target preview and click conversion share the SAME RuneScape HWND.
-LLARS_ClientToScreen(ByRef x, ByRef y)
+; Convert using the captured client when provided, not a transient foreground
+; menu; other callers retain the existing target-resolution behavior.
+LLARS_ClientToScreen(ByRef x, ByRef y, captureHwnd := 0)
 {
     global LLARS_RunRuneScapeHwnd
-    hwnd := (LLARS_RunRuneScapeHwnd && DllCall("user32\IsWindow", "Ptr", LLARS_RunRuneScapeHwnd)
-        && LLARS_IsRuneScapeWindow(LLARS_RunRuneScapeHwnd)) ? LLARS_RunRuneScapeHwnd : 0
-    if (!hwnd)
+    if (captureHwnd && LLARS_TargetingIsUnlocked())
+        hwnd := LLARS_TargetingSafeWindow(captureHwnd) ? captureHwnd : 0
+    else if (LLARS_TargetingIsUnlocked())
+        hwnd := LLARS_TargetingForeground()
+    else
     {
-        hwnd := DllCall("user32\GetForegroundWindow", "Ptr")
-        if (!hwnd || !LLARS_IsRuneScapeWindow(hwnd))
-            hwnd := LLARS_FindRuneScapeWindow()
+        hwnd := (LLARS_RunRuneScapeHwnd && DllCall("user32\IsWindow", "Ptr", LLARS_RunRuneScapeHwnd)
+            && LLARS_IsRuneScapeWindow(LLARS_RunRuneScapeHwnd)) ? LLARS_RunRuneScapeHwnd : 0
+        if (!hwnd)
+        {
+            hwnd := DllCall("user32\GetForegroundWindow", "Ptr")
+            if (!hwnd || !LLARS_IsRuneScapeWindow(hwnd))
+                hwnd := LLARS_FindRuneScapeWindow()
+        }
     }
     if (!hwnd || !LLARS_AHI_ClientPointToScreen(x, y, hwnd, screenX, screenY))
         return false

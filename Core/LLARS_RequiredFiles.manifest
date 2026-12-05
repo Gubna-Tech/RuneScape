@@ -13,6 +13,7 @@ required	Backup/Config Restore.bat
 required	Backup/User Files Snapshot.ps1
 required	Core/LLARS_SetupTools.ahk
 required	Core/LLARS_Watchdog.ahk
+required	Core/LLARS_Targeting.ahk
 required	Core/LLARS_RunTiming.ahk
 required	Core/LLARS_Support.ahk
 required	Core/LLARS_Update.ahk

@@ -7,9 +7,6 @@
 #Include %A_ScriptDir%\..\Core\LLARS_Config.ahk
 SetBatchLines, -1
 
-EnvGet, LLARSValidationMode, LLARS_VALIDATION_MODE
-if (LLARSValidationMode = "1")
-	ExitApp
 
 SplitPath, A_ScriptDir, , GeneratorRoot
 GeneratorScriptsRoot := GeneratorRoot . "\Scripts"
@@ -856,9 +853,9 @@ Generator_ShowScriptDetails()
 	Gui, Identity:Add, Edit, x130 y119 w315 h55 vGeneratorCreatorDescription, %GeneratorCreatorDescription%
 	Gui, Identity:Add, Text, x16 y191 w100, Author (optional)
 	Gui, Identity:Add, Edit, x130 y186 w315 h24 vGeneratorCreatorAuthor, %GeneratorCreatorAuthor%
-    Gui, Identity:Add, Text, x16 y225 w114, Target app (optional)
+    Gui, Identity:Add, Text, x16 y225 w114, Legacy target app
     Gui, Identity:Add, Edit, x130 y220 w315 h24 vGeneratorTargetExe, %GeneratorTargetExe%
-    Gui, Identity:Add, Text, x130 y247 w315 h33 +Wrap, Leave blank for RuneScape. For another program enter its .exe name (e.g. notepad.exe), not a path.
+    Gui, Identity:Add, Text, x130 y247 w315 h33 +Wrap, Global Setup -> Window Targeting controls active targeting. Leave this field blank for new scripts.
 	Gui, Identity:Add, CheckBox, x20 y287 w410 h25 vGeneratorRegisterSelector Checked%GeneratorRegisterSelector%, Show this script in LLARS Selector
 	Gui, Identity:Add, Text, x20 y316 w425 h56, Choose a category and describe what your script does. Adding it to Selector makes it easier to launch later. Existing scripts stay safe.
 	Gui, Identity:Add, Button, x128 y378 w130 h32 gGeneratorIdentitySave Default, Save Information
@@ -1993,7 +1990,7 @@ Generator_GuidePageText(page)
         text := "Open Review & Save. Read the result under Check your script for missing information.`n`n"
         text .= "If Errors are greater than zero, click Explain Issues. Fix the named step or Setup Value and check again. Warnings can be reviewed without blocking creation.`n`n"
         text .= "Enter your Script name at the bottom. Click Script Details to add a description and category.`n`n"
-        text .= "For a script designed for another Windows program, enter its executable name (for example notepad.exe) in Target app (optional). Leave this blank for RuneScape. The program must be running, and the generated script must be configured for that program.`n`n"
+        text .= "For a script that uses another Windows program, choose Specific Application or Multiple Applications through Setup -> Window Targeting. The target program must be running before input actions. Legacy target app is retained for compatibility with older generated scripts.`n`n"
         text .= "Click Read Run Order to see the actual steps, including every delay in seconds and whether Space comes BEFORE or AFTER a wait.`n`nWhen there are no blocking errors, click Create My Script. Review the destination and confirm."
     }
     else

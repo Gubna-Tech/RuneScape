@@ -122,7 +122,9 @@ LLARS_WatchdogPixelMatchState(coordinateSection, colorSection, scope := "script"
             return -1
         if !LLARS_ConfigEnabled(colorSection, true, scope)
             return -1
-        return LLARS_PixelMatches(coordinateSection, colorSection, scope) ? 1 : 0
+        result := LLARS_PixelMatches(coordinateSection, colorSection, scope) ? 1 : 0
+        LLARS_WatchdogMarkerDiagnostic(key, result)
+        return result
     }
     ; Never trigger from LLARS setup, confirmations or another LLARS window.
     if (foreground)
@@ -178,6 +180,7 @@ LLARS_WatchdogPixelMatchState(coordinateSection, colorSection, scope := "script"
         consecutiveClear[key] := Min(2, consecutiveClear.HasKey(key) ? consecutiveClear[key]+1 : 1)
         if (consecutiveClear[key] < 2)
             return -1
+        LLARS_WatchdogMarkerDiagnostic(key, 0)
         return 0
     }
     consecutiveClear[key] := 0
@@ -185,17 +188,56 @@ LLARS_WatchdogPixelMatchState(coordinateSection, colorSection, scope := "script"
     consecutiveRed[key] := Min(2, consecutiveRed.HasKey(key) ? consecutiveRed[key]+1 : 1)
     if (consecutiveRed[key] < 2)
         return -1
+    LLARS_WatchdogMarkerDiagnostic(key, 1)
     return 1
 }
 
-; One diagnostic per capture-state transition, not per 350 ms frame.
-; Developer Console helps distinguish stale red, blank captures, and verified
-; dark pixels if a particular Windows GPU renderer still fails to rearm.
+; Show only confirmed marker changes. An initial non-red reading is the
+; normal waiting state, not an alert that needs a console entry.
+LLARS_WatchdogMarkerDiagnostic(key, state)
+{
+    static lastConfirmed := {}
+    if (!lastConfirmed.HasKey(key))
+    {
+        lastConfirmed[key] := state
+        if (state = 1)
+            LLARS_DeveloperAction("Watchdog || Red marker detected")
+        return
+    }
+    if (lastConfirmed[key] = state)
+        return
+    lastConfirmed[key] := state
+    if (state = 1)
+        LLARS_DeveloperAction("Watchdog || Red marker detected")
+    else
+        LLARS_DeveloperAction("Watchdog || Red marker cleared; monitoring resumed")
+}
+
+; Ignore intermittent covered-window capture misses. Only report a problem
+; after 30 uninterrupted seconds without a usable background image, and
+; report recovery once a valid background image is obtained again.
 LLARS_WatchdogCaptureDiagnostic(key, kind, color, method)
 {
-    static lastKinds := {}
-    if (lastKinds.HasKey(key) && lastKinds[key] = kind)
+    static missingSince := {}, lastSampleTick := {}, warningShown := {}
+    if (kind != "unavailable")
+    {
+        missingSince.Delete(key)
+        lastSampleTick.Delete(key)
+        if (warningShown.HasKey(key) && warningShown[key])
+        {
+            warningShown.Delete(key)
+            LLARS_DeveloperAction("Watchdog || RuneScape background image available again")
+        }
         return
-    lastKinds[key] := kind
-    LLARS_DeveloperAction("Watchdog Capture || " . kind . " || " . (color = "" ? "no pixel" : color) . " || " . method)
+    }
+    tick := LLARS_NowMS()
+    ; A long gap between capture attempts is not a continuous outage.
+    if (!missingSince.HasKey(key) || !lastSampleTick.HasKey(key) || tick < lastSampleTick[key] || tick - lastSampleTick[key] > 5000)
+        missingSince[key] := tick
+    lastSampleTick[key] := tick
+    if (tick - missingSince[key] >= 30000 && (!warningShown.HasKey(key) || !warningShown[key]))
+    {
+        warningShown[key] := true
+        LLARS_DeveloperAction("Watchdog || Can't read RuneScape while covered; checking again")
+    }
 }

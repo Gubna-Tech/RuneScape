@@ -11,11 +11,6 @@
 #Include %A_ScriptDir%\Core\LLARS_AHI.ahk
 #Include %A_ScriptDir%\Core\LLARS_Update.ahk
 #Include %A_ScriptDir%\Core\LLARS_Visual.ahk
-
-EnvGet, LLARSValidationMode, LLARS_VALIDATION_MODE
-if (LLARSValidationMode = "1")
-	ExitApp
-LLARS_SelectorPerfMark("autoexecute_start")
 LLARS_VisualEnsureIcon(A_ScriptDir)
 
 ; Confirms the complete LLARS project structure is available before the
@@ -61,7 +56,6 @@ LLARS_VisualEnsureIcon(A_ScriptDir)
 LLARS_GetVersion(A_ScriptDir)
 if !LLARS_CheckConfigCompatibility(A_ScriptDir)
 	ExitApp
-LLARS_SelectorPerfMark("config_compatible")
 
 ; Close an older LLARS/script-selector window before any update prompt or Save As dialog.
 CloseOtherLLARS()
@@ -70,13 +64,11 @@ CloseOtherLLARS()
 ; Selected scripts inherit the completed-check marker and do not check twice.
 LLARS_StartupContinuation := true
 LLARS_CheckForUpdates()
-LLARS_SelectorPerfMark("update_finished")
 LLARS_StartupStage("Checking input setup...", "Checking keyboard and mouse input readiness.")
 
 ; Applies AHI input-backend setup/readiness checks before the selector opens.
 ; AHI is recommended; Standard AutoHotkey remains available as a fallback.
 LLARS_AHI_StartupGate(A_ScriptDir, true)
-LLARS_SelectorPerfMark("ahi_gate_finished")
 
 ; =======================================================================
 ; |     LLARS PATH SETUP     -     LLARS PATH SETUP                     |
@@ -95,7 +87,6 @@ LLARS_MENU_ENTRY_SWAPPER_DIR := A_ScriptDir . "\Scripts - Menu Entry Swapper"
 LLARS_StartupStage("Loading available scripts...", "Reading script entries and their Setup requirements.")
 LLARS_SelectorRegistryLoadError := ""
 LLARS_SelectorRegistry := LLARS_SelectorBuildRegistry()
-LLARS_SelectorPerfMark("registry_built")
 if (LLARS_SelectorRegistryLoadError != "")
 {
     LLARS_HideUpdateCheckSplash()
@@ -109,8 +100,6 @@ if !LLARS_SelectorValidateRegistry(LLARS_SelectorRegistry, LLARS_SelectorRegistr
 	MsgBox, 262192, Script Selector Registry, The Script Selector registry is invalid.`n`n%LLARS_SelectorRegistryError%
 	ExitApp
 }
-
-LLARS_SelectorPerfMark("registry_validated")
 LLARS_StartupStage("Preparing script choices...", "Restoring filters and preparing the script list.")
 ; Compatibility list generated from the registry for existing filter/preferences logic.
 scriptArray := LLARS_SelectorRegistryNameList(LLARS_SelectorRegistry)
@@ -128,7 +117,6 @@ LLARS_SelectorRecent := ""
 LLARS_SelectorFilteredCount := ScriptTotal
 LLARS_SelectorVisibleList := scriptArray
 LLARS_SelectorLoadPreferences()
-LLARS_SelectorPerfMark("preferences_ready")
 
 ; ======================================================================
 ; |     HOTKEY SETUP     -     HOTKEY SETUP     -     HOTKEY SETUP     |
@@ -199,7 +187,6 @@ else
 ; The shared visual finalizer also styles remaining native controls.
 LLARS_VisualStyleControls(LLARSSelectorHwnd)
 Gui, Show, %selectorShowOptions%, Script Selector
-LLARS_SelectorPerfMark("gui_shown")
 LLARS_VisualWindow(LLARSSelectorHwnd)
 LLARS_HideUpdateCheckSplash()
 LLARS_VisualMainIcon(LLARSSelectorHwnd, A_ScriptDir)
@@ -210,7 +197,6 @@ LLARS_SelectorSavePosition(LLARSSelectorHwnd)
 if (ScriptTotal > 0)
     GuiControl, 1:Choose, ScriptListBox, 1
 LLARS_SelectorUpdateFavoriteButton()
-LLARS_SelectorPerfMark("selector_input_ready")
 GuiControl, 1:Focus, ScriptListBox
 ; Recheck native button painting after the initial window messages settle.
 LLARS_SelectorPaintCallback := Func("LLARS_SelectorFinalizeButtonPaint")
@@ -249,7 +235,6 @@ LLARS_SelectorFinalizeButtonPaint()
         return
     LLARS_SelectorRegisterButtons()
     LLARS_VisualPaintReady(LLARSSelectorHwnd)
-    LLARS_SelectorPerfMark("first_paint_finalized")
     for _, button in [LLARSSelectorSelectButtonHwnd, LLARSSelectorFavoriteButtonHwnd, LLARSSelectorClearButtonHwnd
         , LLARSSelectorHeaderButtonHwnd, LLARSSelectorCreateButtonHwnd, LLARSSelectorExitButtonHwnd, LLARSSelectorImportButtonHwnd]
     {
@@ -269,32 +254,6 @@ LLARS_SelectorRegisterButtons()
     LLARS_VisualRegisterButton(LLARSSelectorCreateButtonHwnd, "Create Script")
     LLARS_VisualRegisterButton(LLARSSelectorExitButtonHwnd, "Close Selector")
     LLARS_VisualRegisterButton(LLARSSelectorImportButtonHwnd, "Import Scripts")
-}
-
-; Opt-in startup evidence for v2.3.12. Set LLARS_SELECTOR_PROFILE=1 before
-; launching the Selector. No persistent logging, new UI, or disk writes by default.
-; Records timestamped stage deltas in Logs\Selector-Startup-Performance.log.
-LLARS_SelectorPerfMark(stage)
-{
-    static enabled := "", started := 0, previous := 0, seen := {}
-    if (enabled = "")
-    {
-        EnvGet, requested, LLARS_SELECTOR_PROFILE
-        enabled := (requested = "1") ? "yes" : "no"
-    }
-    if (enabled != "yes" || seen.HasKey(stage))
-        return
-    seen[stage] := true
-    now := A_TickCount
-    if (!started)
-        started := now
-    delta := (previous = 0) ? 0 : (now - previous)
-    previous := now
-    logDir := A_ScriptDir . "\Logs"
-    FileCreateDir, %logDir%
-    logFile := logDir . "\Selector-Startup-Performance.log"
-    entry := A_NowUTC . " UTC`t" . stage . "`t" . (now - started) . "`t" . delta . "`n"
-    FileAppend, %entry%, %logFile%, UTF-8
 }
 
 ; Builds the single authoritative in-code catalog used by list, info, and launch paths.

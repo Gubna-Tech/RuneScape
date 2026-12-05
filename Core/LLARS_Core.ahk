@@ -58,7 +58,7 @@ CheckPOS(hwnd := "")
 	isLLARSMainTitle := (guiTitle = "LLARS" || InStr(guiTitle, "LLARS - v") = 1)
 	if (!isLLARSMainTitle)
 	{
-		if guiTitle not in Combo,Reset Configuration,Coordinates,Colors,Hotkeys,Information,Input Settings,Developer Mode,Multiple Client,No Client Detected,Config Error,Game Not Found,Timer,Coordinate Verifier,Timer Helper
+		if guiTitle not in Combo,Window Targeting,Reset Configuration,Coordinates,Colors,Hotkeys,Information,Input Settings,Developer Mode,Multiple Client,No Client Detected,Config Error,Game Not Found,Timer,Coordinate Verifier,Timer Helper
 			return
 	}
 
@@ -965,9 +965,6 @@ LLARS_FindRoot()
 ; prepares hotkeys and creates the main GUI.
 LLARS_Initialize()
 {
-	EnvGet, LLARSValidationMode, LLARS_VALIDATION_MODE
-	if (LLARSValidationMode = "1")
-		ExitApp
 	global LLARS_ROOT, LLARS_SCRIPT_DIR, LLARS_CONFIG_FILE
 	global LLARS_TARGET_EXE
 	global LLARS_RUNNING, LLARS_PAUSED, LLARS_lhk1, LLARS_lhk2, LLARS_lhk3, LLARS_lhk4, LLARS_lhk5, LLARS_CONTROLS_LOCKED, LLARS_CHECKPOS_DISABLED
@@ -989,11 +986,6 @@ global LLARS_DetectionName, LLARS_DetectionState, LLARS_DetectionConfidence, LLA
 	CoordMode, Pixel, Client
 	CoordMode, Mouse, Client
 	LLARS_SCRIPT_DIR := A_ScriptDir
-    if (Trim(LLARS_TARGET_EXE) != "" && LLARS_TargetExecutable() = "")
-    {
-        MsgBox, 262192, LLARS Target, Target executable must be a simple filename such as notepad.exe (not a path or window title).
-        return false
-    }
 	LLARS_ROOT := LLARS_FindRoot()
 	LLARS_VisualEnsureIcon(LLARS_ROOT)
 	LLARS_CONFIG_FILE := LLARS_ROOT "\LLARS Config.ini"
@@ -1009,6 +1001,9 @@ global LLARS_DetectionName, LLARS_DetectionState, LLARS_DetectionConfidence, LLA
 		return false
 	if (!LLARS_CheckConfigCompatibility(LLARS_ROOT))
 		return false
+	; The shared target setting is loaded only after its root config path exists.
+	if !LLARS_TargetingLoad()
+		MsgBox, 262192, LLARS Window Targeting, Invalid shared targeting settings. RuneScape mode is active; correct them through Setup.
 
 	; Build validated startup snapshots. Writes through the shared config API invalidate
 	; the cache so Setup changes are deliberately reloaded instead of going stale.
@@ -1672,6 +1667,16 @@ LLARS_DeveloperMousePixel(ByRef mouseX, ByRef mouseY, ByRef pixelColor, ByRef in
 ; Confirms RuneScape is available before allowing automation to begin.
 LLARS_CheckGame()
 {
+    global LLARS_RUNNING
+    ; Other LLARS scripts may have changed the shared mode since this GUI opened.
+    ; Reload only before a run; never change its target mid-action.
+    if (!LLARS_RUNNING && !LLARS_TargetingLoad())
+    {
+        MsgBox, 48, LLARS Window Targeting, Invalid shared targeting settings. Correct them in Setup before starting.
+        return false
+    }
+    if (LLARS_TargetingIsUnlocked())
+        return true
 	if LLARS_FindRuneScapeWindow()
 		return true
     target := LLARS_TargetExecutable()
@@ -2086,6 +2091,9 @@ CheckConfigFile(file)
 				; Script Selector position and preference fields are optional; a blank position centers the window.
 				if (ConfigPath = LLARS_CONFIG_FILE && section = "Script Selector" && (key = "favorites" || key = "recent" || key = "window_x" || key = "window_y"))
 					continue
+                ; RuneScape/Multiple intentionally leave this unused field empty.
+                if (ConfigPath = LLARS_CONFIG_FILE && section = "Targeting" && key = "Executable")
+                    continue
 				ConfigErrorMessage(file, section, key)
 				return true
 			}
@@ -2702,10 +2710,12 @@ LLARS_DeveloperClickTarget(x, y)
 ; cannot become the target. Scripts without this opt-in keep RuneScape rules.
 LLARS_TargetExecutable()
 {
-    global LLARS_TARGET_EXE
-    target := Trim(LLARS_TARGET_EXE)
+    global LLARS_TargetingMode, LLARS_TargetingExe
+    if (LLARS_TargetingMode != "Specific")
+        return ""
+    target := Trim(LLARS_TargetingExe)
     StringLower, target, target
-    return RegExMatch(target, "i)^[a-z0-9][a-z0-9_.-]{0,95}\.exe$") ? target : ""
+    return LLARS_TargetingValidExe(target) ? target : ""
 }
 
 LLARS_IsApplicationWindow(hwnd)
@@ -2722,6 +2732,8 @@ LLARS_IsApplicationWindow(hwnd)
 ; Recognizes RuneScape 3, the official Old School RuneScape client, and RuneLite.
 LLARS_IsRuneScapeWindow(hwnd)
 {
+    if (LLARS_TargetingIsUnlocked())
+        return LLARS_TargetingSafeWindow(hwnd)
     if (LLARS_TargetExecutable() != "")
         return LLARS_IsApplicationWindow(hwnd)
 	if (!hwnd)
@@ -2760,6 +2772,8 @@ LLARS_IsRuneScapeActive()
 ; Finds RuneScape, preferring the active client before other visible matches.
 LLARS_FindRuneScapeWindow()
 {
+    if (LLARS_TargetingIsUnlocked())
+        return LLARS_TargetingForeground()
 	activeHwnd := WinExist("A")
 	if (LLARS_IsRuneScapeWindow(activeHwnd))
 		return activeHwnd

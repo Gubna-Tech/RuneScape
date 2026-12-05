@@ -41,7 +41,13 @@ if exist "%backupRoot%\LLARS Config.ini" (
 
 if exist "%source%" (
     for /r "%source%" %%G in (*) do (
-        if /I "%%~nxG"=="Config.ini" (
+        set "isScriptConfig=0"
+        if /I "%%~nxG"=="Config.ini" set "isScriptConfig=1"
+        if /I "%%~xG"==".ini" (
+            set "candidateName=%%~nG"
+            if /I "!candidateName:~0,25!"=="LLARS Window Targeting - " set "isScriptConfig=1"
+        )
+        if "!isScriptConfig!"=="1" (
             set "filepath=%%~dpG"
             set "filepath=!filepath:%source%=%destination%!"
             if exist "!filepath!" (
@@ -61,7 +67,13 @@ if exist "%source%" (
 
 if exist "%sourceMES%" if exist "%destinationMES%" (
     for /r "%sourceMES%" %%G in (*) do (
-        if /I "%%~nxG"=="Config.ini" (
+        set "isScriptConfig=0"
+        if /I "%%~nxG"=="Config.ini" set "isScriptConfig=1"
+        if /I "%%~xG"==".ini" (
+            set "candidateName=%%~nG"
+            if /I "!candidateName:~0,25!"=="LLARS Window Targeting - " set "isScriptConfig=1"
+        )
+        if "!isScriptConfig!"=="1" (
             set "filepath=%%~dpG"
             set "filepath=!filepath:%sourceMES%=%destinationMES%!"
             if exist "!filepath!" (

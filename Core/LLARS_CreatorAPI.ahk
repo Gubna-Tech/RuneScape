@@ -734,11 +734,34 @@ LLARS_RunActive(requireRuneScape := false)
 ; Captures the exact RuneScape client used for this run and brings it to the foreground before automation begins.
 LLARS_ActivateRuneScapeAtRunStart()
 {
-	global LLARS_RunRuneScapeHwnd
+	global LLARS_RunRuneScapeHwnd, LLARS_TargetingStartHwnd
 
 	if !LLARS_RunActive()
 		return false
 
+    if (LLARS_TargetingIsUnlocked())
+    {
+        ; The run prompt/status GUI may have temporarily foregrounded LLARS.
+        ; Recover only the external window explicitly foreground at Start.
+        ; A newly foregrounded external app always takes precedence.
+        hwnd := LLARS_TargetingForeground()
+        startHwnd := LLARS_TargetingStartHwnd
+        LLARS_TargetingStartHwnd := 0
+        if (!hwnd && LLARS_TargetingSafeWindow(startHwnd))
+        {
+            WinActivate, ahk_id %startHwnd%
+            WinWaitActive, ahk_id %startHwnd%,, 1
+            if (LLARS_TargetingForeground() = startHwnd)
+                hwnd := startHwnd
+        }
+        LLARS_RunRuneScapeHwnd := hwnd
+        if (hwnd)
+            LLARS_DeveloperAction("Window Targeting || Multiple || Start application selected")
+        else
+            LLARS_DeveloperAction("Window Targeting || Multiple || No external app at start; waiting for foreground selection at first input")
+        ; Do not block an explicit Switch Application as the first action.
+        return true
+    }
 	runeScapeHwnd := LLARS_FindRuneScapeWindow()
 	if (!runeScapeHwnd)
 	{
@@ -762,6 +785,16 @@ LLARS_RuntimeRuneScapeWindow(action := "Automation", requireRun := true)
 		return 0
 	}
 
+    ; Unlocked runs are not pinned to the first HWND. Every action chooses
+    ; the *currently foreground* external app, never the prior app or LLARS.
+    if (LLARS_TargetingIsUnlocked())
+    {
+        hwnd := LLARS_TargetingForeground()
+        if (!hwnd)
+            return 0
+        LLARS_RunRuneScapeHwnd := hwnd
+        return hwnd
+    }
 	runeScapeHwnd := LLARS_RunRuneScapeHwnd
 	if (runeScapeHwnd)
 	{
@@ -790,6 +823,42 @@ LLARS_WaitForRuneScape(action := "Automation", requireRun := true)
 	global LLARS_CreatorCurrentStatus, LLARS_CreatorCurrentActivity
 	global LLARS_lhk5
 
+    ; Multiple Applications has no fixed executable. If LLARS is currently
+    ; foreground (for example after a run prompt), wait for the user to focus
+    ; ANY external application rather than aborting the run or guessing a target.
+    ; A first-step Switch Application executes without passing through this gate.
+    if (LLARS_TargetingIsUnlocked())
+    {
+        if (requireRun && !LLARS_RUNNING)
+            return false
+        if (!LLARS_PAUSED && LLARS_RuntimeRuneScapeWindow(action, requireRun))
+            return true
+        ; Calls outside an active run must not enter a focus wait loop.
+        if (!requireRun)
+            return false
+
+        previousStatus := LLARS_CreatorCurrentStatus
+        if (previousStatus = "")
+            previousStatus := "Running"
+        LLARS_DeveloperAction("Window Targeting || Multiple || Waiting for external foreground application || " . action)
+        GuiControl, 1:, State3, Waiting for App
+        LLARS_VisualShowStatus("blue")
+        Loop
+        {
+            ; Stop and pause hotkeys remain responsive while waiting.
+            if (!LLARS_RUNNING)
+                return false
+            if (!LLARS_PAUSED && LLARS_RuntimeRuneScapeWindow(action, requireRun))
+            {
+                LLARS_CreatorCurrentStatus := previousStatus
+                GuiControl, 1:, State3, %previousStatus%
+                LLARS_VisualShowStatus("blue")
+                LLARS_DeveloperAction("Window Targeting || Multiple || External foreground active || " . action)
+                return true
+            }
+            Sleep, 100
+        }
+    }
 	runeScapeHwnd := LLARS_RuntimeRuneScapeWindow(action, requireRun)
 	if (!runeScapeHwnd)
 		return false
@@ -865,6 +934,8 @@ LLARS_WaitForRuneScapePixelRead(action := "Pixel read", requireRun := true)
 {
 	global LLARS_RUNNING, LLARS_PAUSED, LLARS_RunRuneScapeHwnd
 
+    if (LLARS_TargetingIsUnlocked())
+        return (!LLARS_PAUSED && !!LLARS_RuntimeRuneScapeWindow(action, requireRun))
 	runeScapeHwnd := LLARS_RuntimeRuneScapeWindow(action, requireRun)
 	if (!runeScapeHwnd)
 		return false
@@ -926,8 +997,13 @@ LLARS_RunCount(callback)
 			break
 
 		iteration := A_Index
-		if !LLARS_WaitForRuneScape("RunCount iteration " . iteration)
-			break
+        ; Multi-app callbacks may begin with Switch Application. Do not
+        ; require a target until an actual input action needs one.
+        if (!LLARS_TargetingIsUnlocked() && !LLARS_WaitForRuneScape("RunCount iteration " . iteration))
+        {
+            LLARS_CreatorRunError({Message: "The selected application could not be focused before loop " . iteration})
+            return false
+        }
 
 		LLARS_BeginLoop()
 		ctx := {Iteration: iteration
@@ -1059,7 +1135,7 @@ LLARS_Sleep(section, final := false, scope := "script")
 	}
 
 	Sleep, %sleepAmount%
-	if LLARS_RunActive()
+	if (LLARS_RunActive() && !LLARS_TargetingIsUnlocked())
 	{
 		if !LLARS_WaitForRuneScape("Sleep " . section)
 			LLARS_DeveloperAction("Sleep Focus Wait || " . section . " || RuneScape not active")

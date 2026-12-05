@@ -5,8 +5,8 @@ LLARS includes `Backup\Config Backup.bat` and `Backup\Config Restore.bat` to pro
 The tools preserve:
 
 - User-added `Assets/UI/header_*.png` files (the fifteen official headers are left to the release package), the Creator Selector registry, managed imports under `Scripts/Custom`, and script folders referenced by valid Creator registry entries. User files are staged inside `User Files` with SHA-256 hashes; restoration adds missing files but refuses to overwrite different existing files. Unknown unregistered projects and scripts outside the registry still require a complete installation backup.
-- The root `LLARS Config.ini` used for shared hotkeys, input-backend settings, GUI positions, and framework options.
-- Every script-local `Config.ini` found under `Scripts` and `Scripts - Menu Entry Swapper`.
+- The root `LLARS Config.ini` used for shared hotkeys, input-backend settings, GUI positions, framework options, and the installation-wide `[Targeting]` mode.
+- Every script-local `Config.ini` found under `Scripts` and `Scripts - Menu Entry Swapper`. Older `LLARS Window Targeting - *.ini` files are still backed up for compatibility, but new targeting preferences are stored only in the shared root config and these legacy files are ignored by the runtime.
 
 The latest successful snapshot is stored under the runtime-created `Backup\Config Backup` folder beside these tools. LLARS also retains up to two previous successful snapshots as `Backup\Config Backup 1` and `Backup\Config Backup 2`. Script folder structure is preserved inside each snapshot under `Scripts\` and, when present, `Scripts - Menu Entry Swapper\`, while the shared configuration is stored as `LLARS Config.ini`.
 
