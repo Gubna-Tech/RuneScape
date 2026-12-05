@@ -33,4 +33,4 @@ ADDITIONAL SCRIPT NOTES
 - The original Space input and timer behavior are unchanged.
 - Watchdog's marker is drawn inside RuneScape itself, not in a separate window.
 - Foreground marker reads use the original visible pixel reader. When RuneScape is covered, LLARS uses a limited PrintWindow capture. Completely blank or stale captures cannot be guaranteed to show a marker clearing; a failed/uncertain read never triggers or rearms the script.
-- These script-specific imports and background clear behavior require native RuneScape/Watchdog field testing.
+- If the marker does not update while RuneScape is covered, uncover the client and verify that Watchdog is displaying and clearing the red marker.

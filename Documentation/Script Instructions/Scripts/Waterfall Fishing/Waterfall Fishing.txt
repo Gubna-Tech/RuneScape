@@ -32,4 +32,4 @@ ADDITIONAL SCRIPT NOTES
 - Default sleep ranges can be adjusted in Setup > Timer after testing an entire cycle.
 - The marker must appear inside RuneScape; the old external-overlay pixel reader is not used for this script.
 - Foreground color changes are read normally. When another window covers RuneScape, LLARS tries a bounded background client capture; GPU rendering may prevent reliable off-screen sampling. Background dark pixels can count as clear only if the same frame has other visible game pixels. Fully blank or stale captures remain untrusted and never trigger/rearm; some GPU renderers may still fail this test.
-- The included Fishing alert is named Fishing - Idle Xp. It has not yet been field-validated for every viewport or plugin version.
+- The Fishing alert is named Fishing - Idle Xp. Its default marker placement is only a starting point; redraw it to fit your interface and recapture the LLARS color/coordinate.
