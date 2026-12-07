@@ -4,6 +4,8 @@ LLARS includes `Backup\Config Backup.bat` and `Backup\Config Restore.bat` to pro
 
 The tools preserve:
 
+- Personal Notes saved under `%APPDATA%\LLARS\Personal Notes\`. Their exact per-script text files are copied into `Personal Notes` inside the rotated backup snapshot with SHA-256 checksums. This is a backup of the **current Windows user**, and the notes are not part of shareable script ZIPs.
+
 - User-added `Assets/UI/header_*.png` files (the fifteen official headers are left to the release package), the Creator Selector registry, managed imports under `Scripts/Custom`, and script folders referenced by valid Creator registry entries. User files are staged inside `User Files` with SHA-256 hashes; restoration adds missing files but refuses to overwrite different existing files. Unknown unregistered projects and scripts outside the registry still require a complete installation backup.
 - The root `LLARS Config.ini` used for shared hotkeys, input-backend settings, GUI positions, framework options, and the installation-wide `[Targeting]` mode.
 - Every script-local `Config.ini` found under `Scripts` and `Scripts - Menu Entry Swapper`. Older `LLARS Window Targeting - *.ini` files are still backed up for compatibility, but new targeting preferences are stored only in the shared root config and these legacy files are ignored by the runtime.
@@ -15,6 +17,10 @@ The latest successful snapshot is stored under the runtime-created `Backup\Confi
 Run `Backup\Config Backup.bat` to create a new configuration snapshot. The tool builds the complete new snapshot in a staging folder first. Only after staging succeeds does it rotate the previous successful snapshots, so a failed backup does not intentionally replace the last known-good `Config Backup`.
 
 You can also use **Information → Backup Config** from a running LLARS script. It invokes the same batch tool without opening a separate command window.
+
+## Personal Notes and safe restoration
+
+Standard configuration backups now include saved Personal Notes. On restoration, LLARS validates every note against its recorded SHA-256 digest and restores only missing notes. If an existing note has the same filename but different content, the restore stops before touching configuration files; it never silently overwrites another note. Older backups without a Personal Notes folder remain compatible. To move notes to a different Windows account or computer, copy the complete LLARS backup snapshot into the destination installation's `Backup` folder before restoring. Keep snapshots private because they may include personal note text.
 
 ## Config Restore
 

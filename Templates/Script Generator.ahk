@@ -121,13 +121,14 @@ Gui, Font, s10 Bold c24324A, Segoe UI
 Gui, Add, Button, x520 y411 w170 h42 gGeneratorCreate, Copy Code Template
 Gui, Font, s10 Norm c24324A, Segoe UI
 Gui, Add, Text, x40 y460 w648 h38 +Wrap vGeneratorDescription BackgroundTrans, %GeneratorDescription%
-Gui, Add, Text, x40 y514 w118 h25 BackgroundTrans, Save to folder
-Gui, Add, Edit, x164 y509 w426 h28 ReadOnly vGeneratorOutputParent, %GeneratorOutputParent%
-Gui, Add, Button, x601 y507 w89 h32 gGeneratorBrowse, Browse
+Gui, Add, Text, x40 y514 w648 h38 +Wrap BackgroundTrans, When you click Copy Code Template, choose the destination folder before any files are created.
 Gui, Font, s10 Norm c24324A, Segoe UI
-Gui, Add, Text, x35 y571 w575 h32 +Wrap BackgroundTrans, Code templates are copies for editing in AutoHotkey. Use the guided builder above if you prefer not to write code.
-Gui, Add, Button, x611 y567 w97 h35 gGeneratorClose, Close
-Gui, Show, w730 h628, LLARS Script Generator
+Gui, Font, s10 Norm c24324A, Segoe UI
+Gui, Add, Text, x35 y568 w555 h65 +Wrap BackgroundTrans, Code templates are copies for editing in AutoHotkey. Use the guided builder above if you prefer not to write code.
+Gui, Font, s10 Bold c24324A, Segoe UI
+Gui, Add, Button, x611 y576 w97 h41 gGeneratorClose, Close
+; Reserve real height for wrapped footer copy at 125%-150% display scaling.
+Gui, Show, w730 h664, LLARS Script Generator
 LLARS_VisualWindow(GeneratorGuiHWND)
 GuiControl, Focus, GeneratorScriptName
 SendMessage, 0xB1, -1, -1,, % "ahk_id " . GeneratorScriptNameHwnd
@@ -167,24 +168,6 @@ if (GeneratorSequenceHWND && WinExist("ahk_id " . GeneratorSequenceHWND))
     GuiControl, Sequence:, GeneratorSequenceScriptName, %GeneratorScriptName%
     GeneratorSyncingScriptName := false
 }
-return
-
-GeneratorBrowse:
-Gui, Submit, NoHide
-FileSelectFolder, GeneratorSelectedFolder, *%GeneratorOutputParent%, 3, Select a folder inside the LLARS Scripts folder
-if (ErrorLevel || GeneratorSelectedFolder = "")
-	return
-
-if !Generator_IsInsideRoot(GeneratorSelectedFolder, GeneratorScriptsRoot)
-{
-	MsgBox, 48, LLARS Script Generator, Choose the Scripts folder or one of its subfolders so the shared Core bootstrap can be found.
-	return
-}
-
-GeneratorOutputParent := RTrim(GeneratorSelectedFolder, "\")
-GuiControl,, GeneratorOutputParent, %GeneratorOutputParent%
-if (GeneratorSequenceHWND && WinExist("ahk_id " . GeneratorSequenceHWND))
-	Generator_UpdatePreview()
 return
 
 GeneratorCreate:
@@ -236,6 +219,15 @@ if !Generator_IsInsideRoot(GeneratorOutputParent, GeneratorScriptsRoot)
 	return
 }
 
+FileSelectFolder, selectedFinalFolder, *%GeneratorOutputParent%, 3, Final step: choose where to save your new LLARS script
+if (ErrorLevel || selectedFinalFolder = "")
+    return
+if !Generator_IsInsideRoot(selectedFinalFolder, GeneratorScriptsRoot)
+{
+    MsgBox, 48, LLARS Script Generator, Select the LLARS Scripts folder or one of its subfolders; scripts need access to the shared framework.
+    return
+}
+GeneratorOutputParent := RTrim(selectedFinalFolder, "\")
 Generator_GetTemplate(GeneratorTemplateChoice, GeneratorSourceFolder, GeneratorSourceScript, GeneratorDescription)
 GeneratorSourcePath := A_ScriptDir . "\" . GeneratorSourceFolder
 GeneratorSourceAHK := GeneratorSourcePath . "\" . GeneratorSourceScript
@@ -279,8 +271,14 @@ if (ErrorLevel)
 }
 
 
+if !Generator_WriteInstructionsDraft(GeneratorDestination, GeneratorScriptName, GeneratorTemplateChoice)
+{
+    FileRemoveDir, %GeneratorDestination%, 1
+    MsgBox, 16, LLARS Script Generator, Could not create the draft instructions. Script creation was rolled back.
+    return
+}
 Gui, Destroy
-MsgBox, 68, LLARS Script Generator, Script created successfully.`n`n%GeneratorDestinationAHK%`n`nOpen the generated folder now?
+MsgBox, 68, LLARS Script Generator, Script and editable Instructions.txt created.`n`n%GeneratorDestinationAHK%`n`nEdit Instructions.txt, then in Launcher choose Add a Script > Add .ahk Script. Import the created folder with your author; then use Share Scripts from Launcher.`n`nOpen the folder now?
 IfMsgBox, Yes
 	Run, explorer.exe "%GeneratorDestination%"
 Generator_ReturnToLLARS()
@@ -579,12 +577,19 @@ GeneratorCreatedOpenFolder:
 Run, explorer.exe "%GeneratorCreatedFolder%"
 return
 
+GeneratorCreatedEditInstructions:
+if FileExist(GeneratorCreatedFolder . "\Instructions.txt")
+    Run, % "notepad.exe """ . GeneratorCreatedFolder . "\Instructions.txt"""
+else
+    MsgBox, 48, LLARS Instructions, The instructions file is missing. Add Instructions.txt to your script folder before sharing.
+return
+
 GeneratorCreatedOpenSelector:
 ; Selector takes its authoritative Creator registry snapshot on startup.
 ; Launching it anew ensures newly registered scripts are visible immediately.
-Run, "%A_AhkPath%" "%GeneratorRoot%\Script Selector.ahk", %GeneratorRoot%, UseErrorLevel
+Run, "%A_AhkPath%" "%GeneratorRoot%\LLARS Launcher.ahk", %GeneratorRoot%, UseErrorLevel
 if (ErrorLevel)
-    MsgBox, 48, LLARS Script Selector, Could not open Script Selector. Close an existing Selector and launch it from the LLARS folder.
+    MsgBox, 48, LLARS Launcher, Could not open Launcher. Close an existing launcher and open LLARS Launcher.ahk from the LLARS folder.
 return
 
 GeneratorCreatedTest:
@@ -728,9 +733,6 @@ GeneratorSequenceBuildPage:
 GuiControl, Sequence:Choose, GeneratorSequencePage, 1
 return
 
-GeneratorSequenceFamilyBrowse:
-Generator_BrowseSequenceFamily()
-return
 
 GeneratorSequenceBankingWorkflow:
 Generator_ShowBankingWorkflow()
@@ -954,16 +956,16 @@ Generator_ValidateRegistryTarget(destination, scriptName, ByRef error)
 		StringLower, previous, previous
 		if (previous = key || (old.RootDirectory . "\" . old.RelativeDirectory . "\" . old.FileName) = (item.RootDirectory . "\" . item.RelativeDirectory . "\" . item.FileName))
 		{
-			error := "A generated Selector entry already uses this identity or destination. Choose another name."
+			error := "A generated Launcher entry already uses this identity or destination. Choose another name."
 			return false
 		}
 	}
 	; Compare against the authored Selector, not a parallel hard-coded list.
-	selector := GeneratorRoot . "\Script Selector.ahk"
+	selector := GeneratorRoot . "\LLARS Launcher.ahk"
 	FileRead, authored, %selector%
 	if ErrorLevel
 	{
-		error := "Cannot validate the authoritative Script Selector registry."
+		error := "Cannot validate the authoritative Launcher registry."
 		return false
 	}
 	Loop, Parse, authored, `n, `r
@@ -974,7 +976,7 @@ Generator_ValidateRegistryTarget(destination, scriptName, ByRef error)
 			StringLower, original, original
 			if (original = key)
 			{
-				error := "The authored Script Selector already contains this display name."
+				error := "The authored Launcher already contains this display name."
 				return false
 			}
 		}
@@ -1008,6 +1010,27 @@ Generator_RegisterCreatedScript(destination, scriptName, ByRef error)
 	return true
 }
 
+; Every new Creator project has an editable guide to include in the ZIP.
+; Deliberately calls it a DRAFT; author must replace the examples with actual steps.
+Generator_WriteInstructionsDraft(folder, scriptName, kind)
+{
+    path := folder . "\Instructions.txt"
+    if FileExist(path)
+        return true
+    text := scriptName . "`r`n`r`nDRAFT - AUTHOR REVIEW REQUIRED BEFORE SHARING`r`n"
+    text .= "Created with LLARS " . kind . ". This is NOT a tested gameplay guide.`r`n`r`n"
+    text .= "BEFORE YOU START`r`n- Describe needed prerequisites, game location, and items.`r`n- State supported LLARS / AutoHotkey versions and required external assets.`r`n`r`n"
+    text .= "SETUP`r`n1. Open this script in LLARS Launcher and select Open Script / Setup.`r`n2. Explain required Hotkeys, Coordinates, Colors, and Timers used by this script.`r`n3. Explain the expected starting screen and any application-specific requirements.`r`n`r`n"
+    text .= "STEPS TO RUN`r`n1. Replace this paragraph with actual safe, verified instructions.`r`n2. Explain how to stop or recover from unexpected behavior.`r`n`r`n"
+    text .= "SHARING NOTES`r`n- Confirm all instructions and the source code are correct before publishing.`r`n- In Launcher choose Share Scripts and select the script(s) you want to export.`r`n- Review every included file for private details before sending the ZIP.`r`n"
+    file := FileOpen(path, "w", "UTF-8")
+    if !IsObject(file)
+        return false
+    file.Write(text)
+    file.Close()
+    return FileExist(path) != ""
+}
+
 Generator_ShowCreatedOptions(destination, scriptFile)
 {
 	global GeneratorCreatedAHK, GeneratorCreatedFolder, GeneratorRegisterSelector
@@ -1020,16 +1043,18 @@ Generator_ShowCreatedOptions(destination, scriptFile)
 	Gui, Created:Font, s11 Bold, Segoe UI
 	Gui, Created:Add, Text, x16 y14 w530 h30, Script created and verified
 	Gui, Created:Font, s10 Norm, Segoe UI
-	Gui, Created:Add, Text, x16 y53 w525 h63 +Wrap, % scriptFile . "`nScript Selector: " . (GeneratorRegisterSelector ? "Registered. Choose Open Selector to refresh the list." : "Not registered. You can change this in Script Details next time.")
-	Gui, Created:Add, Text, x16 y122 w525 h45, Test Script executes real automation. Review Setup and the generated AHK first; no automatic launch occurs.
-	Gui, Created:Add, Button, x15 y181 w126 h32 gGeneratorCreatedOpenSource, View Script File
-	Gui, Created:Add, Button, x149 y181 w126 h32 gGeneratorCreatedOpenFolder, Open Folder
+	Gui, Created:Add, Text, x16 y53 w525 h63 +Wrap, % scriptFile . "`nLauncher: " . (GeneratorRegisterSelector ? "Registered. Choose Open Launcher to refresh the list." : "Not registered. You can change this in Script Details next time.")
+    sharingHint := GeneratorRegisterSelector ? "Open Launcher > Share Scripts to export one or multiple scripts." : "Not registered: use Launcher > Add a Script > Add .ahk Script before exporting."
+    Gui, Created:Add, Text, x16 y121 w525 h60 +Wrap, % "Edit Instructions.txt first. " . sharingHint . " Script testing runs real automation; nothing launches automatically."
+    Gui, Created:Add, Button, x15 y190 w260 h35 gGeneratorCreatedEditInstructions, Edit Instructions.txt
+    Gui, Created:Add, Button, x285 y190 w255 h35 gGeneratorCreatedOpenFolder, Open Folder
+	Gui, Created:Add, Button, x15 y239 w126 h32 gGeneratorCreatedOpenSource, View Script File
 	if (GeneratorRegisterSelector)
-        Gui, Created:Add, Button, x283 y181 w125 h32 gGeneratorCreatedOpenSelector, Open Selector
+        Gui, Created:Add, Button, x149 y239 w259 h32 gGeneratorCreatedOpenSelector, Open Launcher to Share
     else
-        Gui, Created:Add, Button, x283 y181 w125 h32 gGeneratorCreatedTest, Test Script
-    Gui, Created:Add, Button, x416 y181 w124 h32 gGeneratorCreatedClose, Close
-	Gui, Created:Show, w555 h232, LLARS Script Created
+        Gui, Created:Add, Button, x149 y239 w259 h32 gGeneratorCreatedTest, Test Script
+    Gui, Created:Add, Button, x416 y239 w124 h32 gGeneratorCreatedClose, Close
+	Gui, Created:Show, w555 h288, LLARS Script Created
 	LLARS_VisualFinish("Created")
 }
 
@@ -1639,7 +1664,6 @@ Generator_OpenExistingCreatorProject()
     GuiControl, Sequence:ChooseString, GeneratorSequenceBankingMethod, % Generator_BankingLabel(family)
     GuiControl, Sequence:Disable, GeneratorSequenceBankingMethod
     GuiControl, 1:Disable, GeneratorMainBankingMethod
-    GuiControl, Sequence:Disable, GeneratorSequenceFolderButton
     
     Generator_ReconcileConfigRequirements(false)
     Generator_RefreshSequence()
@@ -2029,7 +2053,6 @@ Generator_ShowSequenceBuilder()
     global GeneratorSequenceBackButton, GeneratorSequenceOpenButton, GeneratorSequenceCreateButton
     global GeneratorSequenceCloseButton, GeneratorSequenceScriptNameLabel
     global GeneratorSequenceIdentityButton
-    global GeneratorSequenceFolderButton
     global GeneratorSequenceBuildRunOrderButton, GeneratorSequenceReviewRunOrderButton
     global GeneratorSequenceTopDivider
 
@@ -2144,15 +2167,13 @@ Generator_ShowSequenceBuilder()
     Gui, Sequence:Add, Button, x314 y649 w135 h34 vGeneratorSequenceIdentityButton gGeneratorSequenceIdentity, Script Details
     Gui, Sequence:Add, Button, x457 y649 w168 h34 vGeneratorSequenceOpenButton gGeneratorSequenceOpenProject, Open Saved Script
     Gui, Sequence:Add, Button, x633 y649 w142 h34 gGeneratorSequenceSaveProject vGeneratorSequenceSaveProject Disabled, Save Changes
-    Gui, Sequence:Add, Button, x783 y649 w176 h34 vGeneratorSequenceCreateButton gGeneratorSequenceCreate, Create My Script
-    Gui, Sequence:Add, Button, x967 y649 w151 h34 vGeneratorSequenceFolderButton gGeneratorSequenceFamilyBrowse, Choose Folder
-    Gui, Sequence:Add, Button, x1126 y649 w102 h34 vGeneratorSequenceCloseButton gGeneratorSequenceClose, Close
+    Gui, Sequence:Add, Button, x783 y649 w286 h34 vGeneratorSequenceCreateButton gGeneratorSequenceCreate, Create My Script (Choose Folder)
+    Gui, Sequence:Add, Button, x1081 y649 w147 h34 vGeneratorSequenceCloseButton gGeneratorSequenceClose, Close
 
     if (GeneratorOpenProjectPath != "")
     {
         GuiControl, Sequence:Disable, GeneratorSequenceBankingMethod
         GuiControl, Sequence:Disable, GeneratorSequenceScriptName
-        GuiControl, Sequence:Disable, GeneratorSequenceFolderButton
         GuiControl, Sequence:Disable, GeneratorSequenceCreate
         GuiControl, Sequence:Enable, GeneratorSequenceSaveProject
         GuiControl, Sequence:, GeneratorProjectStatus, % "Editing: " . GeneratorScriptName
@@ -2190,7 +2211,7 @@ Generator_ResizeBuilder(height)
         , GeneratorSequenceOpenButton:649, GeneratorSequenceSaveProject:649
         , GeneratorSequenceCreateButton:649, GeneratorSequenceCloseButton:649
         , GeneratorSequenceScriptNameLabel:656, GeneratorSequenceScriptName:650
-        , GeneratorSequenceIdentityButton:649, GeneratorSequenceFolderButton:649
+        , GeneratorSequenceIdentityButton:649
         , GeneratorSequenceTopDivider:642, GeneratorProjectStatus:619}
         GuiControl, Sequence:Move, %control%, % "y" . (y + extra)
 }
@@ -2267,25 +2288,6 @@ Generator_SetSequenceFamily(family)
 	
 	Generator_RefreshCreatorPreflight()
 	return true
-}
-
-Generator_BrowseSequenceFamily()
-{
-	global GeneratorSequenceFamily, GeneratorSequenceFamilyParents, GeneratorSequenceOutputParent
-	global GeneratorScriptsRoot, GeneratorMESRoot
-	root := (GeneratorSequenceFamily = "MES") ? GeneratorMESRoot : GeneratorScriptsRoot
-	FileSelectFolder, chosen, *%GeneratorSequenceOutputParent%, 3, Select an output folder within the selected script family
-	if (ErrorLevel || chosen = "")
-		return
-	if !Generator_IsInsideRoot(chosen, root)
-	{
-		MsgBox, 48, LLARS Sequence Builder, Choose a folder inside the selected script family; Normal and MES output must remain separate.
-		return
-	}
-	GeneratorSequenceOutputParent := RTrim(chosen, "\")
-	GeneratorSequenceFamilyParents[GeneratorSequenceFamily] := GeneratorSequenceOutputParent
-	GuiControl, Sequence:, GeneratorProjectStatus, % "Save folder: " . GeneratorSequenceOutputParent
-	Generator_RefreshCreatorPreflight()
 }
 
 ; Banking steps reuse the existing catalog starter sequences, never a separate
@@ -6057,6 +6059,7 @@ Generator_ShowPreflightDetails()
 Generator_CreateSequenceScript()
 {
 	global GeneratorScriptName, GeneratorSequenceOutputParent, GeneratorSequence
+    global GeneratorSequenceFamily, GeneratorSequenceFamilyParents, GeneratorScriptsRoot, GeneratorMESRoot
 	global GeneratorCreatorCategory, GeneratorCreatorDifficulty, GeneratorCreatorAuthor, GeneratorRegisterSelector
 
     ; The Builder name is authoritative while it is open. Commit it BEFORE
@@ -6079,6 +6082,19 @@ Generator_CreateSequenceScript()
 		MsgBox, 48, LLARS Sequence Builder, % "Cannot verify Setup requirements: " . capabilityError
 		return
 	}
+    ; Final save step is deliberate and cancellable; do not create any files
+    ; or adopt an earlier choice before the creator selects a destination.
+    outputRoot := GeneratorSequenceFamily = "MES" ? GeneratorMESRoot : GeneratorScriptsRoot
+    FileSelectFolder, finalParent, *%GeneratorSequenceOutputParent%, 3, Final step: choose a folder for your LLARS script
+    if (ErrorLevel || finalParent = "")
+        return
+    if !Generator_IsInsideRoot(finalParent, outputRoot)
+    {
+        MsgBox, 48, LLARS Sequence Builder, Choose a folder inside the selected Standard or MES script root.
+        return
+    }
+    GeneratorSequenceOutputParent := RTrim(finalParent, "\")
+    GeneratorSequenceFamilyParents[GeneratorSequenceFamily] := GeneratorSequenceOutputParent
 	if !Generator_ValidateSequenceDestination(GeneratorScriptName, GeneratorSequenceOutputParent, destination, destinationAHK, validationError)
 	{
 		MsgBox, 48, LLARS Sequence Builder, %validationError%
@@ -6093,7 +6109,7 @@ Generator_CreateSequenceScript()
 	summary .= "`nPreflight: " . preflight.Warnings . " warning(s), " . preflight.Info . " info item(s)`n`nFiles to create:`n" . destinationAHK
 	summary .= Generator_ConfigHasSections() ? "`n" . destination . "\Config.ini" : "`n(No local Config.ini required)"
 	summary .= "`nEditable Creator project record: " . destination . "\Creator Project.llars"
-	summary .= "`nShow in Script Selector: " . (GeneratorRegisterSelector ? "Yes (reopen Selector after creation)" : "No (change in Script Details)")
+	summary .= "`nShow in Launcher: " . (GeneratorRegisterSelector ? "Yes (reopen Launcher after creation)" : "No (change in Script Details)")
 	summary .= "`nRuntime metadata: " . (Generator_BuildRuntimeModel().Emit ? "Modeled" : "Parser fallback")
 	summary .= "`n`nCreate these files now? Existing destinations will not be overwritten."
 	MsgBox, 36, LLARS Pre-Generation Summary, %summary%
@@ -6184,6 +6200,12 @@ Generator_CreateSequenceScript()
 		MsgBox, 16, LLARS Sequence Builder, % "Could not save editable Creator project; new script was rolled back. " . projectError
 		return
 	}
+    if !Generator_WriteInstructionsDraft(destination, GeneratorScriptName, "Guided Builder")
+    {
+        FileRemoveDir, %destination%, 1
+        MsgBox, 16, LLARS Sequence Builder, Could not create the editable instructions draft. Creation was rolled back.
+        return
+    }
 	if !Generator_RegisterCreatedScript(destination, GeneratorScriptName, registryError)
 	{
 		FileRemoveDir, %destination%, 1

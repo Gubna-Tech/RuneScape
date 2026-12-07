@@ -1019,7 +1019,7 @@ global LLARS_DetectionName, LLARS_DetectionState, LLARS_DetectionConfidence, LLA
 	LLARS_CheckForUpdates()
     LLARS_StartupStage("Checking input setup...", "Checking keyboard and mouse input readiness.")
 
-	; Supports both normal Script Selector launches and scripts opened directly.
+	; Supports both normal Launcher launches and scripts opened directly.
 	; AHI is the recommended input backend; Standard AutoHotkey remains the
 	; fallback when AHI is declined or unavailable.
 	LLARS_AHI_GateStartTick := LLARS_NowMS()
@@ -2089,7 +2089,7 @@ CheckConfigFile(file)
 			if (value = "")
 			{
 				; Script Selector position and preference fields are optional; a blank position centers the window.
-				if (ConfigPath = LLARS_CONFIG_FILE && section = "Script Selector" && (key = "favorites" || key = "recent" || key = "window_x" || key = "window_y"))
+				if (ConfigPath = LLARS_CONFIG_FILE && (section = "Launcher" || section = "Script Selector") && (key = "favorites" || key = "recent" || key = "window_x" || key = "window_y"))
 					continue
                 ; RuneScape/Multiple intentionally leave this unused field empty.
                 if (ConfigPath = LLARS_CONFIG_FILE && section = "Targeting" && key = "Executable")

@@ -689,6 +689,16 @@ LLARS_VisualFinish(guiName)
         LLARS_VisualWindow(hwnd)
 }
 
+; The selector normally uses Windows-native buttons so captions never depend
+; on WM_DRAWITEM. Only its three explicitly opted-in primary launch controls
+; use the existing LLARS owner-draw role (registered by HWND before Show).
+; Gameplay and Creator windows retain their existing owner-draw appearance.
+LLARS_VisualNativeLauncherWindow(hwnd)
+{
+    global LLARSSelectorHwnd
+    return (hwnd && LLARSSelectorHwnd && hwnd = LLARSSelectorHwnd)
+}
+
 LLARS_VisualWindow(hwnd)
 {
     if (!hwnd)
@@ -700,7 +710,8 @@ LLARS_VisualWindow(hwnd)
     corner := 2
     DllCall("dwmapi\DwmSetWindowAttribute", "Ptr", hwnd, "UInt", 33, "UInt*", corner, "UInt", 4, "Int")
     LLARS_VisualMainIcon(hwnd)
-    LLARS_VisualStyleControls(hwnd)
+    if (!LLARS_VisualNativeLauncherWindow(hwnd))
+        LLARS_VisualStyleControls(hwnd)
     ; Updating a control to BS_OWNERDRAW after creation only invalidates it.
     ; Force a full synchronous first paint so no caption, icon or control can
     ; be left blank until hover, focus or a later window activation.
@@ -748,9 +759,11 @@ LLARS_VisualPruneButtonRegistry()
     }
 }
 
-LLARS_VisualRegisterButton(hwnd, caption)
+LLARS_VisualRegisterButton(hwnd, caption, allowLauncher := false)
 {
     global LLARS_VisualButtons, LLARS_VisualButtonCaptions
+    if (!allowLauncher && LLARS_VisualNativeLauncherWindow(DllCall("user32\GetParent", "Ptr", hwnd, "Ptr")))
+        return false
     if (!hwnd || !DllCall("user32\IsWindow", "Ptr", hwnd))
         return false
     VarSetCapacity(className, 64, 0)
@@ -785,6 +798,10 @@ LLARS_VisualRegisterButton(hwnd, caption)
 LLARS_VisualStyleControls(hwnd)
 {
     global LLARS_VisualButtons, LLARS_VisualButtonCaptions
+    ; AHK native pushbuttons are an intentional reliability requirement in
+    ; the launcher. Never rewrite their BS_PUSHBUTTON style as BS_OWNERDRAW.
+    if (LLARS_VisualNativeLauncherWindow(hwnd))
+        return
     LLARS_VisualPruneButtonRegistry()
     ; Pre-show control lookup must also discover buttons on hidden GUIs.
     wasDetectHidden := A_DetectHiddenWindows
@@ -838,6 +855,8 @@ LLARS_VisualOnShowWindow(isShowing, lParam, msg, hwnd)
         return
     ; Apply the process icon before the first visible GUI paint.
     LLARS_VisualMainIcon(hwnd)
+    if (LLARS_VisualNativeLauncherWindow(hwnd))
+        return
     LLARS_VisualStyleControls(hwnd)
     if (!IsObject(LLARS_VisualButtons))
         return
@@ -868,6 +887,8 @@ LLARS_VisualPostShowPaint(hwnd)
         LLARS_VisualPostShowPending.Delete(hwnd)
     if (!LLARS_VisualIsGuiWindow(hwnd) || !DllCall("user32\IsWindowVisible", "Ptr", hwnd))
         return
+    if (LLARS_VisualNativeLauncherWindow(hwnd))
+        return
     LLARS_VisualStyleControls(hwnd)
     for buttonHwnd, role in LLARS_VisualButtons
     {
@@ -877,8 +898,32 @@ LLARS_VisualPostShowPaint(hwnd)
     }
 }
 
+; The active launcher state is a style property, not a bullet prepended to text.
+; Using HWND state keeps native button labels centered and accessible.
+LLARS_VisualSetLauncherActive(controlName, active)
+{
+    global LLARS_VisualActiveButtons
+    GuiControlGet, buttonHwnd, 1:Hwnd, %controlName%
+    if (!buttonHwnd)
+        return false
+    if !IsObject(LLARS_VisualActiveButtons)
+        LLARS_VisualActiveButtons := {}
+    if (active)
+        LLARS_VisualActiveButtons[buttonHwnd] := true
+    else if (LLARS_VisualActiveButtons.HasKey(buttonHwnd))
+        LLARS_VisualActiveButtons.Delete(buttonHwnd)
+    DllCall("user32\InvalidateRect", "Ptr", buttonHwnd, "Ptr", 0, "Int", 1)
+    return true
+}
+
 LLARS_VisualButtonRole(caption)
 {
+    ; A selected AHK launcher tab/rail button is still a native Button,
+    ; but uses a persistent high-contrast active treatment.
+    if (SubStr(caption, 1, 2) = "● ")
+        return "launcher-active"
+    if (caption = "Open Script / Setup" || caption = "Browse Scripts" || caption = "View Script Details")
+        return "launcher-primary"
     if (RegExMatch(caption, "i)^(Start|Run|Select Script|Open Guided Builder|Save( Changes)?|Create|Confirm|OK|Apply|Next|Finish|Continue|Add Step|Generate|Open Project)$"))
         return "primary"
     if (RegExMatch(caption, "i)^(Exit LLARS|Close Selector|Close Setup|Close Config Settings|Close Coordinates|Close Colors|Close Hotkeys|Close Input Settings|Close Information|Close Error|Close|Cancel|Delete|Remove|Stop)$"))
@@ -940,8 +985,21 @@ LLARS_VisualDrawButton(wParam, lParam, msg, parentHwnd)
         return
     if (NumGet(lParam + 0, 0, "UInt") != 4) ; ODT_BUTTON
         return
-    ptrOffset := (A_PtrSize = 8 ? 24 : 20)
-    control := NumGet(lParam + 0, ptrOffset, "Ptr")
+    ; Actual Win32 DRAWITEMSTRUCT (winuser.h), NOT a custom/abbreviated struct:
+    ;   UINT CtlType (+0), CtlID (+4), itemID (+8), itemAction (+12),
+    ;   itemState (+16), [pointer alignment on x64], HWND hwndItem,
+    ;   HDC hDC, RECT rcItem, ULONG_PTR itemData.
+    ; Offsets      hwndItem  hDC  itemState  rcItem
+    ;   32-bit         20     24      16       28
+    ;   64-bit         24     32      16       40
+    ; The previous implementation read itemID (+8) as a pointer. Therefore
+    ; no registered button ever passed the HWND lookup and all owner-drawn
+    ; controls appeared as empty gray rectangles on Windows.
+    hwndOffset := (A_PtrSize = 8 ? 24 : 20)
+    hdcOffset := (A_PtrSize = 8 ? 32 : 24)
+    stateOffset := 16
+    rectOffset := (A_PtrSize = 8 ? 40 : 28)
+    control := NumGet(lParam + 0, hwndOffset, "Ptr")
     if (!LLARS_VisualButtons.HasKey(control) || !DllCall("user32\IsWindow", "Ptr", control))
         return
     VarSetCapacity(buttonClass, 64, 0)
@@ -949,11 +1007,11 @@ LLARS_VisualDrawButton(wParam, lParam, msg, parentHwnd)
     if (StrGet(&buttonClass, "UTF-16") != "Button")
         return
 
-    state := NumGet(lParam + 0, 16, "UInt")
-    hdc := NumGet(lParam + 0, ptrOffset + A_PtrSize, "Ptr")
+    state := NumGet(lParam + 0, stateOffset, "UInt")
+    hdc := NumGet(lParam + 0, hdcOffset, "Ptr")
     if (!hdc)
         return
-    rect := lParam + ptrOffset + 2 * A_PtrSize
+    rect := lParam + rectOffset
     left := NumGet(rect + 0, 0, "Int")
     top := NumGet(rect + 0, 4, "Int")
     right := NumGet(rect + 0, 8, "Int")
@@ -970,6 +1028,14 @@ LLARS_VisualDrawButton(wParam, lParam, msg, parentHwnd)
     else if (IsObject(LLARS_VisualButtonCaptions) && LLARS_VisualButtonCaptions.HasKey(control))
         caption := LLARS_VisualButtonCaptions[control]
     role := LLARS_VisualButtons[control]
+    ; Home has one consistent soft-mint identity, even when another page is
+    ; selected. Only the actual Launcher Home navigation button receives it.
+    isLauncherHome := (caption = "Home" && LLARS_VisualNativeLauncherWindow(parentHwnd))
+    if (isLauncherHome)
+        role := "launcher-home"
+    global LLARS_VisualActiveButtons
+    if (!isLauncherHome && IsObject(LLARS_VisualActiveButtons) && LLARS_VisualActiveButtons.HasKey(control))
+        role := "launcher-active"
     selected := (state & 0x1) != 0
     hovered := (LLARS_VisualHoverHwnd = control)
     disabled := ((state & 0x4) != 0 || !DllCall("user32\IsWindowEnabled", "Ptr", control))
@@ -977,7 +1043,28 @@ LLARS_VisualDrawButton(wParam, lParam, msg, parentHwnd)
 
     ; These RGB values are original LLARS theme tokens.
     ; GDI COLORREF is BGR, not HTML RGB. Use one intentional palette.
-    if (role = "primary")
+    if (role = "launcher-home")
+    {
+        ; RGB #ADE8A6 (COLORREF BGR 0xA6E8AD), requested for Home only.
+        fill := selected ? 0x92D894 : (hovered ? 0xB9F0BA : 0xA6E8AD)
+        border := focused ? 0x27754A : 0x65AF78
+        ink := 0x392015
+    }
+    else if (role = "launcher-active")
+    {
+        fill := selected ? 0xD2EADA : (hovered ? 0xE5F5E9 : 0xECF7EE)
+        border := focused ? 0x368A4A : 0x539967
+        ink := 0x392015
+    }
+    else if (role = "launcher-primary")
+    {
+        ; Selector-only primary action uses the LLARS navy with a restrained
+        ; green focus edge; do not recolor existing gameplay/setup buttons.
+        fill := selected ? 0x29170F : (hovered ? 0x4A3223 : 0x392015)
+        border := focused ? 0x8ADEAD : 0x392015
+        ink := 0xFFFFFF
+    }
+    else if (role = "primary")
     {
         fill := selected ? 0xD84E1D : (hovered ? 0xEB6325 : 0xE87636) ; blue
         border := focused ? 0xA4471A : (hovered ? 0xC55A23 : 0xB65420)
@@ -1323,7 +1410,10 @@ LLARS_HeaderPrefsRedraw()
         LLARSHeaderPrefsIndex := 1
     item := items[LLARSHeaderPrefsIndex]
     imagePath := item.Path
-    GuiControl, HeaderPrefs:, LLARSHeaderPrefsPicture, % "*w396 *h53 " . imagePath
+    previewScale := A_ScreenDPI / 96.0
+    previewW := Round(396 * previewScale)
+    previewH := Round(53 * previewScale)
+    GuiControl, HeaderPrefs:, LLARSHeaderPrefsPicture, % "*w" . previewW . " *h" . previewH . " " . imagePath
     titleText := item.Name . "  (" . LLARSHeaderPrefsIndex . " of " . items.Length() . ")"
     GuiControl, HeaderPrefs:, LLARSHeaderPrefsName, %titleText%
 }

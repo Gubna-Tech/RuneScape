@@ -99,6 +99,12 @@ if "%failed%"=="0" (
     if errorlevel 1 set "failed=1"
 )
 
+if "%failed%"=="0" (
+    rem Stage per-user Personal Notes from APPDATA before promoting the new backup.
+    powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0Personal Notes Snapshot.ps1" -Mode Stage -Snapshot "%staging%" >nul
+    if errorlevel 1 set "failed=1"
+)
+
 if not "%failed%"=="0" (
     if exist "%staging%" rmdir /S /Q "%staging%" >nul 2>&1
     goto :finish

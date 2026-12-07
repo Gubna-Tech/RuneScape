@@ -14,6 +14,14 @@ LLARS_InstructionsGuidePath()
 
 LLARS_InstructionsText()
 {
+    ; Portable v2.4.0 imports carry the creator's guide beside the script.
+    localGuide := A_ScriptDir . "\Instructions.txt"
+    if FileExist(localGuide)
+    {
+        FileRead, localText, %localGuide%
+        if (!ErrorLevel && Trim(localText) != "")
+            return localText
+    }
     guidePath := LLARS_InstructionsGuidePath()
     if (guidePath != "" && FileExist(guidePath))
     {

@@ -18,12 +18,29 @@ if not exist "%backupRoot%\LLARS Config.ini" (
     goto :finish
 )
 
+rem Preflight Personal Notes conflicts and hashes BEFORE changing any config or user files.
+rem Older backups without a Personal Notes snapshot are supported.
+powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0Personal Notes Snapshot.ps1" -Mode Validate -Snapshot "%backupRoot%"
+if errorlevel 1 (
+    set "failed=1"
+    if "%automatic%"=="0" echo Personal Notes restore blocked; no existing notes were overwritten.
+    goto :finish
+)
+
 rem Preflight user-owned assets before overwriting shared configuration.
 rem Older snapshots with no User Files directory remain compatible.
 powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0User Files Snapshot.ps1" -Mode Restore -Root "%llarsRoot%" -Snapshot "%backupRoot%"
 if errorlevel 1 (
     set "failed=1"
     if "%automatic%"=="0" echo User file restore was blocked; existing files were preserved.
+    goto :finish
+)
+
+rem Restore missing notes only; existing different notes fail closed.
+powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0Personal Notes Snapshot.ps1" -Mode Restore -Snapshot "%backupRoot%"
+if errorlevel 1 (
+    set "failed=1"
+    if "%automatic%"=="0" echo Personal Notes restore failed; configuration restore was not started.
     goto :finish
 )
 

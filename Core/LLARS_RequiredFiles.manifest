@@ -1,16 +1,19 @@
-# LLARS required runtime manifest
+﻿# LLARS required runtime manifest
 # Runtime dependencies required for a complete LLARS installation.
 # User-editable Config.ini values are intentionally not hash-enforced.
 required	VERSION
 required	LLARS Config.ini
 required	Documentation/LLARS Config.ini
-required	Script Selector.ahk
+required	LLARS Launcher.ahk
+required	Core/LLARS_LauncherUI.ahk
+required	Core/LLARS_LauncherGlobalHotkeysUI.ahk
 required	Core/LLARS.ahk
 required	Core/LLARS_Timing.ahk
 required	Core/LLARS_Config.ahk
 required	Backup/Config Backup.bat
 required	Backup/Config Restore.bat
 required	Backup/User Files Snapshot.ps1
+required	Backup/Personal Notes Snapshot.ps1
 required	Core/LLARS_SetupTools.ahk
 required	Core/LLARS_Watchdog.ahk
 required	Core/LLARS_Targeting.ahk
@@ -22,6 +25,10 @@ required	Core/LLARS_AHI_Setup.ps1
 required	Core/LLARS_Core.ahk
 required	Core/LLARS_CreatorCatalog.ahk
 required	Core/LLARS_CreatorRegistry.ahk
+required	Core/LLARS_Packages.ahk
+required	Core/LLARS_Package.ps1
+required	Core/LLARS_LibraryBundle.ps1
+required	Core/LLARS_OfficialScripts.manifest
 required	Core/LLARS_CreatorAPI.ahk
 required	Core/LLARS_Visual.ahk
 required	Assets/UI/dashboard_setup.png
@@ -59,6 +66,8 @@ required	Assets/UI/panel_532x173.png
 required	Assets/UI/panel_532x120.png
 required	Assets/UI/panel_532x258.png
 required	Core/LLARS_Instructions.ahk
+required	Core/LLARS_LauncherGuideFormat.ahk
+required	Core/LLARS_InputSettingsUI.ahk
 required	Core/LLARS_GUI.ahk
 required	Core/LLARS_Labels.ahk
 required	Core/LLARS_Runtime.ahk
@@ -463,3 +472,13 @@ required	Documentation/Script Instructions/Scripts/Waterfall Fishing/Waterfall F
 required	Documentation/Watchdog/Scripts/Croesus Front/Croesus Front.json
 required	Documentation/Watchdog/Scripts/Archaeology/Excavate/Excavate.json
 required	Documentation/Watchdog/Scripts/Waterfall Fishing/Waterfall Fishing.json
+required	Assets/UI/difficulty-easy.ico
+required	Assets/UI/difficulty-clear-easy.ico
+required	Assets/UI/difficulty-clear-intermediate.ico
+required	Assets/UI/difficulty-clear-hard.ico
+required	Assets/UI/launcher_home_surface.png
+required	Assets/UI/difficulty-intermediate.ico
+required	Assets/UI/difficulty-hard.ico
+required	Assets/UI/launcher_page_library.png
+required	Assets/UI/launcher_page_details.png
+required	Assets/UI/launcher_page_settings.png

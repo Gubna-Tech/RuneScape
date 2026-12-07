@@ -152,7 +152,11 @@ LLARS_TargetingShow()
     specificChecked := (mode = "Specific") ? 1 : 0
     multipleChecked := (mode = "Multiple") ? 1 : 0
     Gui, Targeting:Destroy
-    Gui, Targeting:+OwnDialogs +AlwaysOnTop +OwnerCombo +HwndLLARSTargetingGuiHwnd
+    Gui, Combo:+LastFoundExist
+    comboOwnerHwnd := WinExist()
+    ownerGui := comboOwnerHwnd ? "OwnerCombo" : "Owner1"
+    options := "+OwnDialogs +AlwaysOnTop +" . ownerGui . " +HwndLLARSTargetingGuiHwnd"
+    Gui, Targeting:%options%
     LLARS_VisualPrepare("Targeting")
     LLARS_VisualModalHeader("Targeting", 480, "Window Targeting")
     Gui, Targeting:Font, s10 Norm c24324A, Segoe UI

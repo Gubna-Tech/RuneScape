@@ -1,4 +1,4 @@
-; Shared Creator-generated Selector registry. Existing authored Selector records remain
+﻿; Shared Creator-generated Selector registry. Existing authored Selector records remain
 ; the authority for shipped scripts; this file only describes opt-in new entries.
 ; A generated AHK/Config pair is independently usable without this index.
 LLARS_CreatorRegistryPath(root)
@@ -69,6 +69,16 @@ LLARS_CreatorRegistryValid(record, ByRef error)
 			return false
 		}
 	}
+    ; v2.4.0 portable packages keep author identity distinct from import origin.
+    ; These fields are optional, so older Creator registries remain readable.
+    for _, field in ["Origin", "Version", "PackageId"]
+    {
+        if (record.HasKey(field) && (StrLen(record[field]) > 100 || RegExMatch(record[field], "[\r\n\x00-\x1F\[\]]")))
+        {
+            error := "Invalid optional Creator registry field: " . field
+            return false
+        }
+    }
 	if (record.Name = "" || record.InfoTitle = "" || record.Description = "" || record.RelativeDirectory = "" || record.FileName = "" || record.Category = "")
 	{
 		error := "Generated Selector identity fields cannot be blank."
@@ -132,6 +142,8 @@ LLARS_CreatorRegistryRead(root, ByRef error)
 			}
             record[field] := (field = "Description") ? LLARS_CreatorDescriptionDecode(value) : value
 		}
+        for _, optionalField in ["Origin", "Version", "PackageId"]
+            record[optionalField] := LLARS_ConfigReadFile(path, section, optionalField, "")
 		if !LLARS_CreatorRegistryValid(record, error)
 			return false
 		nameKey := record.Name
@@ -188,6 +200,11 @@ LLARS_CreatorRegistryWrite(root, records, ByRef error)
             value := (field = "Description") ? LLARS_CreatorDescriptionEncode(record[field]) : record[field]
             data .= field . "=" . value . "`r`n"
         }
+        for _, optionalField in ["Origin", "Version", "PackageId"]
+        {
+            if (record.HasKey(optionalField) && record[optionalField] != "")
+                data .= optionalField . "=" . record[optionalField] . "`r`n"
+        }
 	}
 	if !FileExist(root . "\Scripts")
 	{
@@ -233,9 +250,11 @@ LLARS_ImportFolderNameValid(name)
 
 LLARS_ImportIsManaged(record)
 {
-	return IsObject(record) && record.HasKey("Author") && record.Author = "User import"
-		&& record.RootDirectory = "Scripts" && record.ScriptFamily = "Normal"
-		&& RegExMatch(record.RelativeDirectory, "i)^Custom\\Imported\\([^\\]+)$")
+    return IsObject(record) && record.HasKey("Author")
+        && ((record.HasKey("Origin") && (record.Origin = "LocalImport" || record.Origin = "Package")) || record.Author = "User import")
+        && ((record.RootDirectory = "Scripts" && record.ScriptFamily = "Normal")
+            || (record.RootDirectory = "Scripts - Menu Entry Swapper" && record.ScriptFamily = "Menu Entry Swapper"))
+        && RegExMatch(record.RelativeDirectory, "i)^Custom\\Imported\\([^\\]+)$")
         && LLARS_ImportFolderNameValid(SubStr(record.RelativeDirectory, StrLen("Custom\Imported\") + 1))
 }
 
@@ -341,11 +360,32 @@ LLARS_ImportMetadata(name, difficulty, description, category, ByRef error)
 	return (error = "")
 }
 
-LLARS_ImportScript(root, selectedPath, displayName, difficulty, description, category, ByRef error)
+; Keep authorship/version with a standalone import so a later shareable
+; ZIP has meaningful attribution, not the generic "User import" placeholder.
+LLARS_ImportCreatorFields(author, version, ByRef error)
 {
-	error := ""
-	if !LLARS_ImportMetadata(displayName, difficulty, description, category, error)
-		return false
+    author := Trim(author)
+    version := Trim(version)
+    if (author = "" || StrLen(author) > 80 || RegExMatch(author, "[\r\n\[\]\x00-\x1F|]"))
+    {
+        error := "Enter an author name (up to 80 characters, no control characters)."
+        return false
+    }
+    if (version = "" || StrLen(version) > 40 || !RegExMatch(version, "^[A-Za-z0-9][A-Za-z0-9._+-]*$"))
+    {
+        error := "Enter a version such as 1.0.0 (letters, digits, dots, dashes or +)."
+        return false
+    }
+    return true
+}
+
+LLARS_ImportScript(root, selectedPath, displayName, difficulty, description, category, ByRef error, author := "Unknown creator", version := "1.0.0")
+{
+    error := ""
+    if !LLARS_ImportMetadata(displayName, difficulty, description, category, error)
+        return false
+    if !LLARS_ImportCreatorFields(author, version, error)
+        return false
 	if !LLARS_ImportNameAvailable(displayName)
 	{
 		error := "This display name is already registered. Choose a unique name."
@@ -429,7 +469,7 @@ LLARS_ImportScript(root, selectedPath, displayName, difficulty, description, cat
 	record := {Name:Trim(displayName), InfoTitle:Trim(displayName), Difficulty:difficulty
 		, Description:Trim(description), RelativeDirectory:"Custom\Imported\" . folderName
 		, FileName:fileName, Category:Trim(category), RootDirectory:"Scripts"
-		, ScriptFamily:"Normal", Author:"User import"}
+        , ScriptFamily:"Normal", Author:Trim(author), Origin:"LocalImport", Version:Trim(version)}
 	if !LLARS_CreatorRegistryValid(record, error)
 		return false
 	items := LLARS_CreatorRegistryRead(project, error)
@@ -523,10 +563,16 @@ LLARS_ImportScript(root, selectedPath, displayName, difficulty, description, cat
 	return true
 }
 
-LLARS_ImportUpdateMetadata(root, record, name, difficulty, description, category, ByRef error)
+LLARS_ImportUpdateMetadata(root, record, name, difficulty, description, category, ByRef error, author := "", version := "")
 {
-	error := ""
-	if !LLARS_ImportIsManaged(record)
+    error := ""
+    if (author = "")
+        author := record.Author
+    if (version = "")
+        version := record.HasKey("Version") && record.Version != "" ? record.Version : "1.0.0"
+    if !LLARS_ImportCreatorFields(author, version, error)
+        return false
+    if !LLARS_ImportIsManaged(record)
 	{
 		error := "Only managed imports can be edited here."
 		return false
@@ -544,7 +590,7 @@ LLARS_ImportUpdateMetadata(root, record, name, difficulty, description, category
 	found := 0
 	for index, item in items
 	{
-		if (item.Name = record.Name && item.RelativeDirectory = record.RelativeDirectory && item.FileName = record.FileName && item.RootDirectory = "Scripts" && item.Author = "User import")
+		if (item.Name = record.Name && item.RelativeDirectory = record.RelativeDirectory && item.FileName = record.FileName && item.RootDirectory = record.RootDirectory && LLARS_ImportIsManaged(item))
 		{
 			found := index
 			break
@@ -559,8 +605,15 @@ LLARS_ImportUpdateMetadata(root, record, name, difficulty, description, category
 	items[found].InfoTitle := Trim(name)
 	items[found].Difficulty := difficulty
 	items[found].Description := Trim(description)
-	items[found].Category := Trim(category)
-	return LLARS_CreatorRegistryWrite(root, items, error)
+    items[found].Category := Trim(category)
+    items[found].Author := Trim(author)
+    items[found].Version := Trim(version)
+    ; Legacy local imports used Author="User import" as a management marker.
+    ; Give them an explicit origin before the author is changed, or the
+    ; renamed creator will lose access to Edit and Unregister actions.
+    if (!items[found].HasKey("Origin") || items[found].Origin = "")
+        items[found].Origin := "LocalImport"
+    return LLARS_CreatorRegistryWrite(root, items, error)
 }
 
 LLARS_ImportUnregister(root, record, ByRef error)
@@ -577,7 +630,7 @@ LLARS_ImportUnregister(root, record, ByRef error)
 	found := 0
 	for index, item in items
 	{
-		if (item.Name = record.Name && item.RelativeDirectory = record.RelativeDirectory && item.FileName = record.FileName && item.RootDirectory = "Scripts" && item.Author = "User import")
+		if (item.Name = record.Name && item.RelativeDirectory = record.RelativeDirectory && item.FileName = record.FileName && item.RootDirectory = record.RootDirectory && LLARS_ImportIsManaged(item))
 		{
 			found := index
 			break
