@@ -871,17 +871,13 @@ LLARS_WaitForRuneScape(action := "Automation", requireRun := true)
 	if (previousStatus = "")
 		previousStatus := "Running"
 
-	; Initial Run Start may foreground the game as part of the explicit Start action.
-	; After that, foreground changes belong to the user: do NOT keep taking
-	; focus away from a browser, another app, or Developer Mode.  Input calls
-	; remain guarded until the original game window is foreground again.
-	allowStartupActivation := (action = "Run start")
-	LLARS_CreatorCurrentStatus := allowStartupActivation ? "Restoring RuneScape" : "Waiting for RuneScape"
-	statusLabel := allowStartupActivation ? "Restoring Game" : "Waiting for Game"
-	GuiControl, 1:, State3, %statusLabel%
+	; A locked RuneScape/Specific target must be activated whenever a game-facing
+	; action is due. Waiting for voluntary focus here strands scripts after Alt-Tab.
+	; Multiple Applications remains foreground-driven in its separate branch.
+	LLARS_CreatorCurrentStatus := "Restoring RuneScape"
+	GuiControl, 1:, State3, Restoring Game
 	LLARS_VisualShowStatus("blue")
-	if (!allowStartupActivation)
-		LLARS_DeveloperAction("Desktop handoff || User has another window active; awaiting voluntary RuneScape focus || " . action)
+	LLARS_DeveloperAction("Focus || Bringing the selected game window forward for " . action)
 
 	; Prevent managed timers from entering another creator callback while a
 	; game-facing action is waiting. Pause/Stop hotkeys remain responsive.
@@ -902,25 +898,15 @@ LLARS_WaitForRuneScape(action := "Automation", requireRun := true)
 		if (!DllCall("IsWindow", "Ptr", runeScapeHwnd) || !LLARS_IsRuneScapeWindow(runeScapeHwnd))
 			break
 
-		if (allowStartupActivation)
-		{
-			WinGet, minMaxState, MinMax, ahk_id %runeScapeHwnd%
-			if (minMaxState = -1)
-				WinRestore, ahk_id %runeScapeHwnd%
-			WinActivate, ahk_id %runeScapeHwnd%
-			WinWaitActive, ahk_id %runeScapeHwnd%,, 0.5
-		}
-
+		; Activate only the validated, run-bound target. Never dispatch to
+		; another foreground application if Windows refuses activation.
+		WinGet, minMaxState, MinMax, ahk_id %runeScapeHwnd%
+		if (minMaxState = -1)
+			WinRestore, ahk_id %runeScapeHwnd%
+		WinActivate, ahk_id %runeScapeHwnd%
+		WinWaitActive, ahk_id %runeScapeHwnd%,, 0.5
 		if (DllCall("GetForegroundWindow", "Ptr") = runeScapeHwnd)
-		{
-			if (allowStartupActivation)
-				break
-			; Give the user time to finish the window switch before input resumes;
-			; a second focus check ensures no game action lands in another app.
-			Sleep, 300
-			if (!LLARS_PAUSED && DllCall("GetForegroundWindow", "Ptr") = runeScapeHwnd)
-				break
-		}
+			break
 		Sleep, 100
 	}
 	Thread, NoTimers, false
@@ -941,13 +927,8 @@ LLARS_WaitForRuneScape(action := "Automation", requireRun := true)
 	LLARS_CreatorCurrentActivity := previousActivity
 	GuiControl, 1:, State3, %previousStatus%
 	LLARS_VisualShowStatus("blue")
-	if (allowStartupActivation)
-	{
-		LLARS_DeveloperAction("Focus || RuneScape reclaimed for explicit Run start || " . action)
-		LLARS_ReportRecovery("RuneScape focus restored", action, "Focus")
-	}
-	else
-		LLARS_DeveloperAction("Desktop handoff || User returned to RuneScape; resuming game input || " . action)
+	LLARS_DeveloperAction("Focus || Selected game window ready for " . action)
+	LLARS_ReportRecovery("Game window focused", action, "Focus")
 	return true
 }
 
