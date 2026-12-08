@@ -1,4 +1,4 @@
-﻿; LLARS v2.4.0 portable package integration for Script Launcher.
+﻿; LLARS portable package integration for Script Launcher.
 ; Packaged scripts are data until a user explicitly chooses Open Script.
 LLARS_PackageShareable(record)
 {
@@ -106,7 +106,7 @@ LLARS_PackageRun(action, ByRef error, args, resultFile)
     helper := A_ScriptDir . "\Core\LLARS_Package.ps1"
     if !FileExist(helper)
     {
-        error := "The LLARS package helper is missing. Re-extract the complete LLARS v2.4.0 folder."
+        error := "The LLARS package helper is missing. Re-extract the complete LLARS v2.4.1 folder."
         return false
     }
     powershell := A_WinDir . "\System32\WindowsPowerShell\v1.0\powershell.exe"

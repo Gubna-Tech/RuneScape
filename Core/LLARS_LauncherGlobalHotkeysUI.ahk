@@ -1,4 +1,4 @@
-; LLARS v2.4.0 — launcher-only editor for the SHARED LLARS Config.ini hotkeys.
+; LLARS v2.4.1 — launcher-only editor for the SHARED LLARS Config.ini hotkeys.
 ; Uses the same native Hotkey control and Core/LLARS_Config.ahk read/write
 ; contract as the gameplay editor. No script-only labels, runtime globals,
 ; or gameplay hotkeys are registered by this launcher dialog.

@@ -51,9 +51,6 @@ required	Assets/UI/header_owl.png
 required	Assets/UI/header_lotus.png
 required	Assets/UI/header_mushrooms.png
 required	Assets/UI/header_forest_naturescape.png
-required	Assets/UI/script_info_easy.png
-required	Assets/UI/script_info_intermediate.png
-required	Assets/UI/script_info_hard.png
 required	Assets/UI/panel.png
 required	Assets/UI/panel_516x295.png
 required	Assets/UI/panel_516x43.png
@@ -472,13 +469,10 @@ required	Documentation/Script Instructions/Scripts/Waterfall Fishing/Waterfall F
 required	Documentation/Watchdog/Scripts/Croesus Front/Croesus Front.json
 required	Documentation/Watchdog/Scripts/Archaeology/Excavate/Excavate.json
 required	Documentation/Watchdog/Scripts/Waterfall Fishing/Waterfall Fishing.json
-required	Assets/UI/difficulty-easy.ico
 required	Assets/UI/difficulty-clear-easy.ico
 required	Assets/UI/difficulty-clear-intermediate.ico
 required	Assets/UI/difficulty-clear-hard.ico
 required	Assets/UI/launcher_home_surface.png
-required	Assets/UI/difficulty-intermediate.ico
-required	Assets/UI/difficulty-hard.ico
 required	Assets/UI/launcher_page_library.png
 required	Assets/UI/launcher_page_details.png
 required	Assets/UI/launcher_page_settings.png

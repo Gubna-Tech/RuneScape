@@ -14,7 +14,7 @@ LLARS_InstructionsGuidePath()
 
 LLARS_InstructionsText()
 {
-    ; Portable v2.4.0 imports carry the creator's guide beside the script.
+    ; Portable package imports carry the creator's guide beside the script.
     localGuide := A_ScriptDir . "\Instructions.txt"
     if FileExist(localGuide)
     {

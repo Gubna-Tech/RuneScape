@@ -1,4 +1,4 @@
-﻿; LLARS v2.4.0 — native AutoHotkey v1 launcher.
+﻿; LLARS v2.4.1 — native AutoHotkey v1 launcher.
 ; This file is the entire launcher front end. It uses only AHK/Win32 controls.
 ; Script catalog, launch, favorites, setup and package operations remain owned by
 ; the existing Launcher and Core modules. No independent script database.
@@ -32,7 +32,7 @@ LLARS_HubBuild()
     global HubHomeSafeTitle, HubHomeSafeDescription, HubHomeLocalTitle, HubHomeLocalDescription
     global HubLibrarySurface, HubDetailsSurface, HubSettingsSurface
     global HubLibraryTitle, HubLibrarySubtitle, SelectorSearch, HubLibraryClear
-    global SelectorView, SelectorCategory, SelectorDifficulty, SelectorScriptFamily, HubLibraryLV
+    global SelectorView, SelectorCategory, SelectorDifficulty, SelectorScriptFamily, HubLibraryLV, LLARS_HubLibraryListHwnd
     global HubLibraryCount, HubDifficultyLegendTitle, HubLibraryLegendEasy, HubLibraryLegendIntermediate, HubLibraryLegendHard
     global HubLegendMarkerEasy, HubLegendMarkerIntermediate, HubLegendMarkerHard
     global HubLibraryEmpty, HubLibraryViewButton, HubDetailsCrumb, HubDetailsNavOverview, HubDetailsNavSetup
@@ -49,7 +49,8 @@ LLARS_HubBuild()
     global HubSettingsMaintainTitle, HubSettingsVerifyButton, HubSettingsUpdateButton, HubSettingsFolderButton
     global HubSettingsHelpTitle, HubSettingsDiscordButton, HubSettingsLicenseButton
     global HubSettingsSharedTitle, HubSettingsHotkeysButton, HubSettingsTargetingWideButton, HubSettingsConfigButton, HubSettingsBackupButton
-    global HubSettingsAboutTitle, HubSettingsAboutText, HubSettingsAboutText2
+    global HubSettingsAboutPanel, HubSettingsAboutBorder, HubSettingsAboutTop, HubSettingsAboutDivider
+    global HubSettingsAboutTitle, HubSettingsAboutAccent, HubSettingsAboutText, HubSettingsAboutText2, HubSettingsAboutLine3, HubSettingsAboutLine4
     global HubPreviewDivider, HubPreviewName, HubPreviewDifficultyEasy, HubPreviewDifficultyIntermediate
     global HubPreviewDifficultyHard, HubPreviewAuthor, HubPreviewSource, HubPreviewRequiresLabel, HubPreviewTabOverview, HubPreviewTabGuide
     global HubPreviewLineOverview, HubPreviewLineGuide, HubPreviewCategory, HubPreviewDividerTop, HubPreviewDescHead, HubPreviewGuideHead, HubPreviewDescription
@@ -214,7 +215,7 @@ LLARS_HubBuild()
     Gui, Add, Text, x190 y154 w419 h37 +0x1 +Wrap vHubLibrarySubtitle BackgroundFFFFFF, Browse scripts and read their complete instructions.
     Gui, Font, s10 Norm c152039, Segoe UI
     Gui, Add, Edit, x190 y195 w302 h32 vSelectorSearch gHubLibraryChanged hwndLLARSSelectorSearchHwnd
-    DllCall("SendMessageW", "Ptr", LLARSSelectorSearchHwnd, "UInt", 0x1501, "Ptr", 1, "WStr", "Search scripts...")
+    DllCall("SendMessageW", "Ptr", LLARSSelectorSearchHwnd, "UInt", 0x1501, "Ptr", 1, "WStr", "Search script names...")
     Gui, Font, s10 Bold c152039, Segoe UI
     Gui, Add, Button, x500 y195 w109 h32 gHubClearSearch vHubLibraryClear, Clear
     Gui, Font, s10 Norm c152039, Segoe UI
@@ -224,7 +225,7 @@ LLARS_HubBuild()
     Gui, Add, DropDownList, x400 y269 w209 r3 vSelectorScriptFamily gHubLibraryChanged Choose1, All Types|Standard|MES
     ; LVS_EX_LABELTIP (0x4000) lets Windows reveal the rare very long
     ; script name on hover without making the Setup column disappear.
-    Gui, Add, ListView, x190 y307 w419 h444 vHubLibraryLV gHubLibrarySelected AltSubmit -Multi NoSort +LV0x4000, Script Name|Setup|Source
+    Gui, Add, ListView, x190 y307 w419 h444 vHubLibraryLV hwndLLARS_HubLibraryListHwnd gHubLibrarySelected AltSubmit -Multi NoSort +LV0x4000, Script Name|Setup|Source
     Gui, 1:ListView, HubLibraryLV
     LV_ModifyCol(1, 267)
     LV_ModifyCol(2, 69)
@@ -386,7 +387,7 @@ LLARS_HubBuild()
     Gui, Font, s10 Bold c152039, Segoe UI
     Gui, Add, Button, x230 y372 w218 h42 gHubSettingsInput vHubSettingsInputButton, Input Settings
     Gui, Font, s11 Norm c152039, Segoe UI
-    Gui, Add, Text, x468 y371 w525 h48 +Wrap vHubSettingsInputNote BackgroundFFFFFF, Open LLARS's input-backend controls, AHI diagnostics, and safe input test.
+    Gui, Add, Text, x468 y371 w525 h48 +Wrap vHubSettingsInputNote BackgroundFFFFFF, Natural movement is built in. Use Input Settings to inspect AHI device routing or select Standard AutoHotkey compatibility input.
     Gui, Font, s11 Bold c253952, Segoe UI
     Gui, Add, Text, x230 y432 w770 h24 vHubSettingsSharedTitle BackgroundFFFFFF, LLARS-WIDE CONFIGURATION
     Gui, Font, s10 Bold c152039, Segoe UI
@@ -401,17 +402,27 @@ LLARS_HubBuild()
     Gui, Add, Button, x468 y568 w218 h42 gHubSettingsUpdate vHubSettingsUpdateButton, Latest Releases
     Gui, Add, Button, x706 y568 w218 h42 gHubSettingsFolder vHubSettingsFolderButton, Project Folder
     Gui, Font, s11 Bold c253952, Segoe UI
-    Gui, Add, Text, x230 y644 w770 h24 vHubSettingsHelpTitle BackgroundFFFFFF, COMMUNITY, LICENSE && ABOUT
+    Gui, Add, Text, x230 y644 w770 h24 vHubSettingsHelpTitle BackgroundFFFFFF, COMMUNITY && LICENSE
     Gui, Font, s10 Bold c152039, Segoe UI
     Gui, Add, Button, x230 y676 w218 h42 gHubSettingsDiscord vHubSettingsDiscordButton, Discord Support
     Gui, Add, Button, x468 y676 w218 h42 gHubSettingsLicense vHubSettingsLicenseButton, MIT License
-    ; A compact centered project credit, visually separate from utility actions.
-    ; Keep all three lines inside the final Settings panel at normal scaling.
-    Gui, Font, s10 Bold c253952, Segoe UI
-    Gui, Add, Text, x230 y725 w770 h22 Center vHubSettingsAboutTitle BackgroundFFFFFF, ABOUT LLARS
-    Gui, Font, s10 Norm c40546A, Segoe UI
-    Gui, Add, Text, x230 y748 w770 h20 Center vHubSettingsAboutText BackgroundFFFFFF, Created by Gubna  ·  First released in 2023  ·  Regularly updated
-    Gui, Add, Text, x230 y772 w770 h20 Center vHubSettingsAboutText2 BackgroundFFFFFF, Free and open-source under the MIT License. Your scripts stay local unless you choose to share them.
+    ; Color-accented, text-first About strip, below (not inside) Community & License.
+    ; Native controls supply the subtle color; no giant background illustration.
+    Gui, Add, Text, x214 y740 w795 h82 Disabled BackgroundEFF8F4 vHubSettingsAboutPanel
+    Gui, Add, Text, x214 y740 w5 h82 Disabled Background26896D vHubSettingsAboutBorder
+    Gui, Add, Text, x219 y740 w790 h3 Disabled Background9DDAC3 vHubSettingsAboutTop
+    Gui, Add, Text, x481 y753 w1 h55 Disabled BackgroundC2DDD2 vHubSettingsAboutDivider
+    Gui, Font, s16 Bold c173E57, Segoe UI
+    Gui, Add, Text, x234 y747 w230 h30 vHubSettingsAboutTitle BackgroundEFF8F4, ABOUT LLARS
+    Gui, Add, Text, x234 y780 w100 h3 Disabled Background32A979 vHubSettingsAboutAccent
+    Gui, Font, s10 Bold c287960, Segoe UI
+    Gui, Add, Text, x234 y793 w236 h23 vHubSettingsAboutText BackgroundEFF8F4, Created by Gubna  ·  Since 2023
+    Gui, Font, s13 Bold c13536B, Segoe UI
+    Gui, Add, Text, x503 y745 w490 h29 vHubSettingsAboutText2 BackgroundEFF8F4, YOUR SCRIPTS. YOUR MACHINE.
+    Gui, Font, s10 Norm c287960, Segoe UI
+    Gui, Add, Text, x503 y777 w490 h21 vHubSettingsAboutLine3 BackgroundEFF8F4, Free and open-source under the MIT License.
+    Gui, Font, s10 Norm c315D70, Segoe UI
+    Gui, Add, Text, x503 y797 w490 h23 vHubSettingsAboutLine4 BackgroundEFF8F4, Your scripts stay local unless you choose to share them.
     Gui, Font, s10 Norm c152039, Segoe UI
 
     ; IN-LIBRARY PROFILE — centered identity and a full-height document.
@@ -476,6 +487,10 @@ LLARS_HubBuild()
     ; remains fixed, and choosing a script never executes it automatically.
 
     OnMessage(0x0201, "WM_LBUTTONDOWN")
+    ; Native hit-testing handles a physical double-click even if ListView
+    ; selection/activation notifications are delayed by preview work.
+    OnMessage(0x0202, "LLARS_HubLibraryPointerUp")
+    OnMessage(0x0203, "LLARS_HubLibraryPointerDoubleClick")
     OnMessage(0x0231, "WM_ENTERSIZEMOVE")
     OnMessage(0x0232, "WM_EXITSIZEMOVE")
     OnMessage(0x007E, "WM_DISPLAYCHANGE")
@@ -487,7 +502,7 @@ LLARS_HubBuild()
     else
         showWhere := "w1040 h824 Center"
     ; The launcher deliberately retains Windows-native button painting.
-    Gui, Show, %showWhere%, LLARS Launcher v2.4.0
+    Gui, Show, %showWhere%, LLARS Launcher v2.4.1
     LLARS_VisualWindow(LLARSSelectorHwnd)
     LLARS_HideUpdateCheckSplash()
     LLARS_VisualMainIcon(LLARSSelectorHwnd, A_ScriptDir)
@@ -533,7 +548,7 @@ LLARS_HubPage(page)
         , "HubHomeRecentOpen", "HubHomeRecentLibrary", "HubHomeFavoriteOpen", "HubHomeFavoriteLibrary"
         , "HubHomeSafeTitle", "HubHomeSafeDescription", "HubHomeLocalTitle", "HubHomeLocalDescription"]
     library := ["HubLibrarySurface", "HubLibraryTitle", "HubLibrarySubtitle", "SelectorSearch", "HubLibraryClear", "SelectorView", "SelectorCategory", "SelectorDifficulty", "SelectorScriptFamily", "HubLibraryLV", "HubLibraryCount", "HubDifficultyLegendTitle", "HubLibraryLegendEasy", "HubLibraryLegendIntermediate", "HubLibraryLegendHard", "HubLegendMarkerEasy", "HubLegendMarkerIntermediate", "HubLegendMarkerHard", "HubLibraryEmpty", "HubPreviewFavorite", "HubPreviewLaunch", "HubPreviewDivider", "HubPreviewDividerTop", "HubPreviewName", "HubPreviewSource", "HubPreviewCategory", "HubPreviewRequiresLabel", "HubPreviewDifficultyEasy", "HubPreviewDifficultyIntermediate", "HubPreviewDifficultyHard", "HubPreviewAuthor", "HubPreviewTabOverview", "HubPreviewTabGuide", "HubPreviewTabInfo", "HubPreviewLineOverview", "HubPreviewLineGuide", "HubPreviewLineInfo", "HubPreviewDescHead", "HubPreviewGuideHead", "HubPreviewInfoHead", "HubPreviewExport", "HubPreviewEdit", "HubPreviewNotes", "HubPreviewReviewConfig", "HubPreviewReader", "HubPreviewConfig"]
-    settings := ["HubSettingsSurface", "HubSettingsTitle", "HubSettingsIntro", "HubSettingsLine", "HubSettingsPersonalTitle", "HubSettingsAppearance", "HubSettingsAppearanceNote", "HubSettingsInputTitle", "HubSettingsInputButton", "HubSettingsInputNote", "HubSettingsSharedTitle", "HubSettingsHotkeysButton", "HubSettingsTargetingWideButton", "HubSettingsConfigButton", "HubSettingsBackupButton", "HubSettingsMaintainTitle", "HubSettingsVerifyButton", "HubSettingsUpdateButton", "HubSettingsFolderButton", "HubSettingsHelpTitle", "HubSettingsDiscordButton", "HubSettingsLicenseButton", "HubSettingsAboutTitle", "HubSettingsAboutText", "HubSettingsAboutText2"]
+    settings := ["HubSettingsSurface", "HubSettingsTitle", "HubSettingsIntro", "HubSettingsLine", "HubSettingsPersonalTitle", "HubSettingsAppearance", "HubSettingsAppearanceNote", "HubSettingsInputTitle", "HubSettingsInputButton", "HubSettingsInputNote", "HubSettingsSharedTitle", "HubSettingsHotkeysButton", "HubSettingsTargetingWideButton", "HubSettingsConfigButton", "HubSettingsBackupButton", "HubSettingsMaintainTitle", "HubSettingsVerifyButton", "HubSettingsUpdateButton", "HubSettingsFolderButton", "HubSettingsHelpTitle", "HubSettingsDiscordButton", "HubSettingsLicenseButton", "HubSettingsAboutPanel", "HubSettingsAboutBorder", "HubSettingsAboutTop", "HubSettingsAboutDivider", "HubSettingsAboutTitle", "HubSettingsAboutAccent", "HubSettingsAboutText", "HubSettingsAboutText2", "HubSettingsAboutLine3", "HubSettingsAboutLine4"]
     details := ["HubDetailsSurface", "HubBackLibrary", "HubDetailsCrumb", "HubDetailsNavOverview", "HubDetailsNavSetup", "HubDetailsNavManage", "HubDetailsLineOverview", "HubDetailsLineSetup", "HubDetailsLineManage", "HubDetailName", "HubDetailCategory", "HubDifficultyEasy", "HubDifficultyIntermediate", "HubDifficultyHard", "HubDetailAuthor", "HubDetailSeparator", "HubOverviewHeading", "HubFullDescriptionButton", "HubOverviewDescription", "HubOverviewLong", "HubOverviewSettingsHead", "HubOverviewSettings", "HubOverviewHint", "HubDetailFavorite", "HubDetailRunButton", "HubSetupHeader", "HubSetupSummary", "HubSetupGuide", "HubSetupRead", "HubSetupConfig", "HubSetupLaunch", "HubManageHeader", "HubManageSource", "HubManagePathLabel", "HubManagePath", "HubManageNote", "HubManagePersonalNotes", "HubManageExport", "HubManageFolder", "HubManageEdit"]
     if (!LLARS_HubGuideRich)
     {
@@ -704,8 +719,8 @@ LLARS_HubRecentRefresh()
         else
             GuiControl, 1:Choose, HubHomeFavoritesList, 1
     }
-    GuiControl, 1:, HubHomeRecentHint, % recentCount ? "Select a script to open it or view it in Library." : "Pick up where you left off."
-    GuiControl, 1:, HubHomeFavoritesHint, % favoriteCount ? "Open a favorite or view it in Library." : "Keep your most-used scripts close."
+    GuiControl, 1:, HubHomeRecentHint, % recentCount ? "Double-click to open, or select for Library." : "Pick up where you left off."
+    GuiControl, 1:, HubHomeFavoritesHint, % favoriteCount ? "Double-click to open, or select for Library." : "Keep your most-used scripts close."
     officialCount := 0
     personalCount := 0
     ; Iterate the actual registry: imported/community scripts can be added or
@@ -747,9 +762,13 @@ LLARS_HubHomeSetVisible(control, show)
 
 ; Home lists are shortcuts into the accepted Library, not an alternate
 ; Script Details surface. The existing launch guard remains authoritative.
-LLARS_HubHomeSelect(source)
+LLARS_HubHomeSelect(source, clickedRow := 0)
 {
     control := (source = "Recent") ? "HubRecentList" : "HubHomeFavoritesList"
+    ; A ListBox double-click supplies the clicked 1-based row in A_EventInfo.
+    ; Align the control's selection before resolving the existing launch path.
+    if (clickedRow > 0)
+        GuiControl, 1:Choose, %control%, %clickedRow%
     GuiControlGet, selectedName, 1:, %control%
     if (selectedName = "" || !IsObject(LLARS_SelectorGetRecord(selectedName)))
         return false
@@ -835,6 +854,22 @@ LLARS_HubLibraryHeading(view)
     GuiControl, 1:, HubLibrarySubtitle, %subtitle%
 }
 
+; A title query must start at a script-name word boundary. Consecutive
+; words are matched as a phrase; arbitrary interior substrings (including
+; metadata and category descriptions) never qualify as Library results.
+LLARS_HubScriptNameMatches(name, query)
+{
+    normalizedName := Trim(RegExReplace(name, "[^[:alnum:]]+", " "))
+    normalizedQuery := Trim(RegExReplace(query, "[^[:alnum:]]+", " "))
+    if (normalizedQuery = "")
+        return 0
+    if (InStr(normalizedName, normalizedQuery, false) = 1)
+        return 1
+    if (InStr(" " . normalizedName, " " . normalizedQuery, false))
+        return 2
+    return 0
+}
+
 LLARS_HubFilter()
 {
     global LLARS_SelectorRegistry, LLARS_SelectorFavorites, LLARS_SelectorRecent
@@ -873,7 +908,9 @@ LLARS_HubFilter()
             continue
         if (family = "MES" && rec.ScriptFamily != "Menu Entry Swapper")
             continue
-        if (q != "" && !InStr(rec.Name, q, false) && !InStr(rec.Description, q, false) && !InStr(rec.Category, q, false) && !InStr(rec.Author, q, false))
+        ; Match script NAME words/phrases, never interior-of-word fragments.
+        ; Prevent unrelated matches while a user types a title.
+        if (q != "" && !LLARS_HubScriptNameMatches(rec.Name, q))
             continue
         names.Push(rec.Name)
     }
@@ -894,6 +931,18 @@ LLARS_HubFilter()
         for _, name in StrSplit(listString, "|")
             if (name != "")
                 displayList.Push(name)
+    }
+    ; Name-prefix matches first, then contiguous word-start phrase matches.
+    if (q != "" && view != "Recent")
+    {
+        ranked := []
+        for _, name in displayList
+            if (LLARS_HubScriptNameMatches(name, q) = 1)
+                ranked.Push(name)
+        for _, name in displayList
+            if (LLARS_HubScriptNameMatches(name, q) = 2)
+                ranked.Push(name)
+        displayList := ranked
     }
     ; ListView column-click sorting is explicit: setup is a semantic rank,
     ; not lexical sorting of the labels Easy/Intermediate/Hard.
@@ -974,7 +1023,6 @@ LLARS_HubFilter()
 
 
 ; Script setup difficulty uses the separately labeled E/M/H icons.
-; Unused experimental skill/colored-rim icon dependencies were removed.
 
 LLARS_HubLibraryHighlight(name)
 {
@@ -992,6 +1040,120 @@ LLARS_HubLibraryHighlight(name)
         }
     }
     return false
+}
+
+; Double-click launch must never wait for a guide repaint. Keep the existing
+; Select label as the sole file-validation/import-confirmation/launch owner.
+LLARS_HubStageLaunch(name)
+{
+    global LLARS_HubSelected, scriptArray, LLARS_HubLaunchRequestedName
+    ; The registry is authoritative. A hidden compatibility ListBox may be
+    ; stale after a Library filter; it must not veto a valid activated script.
+    if !IsObject(LLARS_SelectorGetRecord(name))
+        return false
+    LLARS_HubSelected := name
+    LLARS_HubLaunchRequestedName := name
+    for pos, item in StrSplit(scriptArray, "|")
+    {
+        if (name = item)
+        {
+            GuiControl, 1:Choose, ScriptListBox, %pos%
+            break
+        }
+    }
+    return true
+}
+
+; Queue a single validated launch outside the native mouse notification.
+; Every entry route (ListView g-label, double-click, second physical mouse-up)
+; uses the same duplicate guard and the same Select security checks.
+LLARS_HubQueueLibraryOpen(name)
+{
+    global LLARS_HubLastActivationName, LLARS_HubLastActivationTick, LLARS_HubPendingPreview
+    if !IsObject(LLARS_SelectorGetRecord(name))
+        return false
+    elapsed := A_TickCount - LLARS_HubLastActivationTick
+    if (LLARS_HubLastActivationName = name && elapsed >= 0 && elapsed < 500)
+        return true
+    if !LLARS_HubStageLaunch(name)
+        return false
+    LLARS_HubLastActivationName := name
+    LLARS_HubLastActivationTick := A_TickCount
+    LLARS_HubPendingPreview := ""
+    SetTimer, HubLibraryPreviewDeferred, Off
+    SetTimer, HubLibraryOpenQueued, -1
+    return true
+}
+
+; Return the exact visible row under the physical pointer, never a stale
+; focused/selected row. LVM_HITTEST ignores the header and blank whitespace.
+LLARS_HubListNameAtPointer(hwnd, lParam)
+{
+    global LLARS_HubLibraryListHwnd, LLARS_HubCurrentPage
+    if (hwnd != LLARS_HubLibraryListHwnd || LLARS_HubCurrentPage != "Library")
+        return ""
+    px := lParam & 0xFFFF
+    py := (lParam >> 16) & 0xFFFF
+    if (px > 32767)
+        px -= 65536
+    if (py > 32767)
+        py -= 65536
+    VarSetCapacity(hit, 24, 0)
+    NumPut(px, hit, 0, "Int")
+    NumPut(py, hit, 4, "Int")
+    SendMessage, 0x1012, 0, % &hit,, ahk_id %hwnd%  ; LVM_HITTEST
+    row := NumGet(hit, 12, "Int") + 1
+    flags := NumGet(hit, 8, "UInt")
+    if (row < 1 || !(flags & 0xE))  ; LVHT_ONITEM
+        return ""
+    Gui, 1:ListView, HubLibraryLV
+    if (row > LV_GetCount())
+        return ""
+    LV_GetText(name, row, 1)
+    return IsObject(LLARS_SelectorGetRecord(name)) ? name : ""
+}
+
+; Direct Windows double-click notifications bypass fragile g-label timing.
+LLARS_HubLibraryPointerDoubleClick(wParam, lParam, msg, hwnd)
+{
+    name := LLARS_HubListNameAtPointer(hwnd, lParam)
+    if (name != "")
+        LLARS_HubQueueLibraryOpen(name)
+    ; Do not return a non-empty value: native ListView still processes click.
+}
+
+; Backup route: recognize two actual click releases on the same visible row
+; within Windows' double-click interval, even when the ListView does not emit
+; an A/DoubleClick g-event. This never opens a script on a single click.
+LLARS_HubLibraryPointerUp(wParam, lParam, msg, hwnd)
+{
+    global LLARS_HubLastPointerName, LLARS_HubLastPointerTick
+    global LLARS_HubLastPointerX, LLARS_HubLastPointerY, LLARS_HubLibraryListHwnd
+    name := LLARS_HubListNameAtPointer(hwnd, lParam)
+    if (name = "")
+    {
+        if (hwnd = LLARS_HubLibraryListHwnd)
+            LLARS_HubLastPointerName := ""
+        return
+    }
+    px := lParam & 0xFFFF
+    py := (lParam >> 16) & 0xFFFF
+    elapsed := A_TickCount - LLARS_HubLastPointerTick
+    dblTime := DllCall("GetDoubleClickTime", "UInt")
+    dblWidth := DllCall("GetSystemMetrics", "Int", 36, "Int")
+    dblHeight := DllCall("GetSystemMetrics", "Int", 37, "Int")
+    if (name = LLARS_HubLastPointerName && elapsed >= 0 && elapsed <= dblTime
+        && Abs(px - LLARS_HubLastPointerX) <= Max(2, Floor(dblWidth / 2))
+        && Abs(py - LLARS_HubLastPointerY) <= Max(2, Floor(dblHeight / 2)))
+    {
+        LLARS_HubLastPointerName := ""
+        LLARS_HubQueueLibraryOpen(name)
+        return
+    }
+    LLARS_HubLastPointerName := name
+    LLARS_HubLastPointerTick := A_TickCount
+    LLARS_HubLastPointerX := px
+    LLARS_HubLastPointerY := py
 }
 
 LLARS_HubSelect(name)

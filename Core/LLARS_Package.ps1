@@ -1,4 +1,4 @@
-﻿# LLARS v2.4.0 portable script package helper. Requires built-in Windows PowerShell 5.1.
+﻿# LLARS portable script package helper. Requires built-in Windows PowerShell 5.1.
 # Called only by the Script Launcher. Never executes a packaged file.
 [CmdletBinding()]
 param(

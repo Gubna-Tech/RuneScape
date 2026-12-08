@@ -33,16 +33,31 @@ LLARS_AHI_ConfigPath(projectRoot := "")
     return projectRoot . "\LLARS Config.ini"
 }
 
+; A historical Standard setting is NOT proof the user intentionally opted out:
+; older startup error/cancel paths silently wrote it. Those entries fail closed.
+LLARS_AHI_StandardUnconfirmed(projectRoot := "")
+{
+    configPath := LLARS_AHI_ConfigPath(projectRoot)
+    if (configPath = "" || !FileExist(configPath))
+        return false
+    mode := Trim(LLARS_ConfigReadFile(configPath, "Input Backend", "mode", "ahi"))
+    StringLower, mode, mode
+    acknowledgement := Trim(LLARS_ConfigReadFile(configPath, "Input Backend", "standard_opt_in", ""))
+    return (mode = "standard" && acknowledgement != "yes")
+}
+
 LLARS_AHI_Mode(projectRoot := "")
 {
     configPath := LLARS_AHI_ConfigPath(projectRoot)
     if (configPath = "" || !FileExist(configPath))
         return "ahi"
 
-    mode := LLARS_ConfigReadFile(configPath, "Input Backend", "mode", "ahi")
-    mode := Trim(mode)
+    mode := Trim(LLARS_ConfigReadFile(configPath, "Input Backend", "mode", "ahi"))
     StringLower, mode, mode
-    return (mode = "standard") ? "standard" : "ahi"
+    if (mode != "standard")
+        return "ahi"
+    acknowledgement := Trim(LLARS_ConfigReadFile(configPath, "Input Backend", "standard_opt_in", ""))
+    return (acknowledgement = "yes") ? "standard" : "ahi"
 }
 
 LLARS_AHI_SetMode(projectRoot, mode)
@@ -52,8 +67,32 @@ LLARS_AHI_SetMode(projectRoot, mode)
         return false
 
     StringLower, mode, mode
-    mode := (mode = "ahi") ? "ahi" : "standard"
-    return LLARS_ConfigWriteFile(configPath, "Input Backend", "mode", mode)
+    if (mode = "standard")
+    {
+        ; Only the explicit Input Settings acknowledgement can authorize this.
+        if (LLARS_ConfigReadFile(configPath, "Input Backend", "standard_opt_in", "") != "yes")
+            return false
+        return LLARS_ConfigWriteFile(configPath, "Input Backend", "mode", "standard")
+    }
+
+    if !LLARS_ConfigWriteFile(configPath, "Input Backend", "mode", "ahi")
+        return false
+    ; Switching back to AHI revokes the previous Standard opt-in.
+    LLARS_ConfigWriteFile(configPath, "Input Backend", "standard_opt_in", "no")
+    return true
+}
+
+LLARS_AHI_SetStandardExplicit(projectRoot)
+{
+    configPath := LLARS_AHI_ConfigPath(projectRoot)
+    if (configPath = "")
+        return false
+    if !LLARS_ConfigWriteFile(configPath, "Input Backend", "standard_opt_in", "yes")
+        return false
+    if LLARS_AHI_SetMode(projectRoot, "standard")
+        return true
+    LLARS_ConfigWriteFile(configPath, "Input Backend", "standard_opt_in", "no")
+    return false
 }
 
 
@@ -638,10 +677,10 @@ LLARS_AHI_ShowRuntimeProblem(projectRoot)
     if IsFunc("LLARS_DiagnosticRecord")
     {
         diagnosticFn := Func("LLARS_DiagnosticRecord")
-        diagnosticFn.Call("Warning", "AHI fallback active", reason)
+        diagnosticFn.Call("Warning", "AHI not ready; automation blocked", reason)
     }
     LLARS_AHI_WriteSupportReport(projectRoot, "Runtime initialization unavailable")
-    MsgBox, 0x40030, LLARS AHI Issue, AutoHotInterception is selected as the recommended input backend, but it is not fully available.`n`nLLARS is using Standard AutoHotkey fallback for the affected input this run.`n`nStatus: %reason%`n`nA support report was saved automatically at:`nLogs\LLARS-Support.txt`n`nIf this continues after restarting LLARS/Windows, open Developer Mode > Copy Support Report and paste it to Gubna.
+    MsgBox, 0x40030, LLARS AHI Issue, AutoHotInterception is selected but is not fully available.`n`nAutomatic Standard AutoHotkey fallback is DISABLED. LLARS will BLOCK automation until the AHI mouse and keyboard routes are ready.`n`nStatus: %reason%`n`nOpen Settings > Input Settings, use Test AHI and Enable / Repair AHI, or restart Windows if the driver is inactive.`n`nA support report is at Logs\LLARS-Support.txt.
 }
 
 LLARS_AHI_ReadSetupResult(projectRoot)
@@ -880,7 +919,7 @@ LLARS_AHI_RequestUninstall(projectRoot, interactive := true, reinstallAfter := f
     }
     if (result = 0 || result = 3010)
     {
-        LLARS_AHI_SetMode(projectRoot, reinstallAfter ? "ahi" : "standard")
+        LLARS_AHI_SetMode(projectRoot, "ahi")
         if (interactive)
             LLARS_AHI_ShowUninstallRestartMessage(reinstallAfter)
         return true
@@ -898,7 +937,8 @@ LLARS_AHI_FallbackModeCheck(projectRoot, interactive := true)
     if (projectRoot = "")
         return false
 
-    ; Standard AutoHotkey is retained as a fallback choice. The only startup
+    ; Standard AutoHotkey is available only after explicit Input Settings opt-in.
+    ; The only startup
     ; action required here is completing an uninstall that already succeeded.
     if LLARS_AHI_UninstallPending(projectRoot)
     {
@@ -1001,6 +1041,8 @@ LLARS_AHI_StartupGate(projectRoot, interactive := true, force := false, setupCon
     if (!force && LLARS_AHI_Mode(projectRoot) != "ahi")
     {
         gateResult := false
+        if (interactive)
+            MsgBox, 0x40030, LLARS Input Safety, Standard AutoHotkey was deliberately selected in Input Settings. AHI is DISABLED.`n`nEvery automation run will ask you to confirm this choice.`n`nTo use AHI, open Input Settings and choose Enable / Repair AHI.
         LLARS_AHI_FallbackModeCheck(projectRoot, interactive)
         return false
     }
@@ -1038,7 +1080,7 @@ LLARS_AHI_StartupGate(projectRoot, interactive := true, force := false, setupCon
         LLARS_AHI_Trace(projectRoot, "Bundled AHI runtime is incomplete; refusing driver changes")
         LLARS_AHI_SupportHint(projectRoot, "Bundled AHI runtime missing")
         if (interactive)
-            MsgBox, 0x40030, LLARS Input Files Missing, LLARS is missing one or more bundled AutoHotInterception runtime files.`n`nRe-extract or redownload the complete LLARS package. The Windows driver was not changed.`n`nLLARS will use standard AutoHotkey input for this run.`n`nSupport report: Logs\LLARS-Support.txt
+            MsgBox, 0x40030, LLARS Input Files Missing, LLARS is missing one or more bundled AutoHotInterception runtime files.`n`nRe-extract or redownload the complete LLARS package. The Windows driver was not changed.`n`nLLARS automation will remain blocked until AHI is ready.`n`nSupport report: Logs\LLARS-Support.txt
         return false
     }
 
@@ -1051,7 +1093,7 @@ LLARS_AHI_StartupGate(projectRoot, interactive := true, force := false, setupCon
         LLARS_AHI_Trace(projectRoot, "Bundled AHI file security preparation failed: " . fileSecurityReason)
         LLARS_AHI_SupportHint(projectRoot, "Bundled AHI file security preparation failed")
         if (interactive)
-            MsgBox, 0x40030, LLARS Input Files, LLARS could not prepare the bundled AutoHotInterception files for Windows.`n`nMove or re-extract LLARS to a folder you can write to, then try again.`n`nLLARS will use standard AutoHotkey input for this run.`n`nSupport report: Logs\LLARS-Support.txt
+            MsgBox, 0x40030, LLARS Input Files, LLARS could not prepare the bundled AutoHotInterception files for Windows.`n`nMove or re-extract LLARS to a folder you can write to, then try again.`n`nLLARS automation will remain blocked until AHI is ready.`n`nSupport report: Logs\LLARS-Support.txt
         return false
     }
 
@@ -1072,7 +1114,7 @@ LLARS_AHI_StartupGate(projectRoot, interactive := true, force := false, setupCon
         LLARS_AHI_Trace(projectRoot, "Interception is registered but not functional: " . functionalReason)
         LLARS_AHI_SupportHint(projectRoot, "Driver registered but not functional: " . functionalReason)
         if (interactive)
-            MsgBox, 0x40030, LLARS Input Driver, Interception is installed but is not active on this Windows boot.`n`nRestart Windows once and try LLARS again. If it still does not initialize, open Developer Mode and use Copy Support Report for Gubna.`n`nLLARS will use standard AutoHotkey input for this run.
+            MsgBox, 0x40030, LLARS Input Driver, Interception is installed but is not active on this Windows boot.`n`nRestart Windows once and try LLARS again. If it still does not initialize, open Developer Mode and use Copy Support Report for Gubna.`n`nLLARS automation will remain blocked until AHI is ready.
         return false
     }
 
@@ -1090,12 +1132,12 @@ LLARS_AHI_StartupGate(projectRoot, interactive := true, force := false, setupCon
             . "`n`nLLARS recommends repairing AHI by removing the incomplete driver, restarting Windows once, then reinstalling the bundled LLARS copy."
             . "`n`nRepair AHI now?"
             . "`n`nYes = Start AHI repair"
-            . "`nNo = Use Standard AutoHotkey fallback"
+            . "`nNo = Cancel repair; automation stays blocked"
         MsgBox, 0x40034, LLARS AHI Repair, %repairText%
         IfMsgBox, Yes
             return LLARS_AHI_RequestUninstall(projectRoot, true, true)
 
-        LLARS_AHI_SetMode(projectRoot, "standard")
+        ; Declining a repair never authorizes Standard mode.
         return false
     }
 
@@ -1109,11 +1151,12 @@ LLARS_AHI_StartupGate(projectRoot, interactive := true, force := false, setupCon
             . "`nSetup installs the Windows Interception keyboard/mouse driver and needs one Administrator prompt."
             . "`nAfter setup, LLARS will ask you to restart Windows once."
             . "`n`nOK = Install AHI (Recommended)"
-            . "`nCancel = Use Standard AutoHotkey (Fallback)"
+            . "`nCancel = Skip installation; automation stays blocked"
         MsgBox, 0x40031, LLARS AHI Setup, %setupText%
         IfMsgBox, Cancel
         {
-            LLARS_AHI_SetMode(projectRoot, "standard")
+            ; A skipped driver install is not an opt-in to Standard input.
+            LLARS_AHI_Trace(projectRoot, "AHI setup declined; automation remains blocked")
             return false
         }
     }
@@ -1154,7 +1197,7 @@ LLARS_AHI_StartupGate(projectRoot, interactive := true, force := false, setupCon
     {
         LLARS_AHI_Trace(projectRoot, "Setup did not report success; no restart prompt")
         LLARS_AHI_SupportHint(projectRoot, "Setup failure: state=" . setupState . "; exit=" . setupResult)
-        MsgBox, 0x40030, LLARS Input Setup, AutoHotInterception setup did not complete successfully.`n`nLLARS will use standard AutoHotkey input for this run.`n`nSupport report: Logs\LLARS-Support.txt`nUse Developer Mode > Copy Support Report to paste the details to Gubna.
+        MsgBox, 0x40030, LLARS Input Setup, AutoHotInterception setup did not complete successfully.`n`nLLARS automation will remain blocked until AHI is ready.`n`nSupport report: Logs\LLARS-Support.txt`nUse Developer Mode > Copy Support Report to paste the details to Gubna.
         return false
     }
 
@@ -1162,7 +1205,7 @@ LLARS_AHI_StartupGate(projectRoot, interactive := true, force := false, setupCon
     {
         LLARS_AHI_Trace(projectRoot, "Setup reported success but bundled runtime verification failed")
         LLARS_AHI_SupportHint(projectRoot, "Setup failure: runtime verification")
-        MsgBox, 0x40030, LLARS Input Setup, LLARS setup completed, but the bundled AutoHotInterception runtime is incomplete.`n`nRe-extract or redownload LLARS. LLARS will use standard AutoHotkey input for this run.
+        MsgBox, 0x40030, LLARS Input Setup, LLARS setup completed, but the bundled AutoHotInterception runtime is incomplete.`n`nRe-extract or redownload LLARS. LLARS automation will remain blocked until AHI is ready.
         return false
     }
 
@@ -1367,6 +1410,54 @@ LLARS_AHI_Initialize(projectRoot := "")
     if (!LLARS_AHI_READY)
         LLARS_AHI_WriteSupportReport(projectRoot, "Initialization incomplete: no usable devices")
     return LLARS_AHI_READY
+}
+
+; Every automation run requires either both live AHI routes, or renewed
+; deliberate acknowledgement of the non-AHI compatibility backend.
+; This guard never changes the input mode, installs drivers, or sends test input.
+LLARS_AHI_ConfirmRunBackend(projectRoot)
+{
+    global LLARS_AHI_Object, LLARS_AHI_STATUS_REASON, LLARS_AHI_STATUS_DETAIL
+    if (projectRoot = "")
+        return false
+
+    if LLARS_AHI_StandardUnconfirmed(projectRoot)
+    {
+        MsgBox, 0x40030, LLARS Input Safety, An older Standard input setting was found but was not explicitly approved.`n`nLLARS will not run with that setting. Open Input Settings to repair AHI, or deliberately select Standard AutoHotkey and confirm its warning.
+        return false
+    }
+
+    if (LLARS_AHI_Mode(projectRoot) = "standard")
+    {
+        MsgBox, 0x40034, LLARS Input Safety - Standard Mode, AHI is disabled by explicit choice.`n`nStandard AutoHotkey input does not use the AHI driver.`n`nDo you intentionally want to start this run without AHI?`n`nYes = Run with Standard input for this session`nNo = Cancel and check Input Settings
+        IfMsgBox, Yes
+            return true
+        return false
+    }
+
+    ; Cached readiness is not sufficient. Recheck the driver context and both
+    ; enumerated routes immediately before the run, without sending any input.
+    functionalReason := ""
+    driverUsable := LLARS_AHI_FunctionalReady(projectRoot, functionalReason)
+    routesUsable := false
+    if (driverUsable)
+    {
+        if !IsObject(LLARS_AHI_Object)
+            LLARS_AHI_Initialize(projectRoot)
+        if IsObject(LLARS_AHI_Object)
+            routesUsable := LLARS_AHI_RefreshDeviceRoutes(projectRoot, "Run safety preflight")
+    }
+    else
+        LLARS_AHI_STATUS_REASON := functionalReason
+    if (driverUsable && routesUsable && LLARS_AHI_IsReady("mouse") && LLARS_AHI_IsReady("keyboard"))
+        return true
+
+    reason := (LLARS_AHI_STATUS_REASON = "") ? "AHI mouse or keyboard route unavailable" : LLARS_AHI_STATUS_REASON
+    if (LLARS_AHI_STATUS_DETAIL != "")
+        reason .= " | " . LLARS_AHI_STATUS_DETAIL
+    LLARS_AHI_WriteSupportReport(projectRoot, "Automation blocked: AHI route not ready")
+    MsgBox, 0x40030, LLARS Input Safety - Run Blocked, LLARS stopped this run because AHI is not fully ready. It will NOT silently switch to Standard AutoHotkey.`n`nStatus: %reason%`n`nOpen Settings > Input Settings > Test AHI or Enable / Repair AHI.`n`nA support report is saved under Logs\LLARS-Support.txt.
+    return false
 }
 
 LLARS_AHI_IsReady(kind := "")
@@ -2178,7 +2269,7 @@ LLARS_AHI_StatusSnapshot(projectRoot := "")
     global LLARS_AHI_GateElapsed, LLARS_AHI_InitElapsed
 
     mode := LLARS_AHI_Mode(projectRoot)
-    configured := (mode = "ahi") ? "AutoHotInterception (Recommended)" : "Standard AutoHotkey (Fallback)"
+    configured := LLARS_AHI_StandardUnconfirmed(projectRoot) ? "AHI required (unconfirmed Standard ignored)" : ((mode = "ahi") ? "AutoHotInterception (Recommended)" : "Standard AutoHotkey (Explicit)")
 
     mouseReady := LLARS_AHI_MOUSE_READY ? true : false
     keyboardReady := LLARS_AHI_KEYBOARD_READY ? true : false
@@ -2271,7 +2362,7 @@ LLARS_AHI_StatusSnapshot(projectRoot := "")
 ; Non-invasive health test used by Input Settings. It does not send input or
 ; change subscription state; normal AHI initialization owns the non-blocking
 ; lifecycle subscriptions.
-LLARS_AHI_SelfTest(projectRoot := "", ByRef summary := "")
+LLARS_AHI_SelfTest(projectRoot := "", ByRef summary := "", showDetails := false)
 {
     global LLARS_AHI_Object, LLARS_AHI_MOUSE_READY, LLARS_AHI_KEYBOARD_READY
     global LLARS_AHI_MOUSE_ID, LLARS_AHI_KEYBOARD_ID
@@ -2283,26 +2374,26 @@ LLARS_AHI_SelfTest(projectRoot := "", ByRef summary := "")
     summary := ""
     if !LLARS_AHI_LibraryReady(projectRoot)
     {
-        summary := "Bundled AHI runtime files are missing."
+        summary := "AHI IS NOT READY.`n`nSome required AHI files are missing.`n`nIn Input Settings, choose Enable / Repair AHI. Automation is blocked in AHI mode."
         return false
     }
 
     functionalReason := ""
     if !LLARS_AHI_FunctionalReady(projectRoot, functionalReason)
     {
-        summary := "Interception is not ready on this Windows session.`n`n" . functionalReason
+        summary := "AHI IS NOT READY.`n`nWindows is not responding to the Interception driver.`n`nTry Enable / Repair AHI. A Windows restart may be required.`n`nDetails: " . functionalReason
         return false
     }
 
     if (LLARS_AHI_Mode(projectRoot) != "ahi")
     {
-        summary := "AHI runtime and driver checks passed.`n`nStandard AutoHotkey fallback is currently selected."
-        return true
+        summary := "AHI IS NOT ACTIVE.`n`nStandard AutoHotkey input is currently selected.`n`nChoose Enable / Repair AHI in Input Settings to use AHI."
+        return false
     }
 
     if !IsObject(LLARS_AHI_Object)
     {
-        summary := "The AHI driver is available, but the LLARS AHI object is not initialized in this process."
+        summary := "AHI IS NOT READY.`n`nThe driver is installed but LLARS has not connected its device routes.`n`nTry Enable / Repair AHI, then close and reopen the Launcher if necessary."
         return false
     }
 
@@ -2313,7 +2404,7 @@ LLARS_AHI_SelfTest(projectRoot := "", ByRef summary := "")
             missing .= "mouse"
         if !LLARS_AHI_KEYBOARD_READY
             missing .= (missing = "" ? "" : " and ") . "keyboard"
-        summary := "AHI is running, but LLARS could not resolve the " . missing . " route."
+        summary := "AHI IS NOT READY.`n`nLLARS could not connect its " . missing . " input route.`n`nUse Enable / Repair AHI in Input Settings. AHI-mode automation remains blocked."
         return false
     }
 
@@ -2329,7 +2420,20 @@ LLARS_AHI_SelfTest(projectRoot := "", ByRef summary := "")
         routeAdvisory := "`nDevice note: observed physical mouse AHI #" . LLARS_AHI_MOUSE_ACTIVITY_ID
             . " differs from output AHI #" . LLARS_AHI_MOUSE_ID
             . ". This may be intentional. Recheck the selected route if clicks do not arrive."
-    summary := "AHI health check passed.`n`nMouse output route: AHI #" . LLARS_AHI_MOUSE_ID . " | " . routeRole
+    ; The default test speaks to users first. It verifies software readiness
+    ; only: no click, key, or physical mouse movement is performed here.
+    if (!showDetails)
+    {
+        summary := "AHI SETUP CHECK: READY`n`nDriver: Responding`nMouse route: Connected`nKeyboard route: Connected"
+            . "`n`nLLARS can see both input routes and can attempt to use AHI."
+        if (routeAdvisory != "")
+            summary .= "`n`nNote: The physical mouse and selected output mouse use different device IDs. This can be normal, but check that actual clicks arrive before running a script."
+        summary .= "`n`nNo mouse movement, click or key was sent by this test. It cannot confirm that output reaches your application."
+            . "`n`nIf movement or clicks fail, choose Enable / Repair AHI in Input Settings."
+            . "`nFor device numbers and diagnostics, choose View AHI Details."
+        return true
+    }
+    summary := "AHI technical device details (setup check only).`n`nMouse output route: AHI #" . LLARS_AHI_MOUSE_ID . " | " . routeRole
         . "`nMouse transport reliability: " . LLARS_AHI_DeviceReliabilityText(LLARS_AHI_MOUSE_INFO, true)
         . "`nPhysical mouse route: " . mousePhysical
         . "`nMouse button discovery subscriptions: " . LLARS_AHI_MouseSubscriptionText()
@@ -2337,7 +2441,7 @@ LLARS_AHI_SelfTest(projectRoot := "", ByRef summary := "")
         . " | " . LLARS_AHI_DeviceReliabilityText(LLARS_AHI_KEYBOARD_INFO, false)
         . "`nKeyboard lifecycle subscription: " . (LLARS_AHI_KEYBOARD_SUBSCRIBED_ID ? "AHI #" . LLARS_AHI_KEYBOARD_SUBSCRIBED_ID : "Not active")
         . routeAdvisory
-        . "`n`nSubscriptions are non-blocking. No input was sent during this test."
+        . "`n`nNo input was sent during this test. A successful route check does not prove clicks or keys were delivered."
     return true
 }
 
@@ -2455,7 +2559,7 @@ LLARS_AHI_LogDeveloperStatus(projectRoot)
     mouseBackend := LLARS_AHI_MOUSE_READY ? "AutoHotInterception (ID " . LLARS_AHI_MOUSE_ID . ")" : ((mode = "ahi") ? "AutoHotInterception (route unavailable)" : "Standard AutoHotkey")
     keyboardBackend := LLARS_AHI_KEYBOARD_READY ? "AutoHotInterception (ID " . LLARS_AHI_KEYBOARD_ID . ")" : ((mode = "ahi") ? "AutoHotInterception (route unavailable)" : "Standard AutoHotkey")
     LLARS_AHI_DeveloperAction("Input Backend || Mouse=" . mouseBackend . " || Keyboard=" . keyboardBackend)
-    LLARS_AHI_DeveloperAction("Mouse Behavior || Original LLARS NaturalClick movement and timing preserved || Sent through AutoHotInterception")
+    LLARS_AHI_DeveloperAction("Mouse Behavior || Natural mouse movement with safe retries and final position checks || Mouse input uses the selected backend")
 
     keyboardState := LLARS_AHI_ServiceStateText(LLARS_AHI_ServiceState("keyboard"))
     mouseState := LLARS_AHI_ServiceStateText(LLARS_AHI_ServiceState("mouse"))

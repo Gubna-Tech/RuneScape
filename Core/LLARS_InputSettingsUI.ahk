@@ -21,7 +21,9 @@ LLARS_VisualPrepare("21")
 Gui 21: Color, FFFFFF, FFFFFF
 LLARS_VisualModalHeader("21", 500, "Input Settings")
 Gui 21: Font, s10 Norm c24324A, Segoe UI
-Gui 21: Add, Text, BackgroundTrans x20 y96 w460 h42 Center, AutoHotInterception (AHI) is the recommended LLARS input backend.`nStandard AutoHotkey remains available as a fallback.
+Gui 21: Font, s10 Bold cB91C1C, Segoe UI
+Gui 21: Add, Text, BackgroundTrans x20 y96 w460 h42 Center vInputSafetyStatus, Checking AHI safety status...
+Gui 21: Font, s10 Norm c24324A, Segoe UI
 Gui 21: Font, s10 Bold c24324A, Segoe UI
 Gui 21: Add, Text, BackgroundTrans x20 y144 w460 h20 Center, Current Input Status
 Gui 21: Add, Text, BackgroundTrans x15 y169 w470 h20 Center vInputBackendStatus
@@ -41,10 +43,11 @@ Gui 21: Add, Button, x20 y414 w220 h31 gInputTestAHI, Test AHI
 Gui 21: Add, Button, x260 y414 w220 h31 gInputEnableAHI, Enable / Repair AHI
 Gui 21: Add, Button, x20 y450 w220 h31 gInputUseStandard, Use Standard AutoHotkey
 Gui 21: Add, Button, x260 y450 w220 h31 gInputUninstallAHI vInputUninstallButton, Uninstall AHI / Interception
-Gui 21: Add, Text, x12 y491 w476 h2 0x10
-Gui 21: Add, Button, x135 y504 w230 h31 gCloseInputSettings, Close Input Settings
+Gui 21: Add, Button, x140 y491 w220 h31 gInputTestAHIDetails, View AHI Details
+Gui 21: Add, Text, x12 y531 w476 h2 0x10
+Gui 21: Add, Button, x135 y544 w230 h31 gCloseInputSettings, Close Input Settings
 Gosub, RefreshInputSettings
-Gui 21: Show, Center w500 h552, Input Settings
+Gui 21: Show, Center w500 h592, Input Settings
 LLARS_VisualFinish("21")
 return
 
@@ -54,6 +57,15 @@ if IsFunc("LLARS_AHI_StatusSnapshot")
 else
 	inputSnapshot := {Configured:"Unknown", Active:"Unknown", Driver:"Unknown", MouseRoute:"Unknown", KeyboardRoute:"Unknown", MouseLast:"<none>", KeyboardLast:"<none>", Startup:"n/a", Fallback:"Unknown"}
 
+if (IsFunc("LLARS_AHI_StandardUnconfirmed") && LLARS_AHI_StandardUnconfirmed(LLARS_InputSettingsProjectRoot()))
+    inputSafetyText := "WARNING: Unconfirmed Standard setting ignored. AHI is required."
+else if (IsFunc("LLARS_AHI_Mode") && LLARS_AHI_Mode(LLARS_InputSettingsProjectRoot()) = "standard")
+    inputSafetyText := "CAUTION: Standard input explicitly selected. AHI is disabled."
+else if (IsFunc("LLARS_AHI_IsReady") && LLARS_AHI_IsReady("mouse") && LLARS_AHI_IsReady("keyboard"))
+    inputSafetyText := "AHI READY - Mouse and keyboard routes available."
+else
+    inputSafetyText := "AHI NOT READY - Automation blocked. Test or repair AHI below."
+GuiControl, 21:, InputSafetyStatus, %inputSafetyText%
 GuiControl, 21:, InputBackendStatus, % "Backend: " . inputSnapshot.Configured
 GuiControl, 21:, InputActiveStatus, % "Active input: " . inputSnapshot.Active
 GuiControl, 21:, InputDriverStatus, % "AHI driver: " . inputSnapshot.Driver
@@ -84,12 +96,37 @@ else
 Gosub, RefreshInputSettings
 return
 
+InputTestAHIDetails:
+inputDetailSummary := ""
+inputDetailsPassed := IsFunc("LLARS_AHI_SelfTest") ? LLARS_AHI_SelfTest(LLARS_InputSettingsProjectRoot(), inputDetailSummary, true) : false
+if (inputDetailSummary = "")
+    inputDetailSummary := "AHI device diagnostics are unavailable."
+if (inputDetailsPassed)
+    MsgBox, 0x40040, LLARS AHI Device Details, %inputDetailSummary%
+else
+    MsgBox, 0x40030, LLARS AHI Device Details, %inputDetailSummary%
+Gosub, RefreshInputSettings
+return
+
 InputUseStandard:
-if IsFunc("LLARS_AHI_SetMode")
-	LLARS_AHI_SetMode(LLARS_InputSettingsProjectRoot(), "standard")
-if IsFunc("LLARS_AHI_DisableForProcess")
-	LLARS_AHI_DisableForProcess("Standard AutoHotkey fallback selected")
-MsgBox, 0x40040, LLARS Input Settings, Standard AutoHotkey fallback is selected.`n`nYou can switch back to the recommended AHI backend at any time from Input Settings.
+standardSafetyText := "You are about to disable AHI and use Standard AutoHotkey for mouse and keyboard input."
+    . "`n`nThis bypasses the AHI driver. LLARS cannot promise equivalent input behavior."
+    . "`n`nThis choice is NOT required to fix an unavailable AHI route."
+    . "`n`nOnly choose Yes if you deliberately intend to run without AHI. Each run will ask again."
+    . "`n`nChoose No to keep AHI required and use Test AHI or Enable / Repair AHI."
+MsgBox, 0x40034, LLARS - Confirm Standard Input, %standardSafetyText%
+IfMsgBox, Yes
+{
+    standardSaved := IsFunc("LLARS_AHI_SetStandardExplicit") ? LLARS_AHI_SetStandardExplicit(LLARS_InputSettingsProjectRoot()) : false
+    if (standardSaved)
+    {
+        if IsFunc("LLARS_AHI_DisableForProcess")
+            LLARS_AHI_DisableForProcess("Standard AutoHotkey explicitly selected")
+        MsgBox, 0x40030, LLARS Input Settings, Standard input explicitly selected. AHI will not be used. Every automation run will require confirmation.`n`nReturn here to re-enable AHI.
+    }
+    else
+        MsgBox, 0x40030, LLARS Input Settings, Standard mode was NOT enabled because its confirmation could not be saved. Check that LLARS Config.ini is writable.
+}
 Gosub, RefreshInputSettings
 return
 
@@ -98,7 +135,9 @@ inputAHIReady := false
 if IsFunc("LLARS_AHI_Enable")
 	inputAHIReady := LLARS_AHI_Enable(LLARS_InputSettingsProjectRoot(), true)
 if (inputAHIReady)
-	MsgBox, 0x40040, LLARS Input Settings, AutoHotInterception (AHI) is enabled and ready.
+	MsgBox, 0x40040, LLARS Input Settings, AutoHotInterception (AHI) is enabled and both input routes are ready.
+else
+	MsgBox, 0x40030, LLARS Input Settings, AHI could not establish both the mouse and keyboard routes.`n`nLLARS will BLOCK automation rather than silently use Standard AutoHotkey.`n`nSelect Test AHI for details. If the driver is installed but inactive, restart Windows, then reopen Input Settings.
 Gosub, RefreshInputSettings
 return
 
@@ -110,7 +149,7 @@ if IsFunc("LLARS_AHI_DriverPresent") && !LLARS_AHI_DriverPresent()
 	return
 }
 confirmUninstall := "Uninstall the AHI / Interception keyboard and mouse driver from Windows?"
-	. "`n`nLLARS will use Standard AutoHotkey fallback until AHI is installed again."
+	. "`n`nLLARS automation will remain blocked until AHI is repaired or you explicitly opt into Standard mode."
 	. "`nA Windows restart is required after uninstall to finish unloading the driver."
 	. "`n`nThis is normally only needed for troubleshooting or a clean AHI reinstall."
 MsgBox, 0x40034, LLARS Input Driver, %confirmUninstall%

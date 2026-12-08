@@ -47,24 +47,6 @@
 
 ---
 
-## Start LLARS
-
-On Windows, extract the complete LLARS folder and **double-click `LLARS Launcher.ahk`**. This is the only root launcher entry point. The former `Launcher.ahk` filename is no longer shipped; update any existing shortcuts to `LLARS Launcher.ahk`. The gameplay framework remains at `Core/LLARS.ahk`.
-
-The v2.4.0 launcher is an **AutoHotkey v1 Home / Library / Script Details** workspace. It opens directly through `LLARS Launcher.ahk`, using native Windows controls. No PowerShell or XAML process is involved in drawing or starting the launcher. AutoHotkey v1.1.37.02 is required.
-
-- **Home:** Start with your recent scripts, see library totals, or jump to importing and creating scripts.
-- **All scripts:** Search by title, category, or description. Filter by category, setup difficulty, or script type. Green means Easy, orange means Intermediate, and red means Hard.
-- **Script details:** Read the author description, see which settings are used, open the Setup & Guide view, or open the script's existing configuration window.
-- **Share & manage:** View script metadata and file location; package your own or imported scripts into a portable ZIP.
-- **My scripts, Imported, Favorites, Recently opened:** Library filters backed by LLARS's existing catalog and saved preferences.
-
-The launcher **never executes a script merely because you browse, import, or select it**. `Open script / setup` explicitly opens the selected script's established LLARS setup window. Script runtime and gameplay actions have not been redesigned.
-
-The launcher itself does not use PowerShell/WPF and has no legacy-selector fallback. The separate script-package ZIP importer/exporter still uses its Windows PowerShell helper; the interface and all gameplay scripts remain AutoHotkey v1.
-
----
-
 ## What is LLARS?
 
 LLARS is a free and open-source AutoHotkey framework and script-building toolkit for **RuneScape 3 (RS3/EoC)** and **Old School RuneScape (OSRS)**. Its included scripts are for RS3; the LLARS framework and Script Generator can also be used to create and run OSRS-specific scripts.
@@ -80,8 +62,6 @@ LLARS is designed for both:
 
 ## Table of Contents
 
-- [Start LLARS](#start-llars)
-- [Launcher & Package Sharing](#launcher--package-sharing)
 - [Important Note for Script Use](#important-note-for-script-use)
 - [LLARS Documentation](#llars-documentation)
   - [Setup Guide](#setup-guide)
@@ -90,28 +70,6 @@ LLARS is designed for both:
   - [Configuration Backup & Restore](#configuration-backup--restore)
 - [Requirements](#requirements)
 - [Support](#support)
-
----
-
-## Launcher & Package Sharing
-
-LLARS v2.4.0's launcher opens on **Home**. Open **Script Library**, select a row, to read its **Overview**, **Setup Guide**, or **Script Info** on the right without changing screens. The right-side preview offers a scrollable description, formatted instructions and complete source/configuration metadata. **Full Details / Share** remains available for advanced management. Your setup difficulty is represented in color both in the list and in the details header. Create Script and Add a Script are available directly from the sidebar.
-
-### Export a creator or imported script
-
-1. Open the script from **All scripts**, open **Full Details / Share** and select **Share / Manage**, then choose **Export Script ZIP**.
-2. The launcher exports with personal configuration values excluded by default. LLARS clears recognized Hotkey, Coordinate and Color fields plus common secret-key fields in the packaged `Config.ini`; **other files and advanced settings are not guaranteed anonymous**.
-3. Choose a new ZIP filename (for example, `My Script-v1.0.0.llars-script.zip`). Inspect the ZIP contents before sharing.
-
-The portable ZIP stores the script folder, available instructions, author/version/family metadata and file hashes. Make sure all script-specific includes and assets are inside the script folder before exporting; global LLARS framework files are supplied by the recipient’s own installation. A package **does not contain a second LLARS installation**. The receiver must have LLARS v2.4.0 or newer.
-
-### Import a script package
-
-1. In the launcher choose **Add a script**, then use the clearly labeled **Shared LLARS script package → Choose ZIP** option to select the `.llars-script.zip` archive.
-2. Read the script's details and author, then explicitly approve installation. LLARS validates package paths, inventory and hashes and does not execute imported code.
-3. The script appears in the library, with its correct **Normal** or **Menu Entry Swapper** family. Open **Setup**, review its guide, adjust local settings and only then select **Open Script / Setup**.
-
-Import never overwrites an existing script folder or a conflicting registry entry. **Add Script... > Add .ahk Script...** still supports the previous local-script workflow. Users should only run scripts from trusted sources. Windows PowerShell 5.1 (normally included with Windows) is used for safe ZIP processing; it is not used to execute game scripts.
 
 ---
 
@@ -169,7 +127,7 @@ These are the recommended resources for LLARS v2.x and newer scripts. They cover
 
 ### Script Instructions
 
-**Instructions is the starting point for setting up a bundled script.** Choose your script in Script Launcher, use **Setup & Guide** to preview its guide, or select **Instructions** from the idle LLARS window below **Setup**. Each script's guide explains its starting position, required items or settings, and the steps to follow before pressing **Start**.
+**Instructions is the starting point for setting up a bundled script.** Choose your script in Script Selector, then select **Instructions** from its idle LLARS window, below **Setup**. Each script's guide explains its starting position, required items or settings, and the steps to follow before pressing **Start**.
 
 Read **Before You Start** first, then follow **Steps to Run** in order. **Optional Settings** and **Additional Script Notes** appear separately when applicable. The Instructions window includes **Colors**, **Coordinates**, **Hotkeys**, and **Timer** shortcuts; categories the selected script does not use are disabled. You can also open the same editors through **Setup**. For coordinates, select the named field in **Setup > Coordinates** and right-click the indicated in-game target to capture it. Finish by using **Setup > Check Setup** to check the applicable settings.
 

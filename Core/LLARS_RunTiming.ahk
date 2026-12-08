@@ -8,6 +8,7 @@
 ; and runtime-estimation state used by the RunCount GUI.
 LLARS_StartRun()
 {
+	global LLARS_ROOT
 	global scriptname, frcount, LLARS_RUNNING
 	global count
 	global runcount, runcount3, startcheck
@@ -15,6 +16,9 @@ LLARS_StartRun()
 	global EstLoopStartTick, EstLoopTime, EstAverageLoopTime, EstFollowingAverageLoopTime, EstFollowingCompletedLoops, EstCompletedLoops
 	global EstFinalSleepActive, EstFinalSleepEndTick
 	global LLARS_RunStartTick, LLARS_RUN_TYPE
+
+	if (!LLARS_AHI_ConfirmRunBackend(LLARS_ROOT))
+		return false
 
 	if (!LLARS_CheckGame())
 		return false
@@ -105,8 +109,12 @@ LLARS_StartRun()
 ; Validates and starts a condition-driven script that runs until the script itself reports completion.
 LLARS_StartUntilDoneRun()
 {
+	global LLARS_ROOT
 	global LLARS_RUNNING, LLARS_PAUSED
 	global startcheck, LLARS_RunStartTick, LLARS_RUN_TYPE, LLARS_DeveloperKeyStates
+
+	if (!LLARS_AHI_ConfirmRunBackend(LLARS_ROOT))
+		return false
 
 	if (!LLARS_CheckGame())
 		return false
@@ -165,9 +173,13 @@ LLARS_EndUntilDoneRun()
 ; Validates and starts a duration-based script using the user's run time.
 LLARS_StartTimerRun()
 {
+	global LLARS_ROOT
 	global scriptname, LLARS_RUNNING, LLARS_PAUSED
 	global timeToRunMinutes, timeToRunMS, endTime, startcheck
 	global LLARS_RunStartTick, LLARS_RUN_TYPE, LLARS_DeveloperKeyStates
+
+	if (!LLARS_AHI_ConfirmRunBackend(LLARS_ROOT))
+		return false
 
 	if (!LLARS_CheckGame())
 		return false

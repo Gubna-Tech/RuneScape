@@ -438,12 +438,11 @@ LLARS_ReportIssue(severity, title, whatHappened, whatLLARSDid := "", whatUserSho
 	severityLower := severity
 	StringLower, severityLower, severityLower
 	if (severityLower = "error")
-		options := 0x40010
+		MsgBox, 262160, %title%, %message%
 	else if (severityLower = "warning" || severityLower = "blocked")
-		options := 0x40030
+		MsgBox, 262192, %title%, %message%
 	else
-		options := 0x40040
-	MsgBox, %options%, %title%, %message%
+		MsgBox, 262208, %title%, %message%
 	return false
 }
 

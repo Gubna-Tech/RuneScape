@@ -69,7 +69,7 @@ LLARS_CreatorRegistryValid(record, ByRef error)
 			return false
 		}
 	}
-    ; v2.4.0 portable packages keep author identity distinct from import origin.
+    ; Portable packages keep author identity distinct from import origin.
     ; These fields are optional, so older Creator registries remain readable.
     for _, field in ["Origin", "Version", "PackageId"]
     {

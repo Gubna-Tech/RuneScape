@@ -3130,6 +3130,681 @@ LLARS_DeveloperCoordinateOverlayHideSafe(delay := 0)
 ; |     MOUSE     -     MOUSE     -     MOUSE     -     MOUSE    |
 ; ================================================================
 
+; LLARS-owned wind / attraction movement. The local lateral feedback below is
+; deliberately distinct from timing: it prevents a long reach from wandering
+; in slow, broad arcs while retaining small correlated deviations. A drag has
+; its own tighter lateral envelope and no click-specific aiming correction.
+; This is geometry only. Caller retains AHI, focus/stop and click safeguards.
+LLARS_WindMousePath(startX, startY, targetX, targetY, runeScapeHwnd, ByRef failureDetail := "", motionMode := "point")
+{
+    failureDetail := ""
+    dx := targetX - startX
+    dy := targetY - startY
+    distance := Sqrt((dx * dx) + (dy * dy))
+    if (distance <= 2 || !runeScapeHwnd)
+    {
+        failureDetail := "Invalid movement distance or client window"
+        return ""
+    }
+
+    VarSetCapacity(clientRect, 16, 0)
+    if !DllCall("GetClientRect", "Ptr", runeScapeHwnd, "Ptr", &clientRect)
+    {
+        failureDetail := "Could not read RuneScape client bounds"
+        return ""
+    }
+    width := NumGet(clientRect, 8, "Int")
+    height := NumGet(clientRect, 12, "Int")
+    if (width < 2 || height < 2 || targetX < 0 || targetY < 0 || targetX >= width || targetY >= height)
+    {
+        failureDetail := "Destination is outside the RuneScape client"
+        return ""
+    }
+
+    ; The user's cursor may start elsewhere on the desktop after a long sleep.
+    if !LLARS_AHI_ClientPointToScreen(0, 0, runeScapeHwnd, clientScreenX, clientScreenY)
+    {
+        failureDetail := "Could not convert client origin"
+        return ""
+    }
+    SysGet, virtualLeft, 76
+    SysGet, virtualTop, 77
+    SysGet, virtualWidth, 78
+    SysGet, virtualHeight, 79
+    if (virtualWidth < 2 || virtualHeight < 2)
+    {
+        failureDetail := "Virtual desktop dimensions are unavailable"
+        return ""
+    }
+    desktopMinX := virtualLeft - clientScreenX
+    desktopMinY := virtualTop - clientScreenY
+    desktopMaxX := virtualLeft + virtualWidth - 1 - clientScreenX
+    desktopMaxY := virtualTop + virtualHeight - 1 - clientScreenY
+    if (startX < desktopMinX || startX > desktopMaxX || startY < desktopMinY || startY > desktopMaxY)
+    {
+        failureDetail := "Starting cursor is outside the visible desktop"
+        return ""
+    }
+    if (targetX < desktopMinX || targetX > desktopMaxX || targetY < desktopMinY || targetY > desktopMaxY)
+    {
+        failureDetail := "Destination is outside the visible desktop"
+        return ""
+    }
+    startInsideClient := (startX >= 0 && startY >= 0 && startX < width && startY < height)
+    boundMinX := startInsideClient ? Max(0, desktopMinX) : desktopMinX
+    boundMinY := startInsideClient ? Max(0, desktopMinY) : desktopMinY
+    boundMaxX := startInsideClient ? Min(width - 1, desktopMaxX) : desktopMaxX
+    boundMaxY := startInsideClient ? Min(height - 1, desktopMaxY) : desktopMaxY
+
+    isDrag := (motionMode = "drag")
+    axisX := dx / distance
+    axisY := dy / distance
+    sideX := -axisY
+    sideY := axisX
+    ; Give each reach a distinct bounded curvature character instead of
+    ; repeating shallow, similarly shaped strokes at every distance.
+    ; Correlated wind varies inside that reach; the corridor still narrows
+    ; near the exact destination and held dragging remains more restrained.
+    shapeCharacter := 0.72 + (0.56 * LLARS_RandomUnit())
+    maxLateral := (isDrag ? Min(20.0, 2.5 + distance * 0.0066) : Min(27.0, 3.0 + distance * 0.008)) * shapeCharacter
+    windPower := (isDrag ? 1.40 : 1.48) * Min(1.0, distance / 75.0) * Max(0.94, shapeCharacter)
+    maxSpeed := 17.0 + Min(6.0, distance / 280.0)
+    stepLimit := Min(1200, Ceil(distance / 2.3) + 230)
+
+    points := [{x:startX, y:startY}]
+    pathLength := 0.0
+    x := startX + 0.0
+    y := startY + 0.0
+    velocityX := 0.0
+    velocityY := 0.0
+    windX := 0.0
+    windY := 0.0
+    slowWindX := 0.0
+    slowWindY := 0.0
+    ; Every reach has a fixed wind character, while the force still evolves
+    ; on every physics update. Avoid holding a single gust for 3-22 steps.
+    localNoise := windPower * (0.47 + (0.26 * LLARS_RandomUnit()))
+    slowNoise := windPower * (0.145 + (0.135 * LLARS_RandomUnit()))
+    ; Two different wind memories evolve on every physics step. Wind shapes
+    ; the curve; the corridor is a safety bound, not an authored spline.
+
+    Loop, %stepLimit%
+    {
+        toX := targetX - x
+        toY := targetY - y
+        remaining := Sqrt((toX * toX) + (toY * toY))
+        if (remaining <= 1.5)
+            break
+
+        progressAlong := ((x - startX) * axisX) + ((y - startY) * axisY)
+        lateralOffset := ((x - startX) * sideX) + ((y - startY) * sideY)
+        ; A smoothly narrowing corridor suppresses end-of-stroke hooks. It
+        ; influences velocity rather than cutting the visual path at a border.
+        corridorFade := Min(1.0, Max(0.0, progressAlong / 100.0), Max(0.0, (distance - progressAlong) / 190.0))
+        corridor := Max(1.2, maxLateral * corridorFade)
+
+        ; Keep the last approach oriented toward the real pixel. Do not orbit,
+        ; overshoot, or snap at the end of a held drag or ordinary movement.
+        if (remaining <= 30.0)
+        {
+            settleFraction := Min(0.55, Max(0.25, remaining / 95.0))
+            nextX := x + (toX * settleFraction)
+            nextY := y + (toY * settleFraction)
+        }
+        else
+        {
+            edgeDistance := Min(x - boundMinX, y - boundMinY, boundMaxX - x, boundMaxY - y)
+            edgeFade := Min(1.0, Max(0.0, edgeDistance / 16.0))
+            targetFade := Min(1.0, Max(0.0, (remaining - 25.0) / 80.0))
+            ; Strongest wind through the middle, quieter at both ends.
+            ; This scales forces, not positions, so there is no authored curve.
+            startStrength := Min(1.0, Max(0.0, progressAlong / 260.0))
+            endStrength := Min(1.0, Max(0.0, (remaining - 95.0) / 260.0))
+            windEnvelope := 0.48 + (0.52 * Min(startStrength, endStrength))
+            noiseFade := edgeFade * targetFade * windEnvelope
+            ; A shorter-memory local acceleration and a weaker long-memory
+            ; drift evolve independently, with per-reach random amplitudes.
+            slowWindX := (slowWindX * 0.92) + (((2 * LLARS_RandomUnit()) - 1) * slowNoise * noiseFade)
+            slowWindY := (slowWindY * 0.92) + (((2 * LLARS_RandomUnit()) - 1) * slowNoise * noiseFade)
+            windX := (windX * 0.62) + (((2 * LLARS_RandomUnit()) - 1) * localNoise * noiseFade)
+            windY := (windY * 0.62) + (((2 * LLARS_RandomUnit()) - 1) * localNoise * noiseFade)
+            gravity := 2.85 + Min(0.55, remaining / 1650.0)
+            velocityX := (velocityX * 0.82) + (gravity * toX / remaining) + windX + slowWindX
+            velocityY := (velocityY * 0.82) + (gravity * toY / remaining) + windY + slowWindY
+            ; Natural wind/momentum carries mid-path curvature; restore gently
+            ; only near corridor edges, with strong endpoint correction intact.
+            sideVelocity := velocityX * sideX + velocityY * sideY
+            if (remaining < 215.0)
+            {
+                ; Keep the terminal settle controlled near the exact target pixel.
+                spring := 0.11
+                sideDamping := 0.67
+                tetherOffset := lateralOffset * 0.76
+            }
+            else
+            {
+                ; No centerline attraction in the safe central corridor.
+                ; Increasing edge resistance keeps desktop bounds controlled.
+                freeRadius := corridor * 0.72
+                edgeRatio := Min(1.0, Max(0.0, (Abs(lateralOffset) - freeRadius) / Max(1.0, corridor - freeRadius)))
+                spring := 0.10
+                sideDamping := 0.95 - (0.17 * edgeRatio)
+                if (Abs(lateralOffset) <= freeRadius)
+                    tetherOffset := 0.0
+                else
+                    tetherOffset := (lateralOffset < 0 ? -1 : 1) * (Abs(lateralOffset) - freeRadius)
+            }
+            dampedSideVelocity := (sideVelocity * sideDamping) - (tetherOffset * spring)
+            if (lateralOffset >= corridor && dampedSideVelocity > 0)
+                dampedSideVelocity *= 0.25
+            else if (lateralOffset <= -corridor && dampedSideVelocity < 0)
+                dampedSideVelocity *= 0.25
+            velocityX += (dampedSideVelocity - sideVelocity) * sideX
+            velocityY += (dampedSideVelocity - sideVelocity) * sideY
+            ; No backward loops while drawing a stroke. This also keeps the
+            ; default movement from orbiting as the target approaches.
+            forwardSpeed := velocityX * axisX + velocityY * axisY
+            if (forwardSpeed < 0.58)
+            {
+                velocityX += (0.58 - forwardSpeed) * axisX
+                velocityY += (0.58 - forwardSpeed) * axisY
+            }
+            speed := Sqrt((velocityX * velocityX) + (velocityY * velocityY))
+            if (speed > maxSpeed)
+            {
+                velocityX *= maxSpeed / speed
+                velocityY *= maxSpeed / speed
+            }
+            nextX := x + velocityX
+            nextY := y + velocityY
+        }
+
+        nextX := Min(boundMaxX, Max(boundMinX, nextX))
+        nextY := Min(boundMaxY, Max(boundMinY, nextY))
+        segmentX := nextX - x
+        segmentY := nextY - y
+        segmentLength := Sqrt((segmentX * segmentX) + (segmentY * segmentY))
+        if (segmentLength > 0.02)
+        {
+            pathLength += segmentLength
+            points.Push({x:nextX, y:nextY})
+            x := nextX
+            y := nextY
+        }
+    }
+
+    finalDx := targetX - x
+    finalDy := targetY - y
+    finalDistance := Sqrt((finalDx * finalDx) + (finalDy * finalDy))
+    if (finalDistance > 2.8)
+    {
+        failureDetail := "Wind movement failed to converge within its bounded step limit"
+        return ""
+    }
+    if (finalDistance > 0)
+    {
+        pathLength += finalDistance
+        points.Push({x:targetX, y:targetY})
+    }
+    if (pathLength < distance * 0.95 || pathLength > distance * 1.90 || points.Length() < 2)
+    {
+        failureDetail := "Wind movement exceeded the allowed path envelope"
+        return ""
+    }
+    return {points:points, totalLength:pathLength}
+}
+
+; Held-button dragging uses the tighter corridor and does not perform the
+; click-specific intentional near miss or terminal click verification.
+LLARS_WindMouseDragPath(startX, startY, targetX, targetY, clientHwnd, ByRef failureDetail := "")
+{
+    return LLARS_WindMousePath(startX, startY, targetX, targetY, clientHwnd, failureDetail, "drag")
+}
+
+; Resample at fractional *physics-step* positions to avoid the uneven 2/3/4-
+; step cursor jumps caused by choosing only the next whole physics point.
+; This is linear interpolation between two adjacent simulated points: it never
+; invents a Bezier curve, eases the path, or changes the original wind solver.
+LLARS_WindMousePlaybackPoint(trajectory, slot, totalSlots, timingExponent := 1.0, paceBlend := 0.60)
+{
+    if (!IsObject(trajectory) || !IsObject(trajectory.points))
+        return ""
+    rawSteps := trajectory.points.Length() - 1
+    if (rawSteps < 1 || totalSlots < 1 || slot < 1 || slot > totalSlots)
+        return ""
+    ; The original NaturalClick varied each movement's acceleration curve.
+    ; Restore that temporal character without reshaping the wind trajectory.
+    t := slot / totalSlots
+    powerProgress := t ** timingExponent
+    easeProgress := powerProgress * powerProgress * (3 - (2 * powerProgress))
+    progress := powerProgress + ((easeProgress - powerProgress) * paceBlend)
+    physicsPosition := progress * rawSteps
+    firstIndex := Min(rawSteps - 1, Floor(physicsPosition))
+    fraction := physicsPosition - firstIndex
+    pointA := trajectory.points[firstIndex + 1]
+    pointB := trajectory.points[firstIndex + 2]
+    if (!IsObject(pointA) || !IsObject(pointB))
+        return ""
+    return {x:Round(pointA.x + ((pointB.x - pointA.x) * fraction))
+        , y:Round(pointA.y + ((pointB.y - pointA.y) * fraction))}
+}
+
+; The normal travel allowance accounts for individual cursor updates and
+; Windows scheduling. A separate progress-aware ceiling permits extra time
+; only while the measured cursor continues to move toward its target.
+LLARS_WindMouseTravelDeadline(duration, pointCount, reserveMs := 0)
+{
+    duration := Max(0, Round(duration))
+    pointCount := Max(1, Round(pointCount))
+    reserveMs := Max(0, Round(reserveMs))
+    ; Keep room for exact endpoint verification and optional aim correction.
+    ; The per-point allowance accounts for normal input/scheduler delays;
+    ; it does not add a delay or guarantee input delivery on a slow system.
+    available := Max(500, 2950 - reserveMs)
+    pointAllowance := Round((pointCount * 24.0) + 140)
+    return Min(available, Max(500, duration + 450, pointAllowance))
+}
+
+; A slow-but-moving cursor may continue beyond its initial allowance, but
+; never beyond 4.45 seconds including time reserved for final positioning.
+; This is a maximum for ONE attempt, not permission to send a stale click.
+LLARS_WindMouseProgressLimit(normalLimit, reserveMs := 0)
+{
+    normalLimit := Max(500, Round(normalLimit))
+    reserveMs := Max(0, Round(reserveMs))
+    return Max(normalLimit, Min(4450 - reserveMs, normalLimit + 1400))
+}
+
+; A successful input call does not prove that the mouse physically moved.
+; Only recent measured cursor movement can justify extending the deadline.
+; A frozen cursor therefore fails and goes through the existing safe retry.
+LLARS_WindMouseWithinProgressLimit(startTime, normalLimit, maxLimit, lastPhysicalProgressAt, ByRef reason := "")
+{
+    reason := ""
+    elapsed := LLARS_NowMS() - startTime
+    if (elapsed < normalLimit)
+        return true
+    if (elapsed >= maxLimit)
+    {
+        reason := "Playback: Mouse movement reached its overall safety time limit"
+        return false
+    }
+    if ((LLARS_NowMS() - lastPhysicalProgressAt) >= 650)
+    {
+        reason := "Playback: The cursor stopped making progress for more than half a second"
+        return false
+    }
+    return true
+}
+
+; Observe the physical pointer, not the number of planned or dispatched
+; points. Tolerate 2px rounding noise. The regular interference guard runs
+; before this observer so another user's cursor movement cannot authorize
+; an unsafe click; final exact-target verification is still mandatory.
+LLARS_WindMouseRecordCursorProgress(runeScapeHwnd, ByRef lastX, ByRef lastY, ByRef lastProgressAt)
+{
+    if !LLARS_AHI_CursorClientPoint(runeScapeHwnd, currentX, currentY)
+        return false
+    if (Abs(currentX - lastX) > 2 || Abs(currentY - lastY) > 2)
+        lastProgressAt := LLARS_NowMS()
+    lastX := currentX
+    lastY := currentY
+    return true
+}
+
+; A user pause is a voluntary handoff, not a movement-system failure.
+; Never resume cursor control until the run is explicitly unpaused.
+LLARS_WindMouseRunReady(runBound)
+{
+    global LLARS_RUNNING, LLARS_PAUSED
+    if (!runBound)
+        return true
+    while (LLARS_RUNNING && LLARS_PAUSED)
+        Sleep, 100
+    return LLARS_RUNNING
+}
+
+; Detect unexpected physical cursor movement independently of the planned
+; AHI points. A short second sample avoids treating a delayed driver update
+; as definite human input. Never dispatch the next planned point on a mismatch.
+LLARS_WindMouseCursorInterrupted(runeScapeHwnd, expectedX, expectedY, tolerance := 10)
+{
+    if !LLARS_AHI_CursorClientPoint(runeScapeHwnd, actualX, actualY)
+        return true
+    if (Abs(actualX - expectedX) <= tolerance && Abs(actualY - expectedY) <= tolerance)
+        return false
+    Sleep, 25
+    if !LLARS_AHI_CursorClientPoint(runeScapeHwnd, actualX, actualY)
+        return true
+    return (Abs(actualX - expectedX) > tolerance || Abs(actualY - expectedY) > tolerance)
+}
+
+; Wait passively for the mouse to become quiet. During a user handoff no
+; LLARS cursor updates or clicks are sent, and the existing focus guard waits
+; for voluntary return to RuneScape. Stop remains usable while waiting.
+LLARS_WindMouseWaitForCursorQuiet(runeScapeHwnd, runBound := false, quietMs := 450)
+{
+    global LLARS_RUNNING, LLARS_PAUSED
+    lastX := ""
+    lastY := ""
+    lastChange := LLARS_NowMS()
+    waitBegin := lastChange
+    quietMs := Max(300, Min(2000, Round(quietMs)))
+    announced := false
+    Loop
+    {
+        if (runBound && !LLARS_RUNNING)
+            return false
+        if (runBound && LLARS_PAUSED)
+        {
+            Sleep, 100
+            lastChange := LLARS_NowMS()
+            continue
+        }
+        if (!DllCall("user32\IsWindow", "Ptr", runeScapeHwnd) || !LLARS_IsRuneScapeWindow(runeScapeHwnd))
+            return false
+        if (DllCall("GetForegroundWindow", "Ptr") != runeScapeHwnd)
+        {
+            if (!runBound || !IsFunc("LLARS_WaitForRuneScape") || !LLARS_WaitForRuneScape("Mouse movement waiting for user"))
+                return false
+            lastX := ""
+            lastY := ""
+            lastChange := LLARS_NowMS()
+            continue
+        }
+        if !LLARS_AHI_CursorClientPoint(runeScapeHwnd, currentX, currentY)
+            return false
+        now := LLARS_NowMS()
+        if (lastX = "" || Abs(currentX - lastX) > 2 || Abs(currentY - lastY) > 2)
+            lastChange := now
+        else if (now - lastChange >= quietMs)
+        {
+            LLARS_DeveloperAction("Mouse movement resumed || Cursor is steady; planning a new route from its current position")
+            return true
+        }
+        lastX := currentX, lastY := currentY
+        if (!announced && now - waitBegin >= 3000)
+        {
+            LLARS_DeveloperAction("Mouse movement waiting || Cursor is still being used; LLARS is not moving or clicking until it settles")
+            announced := true
+        }
+        Sleep, 75
+    }
+}
+
+; Nonurgent cursor actions wait for the user's mouse to settle. A due
+; script click instead takes a fresh physical cursor reading and starts its
+; safe movement promptly. It does not bypass focus, pause or click checks.
+LLARS_WindMouseStartWhenQuiet(runeScapeHwnd, runBound := false, prioritizeAction := false)
+{
+    if (prioritizeAction)
+        return LLARS_WindMouseRunReady(runBound)
+    if !LLARS_AHI_CursorClientPoint(runeScapeHwnd, firstX, firstY)
+        return false
+    Sleep, 65
+    if !LLARS_AHI_CursorClientPoint(runeScapeHwnd, secondX, secondY)
+        return false
+    if (Abs(firstX-secondX) <= 4 && Abs(firstY-secondY) <= 4)
+        return true
+    LLARS_DeveloperAction("Mouse movement waiting || Mouse activity detected before the movement started")
+    return LLARS_WindMouseWaitForCursorQuiet(runeScapeHwnd, runBound, 1000)
+}
+
+; Construct a sequence of actual contiguous cursor updates before moving. Unlike
+; wall-clock catch-up, an overdue frame can never skip across the simulated path.
+; If this route cannot be sent within a reasonable point budget, fail closed.
+LLARS_WindMouseSafePlaybackPlan(trajectory, distance, duration, exponent, paceBlend, ByRef failureDetail := "")
+{
+    failureDetail := ""
+    if (!IsObject(trajectory) || !IsObject(trajectory.points) || trajectory.totalLength <= 0)
+    {
+        failureDetail := "The trajectory has no usable movement points"
+        return ""
+    }
+    ; Keep the bounded global step limit as the safe fallback. Only
+    ; subdivide the final ~34px if the duration permits extra updates.
+    maxJump := Min(28.0, 12.0 + (distance / 180.0))
+    maxSlots := Min(340, Max(6, Floor(duration / 6.0)))
+    slots := Max(6, Ceil(trajectory.totalLength / (maxJump * 0.72)))
+    if (slots > maxSlots)
+    {
+        failureDetail := "The requested duration is too short for safe cursor steps"
+        return ""
+    }
+    finalPoint := trajectory.points[trajectory.points.Length()]
+
+    Loop, 9
+    {
+        basePoints := []
+        previousX := trajectory.points[1].x
+        previousY := trajectory.points[1].y
+        largestJump := 0.0
+        Loop, %slots%
+        {
+            position := LLARS_WindMousePlaybackPoint(trajectory, A_Index, slots, exponent, paceBlend)
+            if !IsObject(position)
+            {
+                failureDetail := "Could not sample the trajectory"
+                return ""
+            }
+            stepX := position.x - previousX
+            stepY := position.y - previousY
+            stepDistance := Sqrt((stepX * stepX) + (stepY * stepY))
+            largestJump := Max(largestJump, stepDistance)
+            basePoints.Push(position)
+            previousX := position.x
+            previousY := position.y
+        }
+        if (largestJump <= maxJump)
+        {
+            if (duration < 240)
+                return {points:basePoints, slots:basePoints.Length(), maxJump:maxJump, largestJump:largestJump, terminalRefined:false}
+            refined := []
+            previousX := trajectory.points[1].x
+            previousY := trajectory.points[1].y
+            refinedLargest := 0.0
+            refinedTailLargest := 0.0
+            for _, position in basePoints
+            {
+                segmentX := position.x - previousX
+                segmentY := position.y - previousY
+                segmentDistance := Sqrt((segmentX * segmentX) + (segmentY * segmentY))
+                beforeDist := Sqrt(((finalPoint.x - previousX) ** 2) + ((finalPoint.y - previousY) ** 2))
+                afterDist := Sqrt(((finalPoint.x - position.x) ** 2) + ((finalPoint.y - position.y) ** 2))
+                tailStep := (Min(beforeDist, afterDist) <= 34)
+                pieces := tailStep ? Max(1, Ceil(segmentDistance / 2.6)) : 1
+                segmentStartX := previousX
+                segmentStartY := previousY
+                Loop, %pieces%
+                {
+                    fraction := A_Index / pieces
+                    nextX := Round(segmentStartX + (segmentX * fraction))
+                    nextY := Round(segmentStartY + (segmentY * fraction))
+                    stepX := nextX - previousX
+                    stepY := nextY - previousY
+                    stepDistance := Sqrt((stepX * stepX) + (stepY * stepY))
+                    if (stepDistance <= 0)
+                        continue
+                    refinedLargest := Max(refinedLargest, stepDistance)
+                    if (tailStep)
+                        refinedTailLargest := Max(refinedTailLargest, stepDistance)
+                    refined.Push({x:nextX, y:nextY})
+                    previousX := nextX
+                    previousY := nextY
+                }
+            }
+            if (refined.Length() > 0 && refined.Length() <= maxSlots
+                && refinedLargest <= maxJump && refinedTailLargest <= 4.5)
+                return {points:refined, slots:refined.Length(), maxJump:maxJump, largestJump:refinedLargest
+                    , largestTerminalJump:refinedTailLargest, terminalRefined:true}
+            ; Never reject a valid path just because its
+            ; duration had insufficient room for additional terminal points.
+            return {points:basePoints, slots:basePoints.Length(), maxJump:maxJump, largestJump:largestJump, terminalRefined:false}
+        }
+        slots := Max(slots + 1, Ceil(slots * (largestJump / maxJump) * 1.10))
+        if (slots > maxSlots)
+            break
+    }
+    failureDetail := "The safe playback point budget could not bound every cursor step"
+    return ""
+}
+
+; The main path already arrives at the planned final pixel. Do not send a
+; redundant absolute cursor jump after it. When a real AHI position differs
+; by a few pixels or an intentional near miss is selected, approach the real
+; target with small strictly forward correction steps and decreasing speed.
+; If the pointer is unexpectedly far away, fail without sending a click.
+LLARS_WindMouseGentleSettle(targetX, targetY, runeScapeHwnd, runBound, duration, deadlineAt, ByRef failureDetail := "", ByRef sentPoints := 0)
+{
+    failureDetail := ""
+    sentPoints := 0
+    if !LLARS_AHI_CursorClientPoint(runeScapeHwnd, fromX, fromY)
+    {
+        failureDetail := "Could not read physical cursor before terminal settle"
+        return false
+    }
+    dx := targetX - fromX
+    dy := targetY - fromY
+    distance := Sqrt((dx * dx) + (dy * dy))
+    if (distance <= 0)
+        return true
+    if (distance > 24)
+    {
+        failureDetail := "Physical cursor moved too far from the intended destination"
+        return false
+    }
+    ; More samples near the final pixel, with progressively smaller changes.
+    ; Preflight the complete sequence before sending any corrective input.
+    slots := Max(2, Ceil(distance / 1.6) + 2)
+    positions := []
+    priorX := fromX
+    priorY := fromY
+    Loop, %slots%
+    {
+        progress := A_Index / slots
+        easedProgress := 1.0 - ((1.0 - progress) ** 2)
+        nextX := Round(fromX + (dx * easedProgress))
+        nextY := Round(fromY + (dy * easedProgress))
+        deltaX := nextX - priorX
+        deltaY := nextY - priorY
+        stepDistance := Sqrt((deltaX * deltaX) + (deltaY * deltaY))
+        if (stepDistance > 4.5)
+        {
+            failureDetail := "Terminal correction would jump too far"
+            return false
+        }
+        if (stepDistance <= 0)
+            continue
+        positions.Push({x:nextX, y:nextY})
+        priorX := nextX
+        priorY := nextY
+    }
+    if (positions.Length() < 1 || priorX != targetX || priorY != targetY)
+    {
+        failureDetail := "Terminal correction could not reach the exact destination"
+        return false
+    }
+    beginTime := LLARS_NowMS()
+    Loop, % positions.Length()
+    {
+        if (runBound && IsFunc("LLARS_RunActive") && !LLARS_RunActive())
+        {
+            failureDetail := "Run stopped during terminal correction"
+            return false
+        }
+        if !LLARS_NaturalClickRuneScapeGuard("RuneScape lost focus during terminal correction", runeScapeHwnd)
+        {
+            failureDetail := "Game focus lost during terminal correction"
+            return false
+        }
+        elapsed := LLARS_NowMS() - beginTime
+        scheduledAt := Round(duration * A_Index / positions.Length())
+        if (elapsed < scheduledAt)
+        {
+            waitMs := Min(15, scheduledAt - elapsed)
+            if (waitMs > 0)
+                Sleep, %waitMs%
+        }
+        if (LLARS_NowMS() >= deadlineAt)
+        {
+            failureDetail := "Terminal correction exceeded the active movement deadline"
+            return false
+        }
+        position := positions[A_Index]
+        if !LLARS_InputMouseMove(position.x, position.y, 0, runeScapeHwnd)
+        {
+            failureDetail := "AHI could not deliver a terminal correction point"
+            return false
+        }
+        sentPoints++
+        LLARS_NaturalMovementRefreshEstimate()
+    }
+    return true
+}
+
+; Deliberate near-miss selection for eligible longer movements. The pointer
+; moves to this point without clicking; the caller must complete a separate
+; short, direct correction and verify the exact real destination before input.
+; Rejected/unsafe miss points simply use the ordinary exact-target movement.
+LLARS_WindMouseChooseNearMiss(startX, startY, targetX, targetY, runeScapeHwnd, ByRef missX, ByRef missY)
+{
+    missX := targetX
+    missY := targetY
+    dx := targetX - startX
+    dy := targetY - startY
+    distance := Sqrt((dx * dx) + (dy * dy))
+    if (distance < 65 || LLARS_RandomUnit() >= 0.18)
+        return false
+    if !DllCall("IsWindow", "Ptr", runeScapeHwnd)
+        return false
+    VarSetCapacity(clientRect, 16, 0)
+    if !DllCall("GetClientRect", "Ptr", runeScapeHwnd, "Ptr", &clientRect)
+        return false
+    width := NumGet(clientRect, 8, "Int")
+    height := NumGet(clientRect, 12, "Int")
+    if (width < 2 || height < 2)
+        return false
+
+    forward := 2 + Floor(5 * LLARS_RandomUnit())
+    lateral := 6 + Floor(8 * LLARS_RandomUnit())
+    side := LLARS_RandomUnit() < 0.5 ? -1 : 1
+    unitX := dx / distance
+    unitY := dy / distance
+    candidateX := targetX + Round((unitX * forward) - (unitY * lateral * side))
+    candidateY := targetY + Round((unitY * forward) + (unitX * lateral * side))
+    offsetX := candidateX - targetX
+    offsetY := candidateY - targetY
+    offsetDistance := Sqrt((offsetX * offsetX) + (offsetY * offsetY))
+    if (offsetDistance < 4 || offsetDistance > 18)
+        return false
+    if (candidateX < 0 || candidateY < 0 || candidateX >= width || candidateY >= height)
+        return false
+    if !LLARS_AHI_ClientPointToScreen(candidateX, candidateY, runeScapeHwnd, screenX, screenY)
+        return false
+    SysGet, desktopLeft, 76
+    SysGet, desktopTop, 77
+    SysGet, desktopWidth, 78
+    SysGet, desktopHeight, 79
+    if (screenX < desktopLeft || screenY < desktopTop || screenX >= desktopLeft + desktopWidth || screenY >= desktopTop + desktopHeight)
+        return false
+    missX := candidateX
+    missY := candidateY
+    return true
+}
+
+; Compresses very long travel estimates gradually, instead of snapping every
+; long reach to the same hard limit. Below the knee, original short-move
+; durations are unchanged; the hard limit remains the final safety boundary.
+LLARS_NaturalMovementSoftLimit(value)
+{
+    knee := 850.0
+    if (value <= knee)
+        return Round(value)
+    ; The gradual asymptote is below the safety cap, leaving room for natural
+    ; per-movement timing variation and input transport overhead.
+    return Round(knee + (1750.0 * (1.0 - Exp((knee - value) / 2150.0))))
+}
+
 ; Builds one distance-aware movement profile with fast travel and slower correction.
 LLARS_NaturalMovementProfile(distance, stream := "NaturalClick")
 {
@@ -3178,12 +3853,27 @@ LLARS_NaturalMovementProfile(distance, stream := "NaturalClick")
 	fineTimingJitter := LLARS_HumanRandomInt(-fineTimingRange, fineTimingRange, stream . ".FineTiming", 10)
 	duration += fineTimingJitter
 
+    ; Keep the original distance-aware variability, but use a continuous
+    ; long-reach limit instead of setting every overlong duration to 2700ms.
+    ; A second per-call roll ensures even very long reaches do not repeatedly
+    ; select the same duration near the ceiling.
+    longReachBlend := Min(1.0, Max(0.0, (distance - 650.0) / 1200.0))
+    duration := LLARS_NaturalMovementSoftLimit(duration)
+    if (longReachBlend > 0)
+        duration += Round(longReachBlend * LLARS_HumanRandomInt(-155, 100, stream . ".LongReachTiming", 6))
+
+    ; The planned movement duration is capped at 2700ms to leave room
+    ; for input delivery and final target checks. This is not a fixed pace.
+    ; The anti-AFK short move retains its more restrictive 1600ms cap.
 	if (stream = "AntiAFKShortMove")
 		durationCap := 1600
-	else if (stream = "NaturalClick")
-		durationCap := 3000
 	else
-		durationCap := 6500
+		durationCap := 2700
+    ; A few-pixel reach also needs a per-call duration: do not force every
+    ; micro movement to the same 55ms floor. The <=2px exact-move path is
+    ; intentionally separate and still uses direct cursor verification.
+    if (distance < 25 && duration < 55)
+        duration := LLARS_HumanRandomInt(55, 74, stream . ".MicroReachTiming", 6)
 	if (duration < 55)
 		duration := 55
 	if (duration > durationCap)
@@ -3195,35 +3885,29 @@ LLARS_NaturalMovementProfile(distance, stream := "NaturalClick")
 	slowestBallisticSpeed := preferredBallisticSpeed * minimumSpeedMultiplier
 	minimumDuration := Round((((distance * 0.89) / fastestBallisticSpeed) * 1000) / 0.66 * 0.96)
 	maximumDuration := Round((((distance * 0.95) / slowestBallisticSpeed) * 1000) / 0.55 * 1.04)
-	minimumDuration := Round(minimumDuration * distanceSlowdownMultiplier)
-	maximumDuration := Round(maximumDuration * distanceSlowdownMultiplier)
+	minimumDuration := LLARS_NaturalMovementSoftLimit(Round(minimumDuration * distanceSlowdownMultiplier))
+	maximumDuration := LLARS_NaturalMovementSoftLimit(Round(maximumDuration * distanceSlowdownMultiplier))
+    minimumDuration -= Round(155 * longReachBlend)
+    maximumDuration += Round(100 * longReachBlend)
 	if (minimumDuration < 55)
 		minimumDuration := 55
 	if (minimumDuration > durationCap)
 		minimumDuration := durationCap
 	if (maximumDuration > durationCap)
 		maximumDuration := durationCap
+    if (distance < 25)
+        maximumDuration := Max(maximumDuration, 74)
 
-	; Add enough samples to keep slower long movements visually smooth.
-	stepSpacing := LLARS_HumanRandomInt(5, 9, stream . ".StepSpacing", 4)
-	steps := Round(distance / stepSpacing)
-	if (steps < 12)
-		steps := 12
-	minimumTimingSteps := Round(duration / 8)
-	if (steps < minimumTimingSteps)
-		steps := minimumTimingSteps
-	if (steps > 820)
-		steps := 820
-
-	; Preserve the existing per-call acceleration/deceleration variation.
-	timingExponentPercent := LLARS_HumanRandomInt(68, 142, stream . ".TimingCurve", 6)
-	timingExponent := timingExponentPercent / 100.0
-
-	return {duration:duration
-		, minimumDuration:minimumDuration
-		, maximumDuration:maximumDuration
-		, steps:steps
-		, timingExponent:timingExponent}
+    ; Retain the original per-movement pace variability as well as its
+    ; distance-aware duration; use it for time-to-trajectory sampling only.
+    timingExponentPercent := LLARS_HumanRandomInt(68, 142, stream . ".TimingCurve", 6)
+    timingExponent := timingExponentPercent / 100.0
+    paceBlend := 0.37 + (0.33 * Min(1.0, distance / 1200.0))
+    return {duration:duration
+        , minimumDuration:minimumDuration
+        , maximumDuration:maximumDuration
+        , timingExponent:timingExponent
+        , paceBlend:paceBlend}
 }
 
 ; Natural movement owns its cadence: block framework timers, remove MouseMove
@@ -3261,241 +3945,9 @@ LLARS_NaturalMovementRefreshEstimate()
 		LLARS_UpdateEstimatedTimeNow()
 }
 
-; Plans an occasional slight overshoot so the existing NaturalClick path can miss
-; past the true click point before a short corrective submovement returns to it.
-LLARS_NaturalClickOvershootPlan(startX, startY, targetX, targetY, runeScapeHwnd)
-{
-	dx := targetX - startX
-	dy := targetY - startY
-	distance := Sqrt((dx * dx) + (dy * dy))
-	if (distance < 45 || LLARS_RandomUnit() >= 0.20)
-		return ""
-
-	VarSetCapacity(clientRect, 16, 0)
-	if !DllCall("GetClientRect", "Ptr", runeScapeHwnd, "Ptr", &clientRect)
-		return ""
-	clientWidth := NumGet(clientRect, 8, "Int")
-	clientHeight := NumGet(clientRect, 12, "Int")
-	if (clientWidth <= 2 || clientHeight <= 2)
-		return ""
-
-	unitX := dx / distance
-	unitY := dy / distance
-	perpX := -unitY
-	perpY := unitX
-	; Make the miss visible enough to read as a genuine overshoot instead of tiny endpoint jitter.
-	overshootDistance := LLARS_HumanRandomInt(22, 38, "NaturalClick.OvershootDistance", 5)
-	lateralOffset := LLARS_HumanRandomInt(-7, 7, "NaturalClick.OvershootLateral", 4)
-	missX := Round(targetX + (unitX * overshootDistance) + (perpX * lateralOffset))
-	missY := Round(targetY + (unitY * overshootDistance) + (perpY * lateralOffset))
-
-	if (missX < 1)
-		missX := 1
-	if (missY < 1)
-		missY := 1
-	if (missX >= clientWidth)
-		missX := clientWidth - 1
-	if (missY >= clientHeight)
-		missY := clientHeight - 1
-
-	correctionDX := targetX - missX
-	correctionDY := targetY - missY
-	correctionDistance := Sqrt((correctionDX * correctionDX) + (correctionDY * correctionDY))
-	if (correctionDistance < 5)
-		return ""
-
-	return {x:missX, y:missY}
-}
-
-; Corrects an overshot NaturalClick endpoint back to the exact click coordinate.
-; The correction intentionally continues a few pixels in the incoming direction,
-; bends around in a visible arc, then makes a slower controlled final approach.
-; No click can occur at the miss point.
-LLARS_NaturalClickCorrectOvershoot(missX, missY, targetX, targetY, runeScapeHwnd, runBound := false, sourceStartX := "", sourceStartY := "")
-{
-	if (!LLARS_NaturalClickRuneScapeGuard("RuneScape lost focus before NaturalClick overshoot correction", runeScapeHwnd))
-		return -1
-	if (runBound && IsFunc("LLARS_RunActive") && !LLARS_RunActive())
-		return 0
-
-	correctionDX := targetX - missX
-	correctionDY := targetY - missY
-	correctionDistance := Sqrt((correctionDX * correctionDX) + (correctionDY * correctionDY))
-	if (correctionDistance <= 1)
-	{
-		if !LLARS_InputMouseMove(targetX, targetY, 0, runeScapeHwnd)
-			return -1
-		return 1
-	}
-
-	; Preserve the incoming direction so the cursor does not instantly reverse on a
-	; straight line. The first control point continues slightly past the miss before
-	; the correction curves back toward the real target.
-	incomingDX := missX - sourceStartX
-	incomingDY := missY - sourceStartY
-	incomingDistance := Sqrt((incomingDX * incomingDX) + (incomingDY * incomingDY))
-	if (sourceStartX = "" || sourceStartY = "" || incomingDistance < 1)
-	{
-		incomingX := -correctionDX / correctionDistance
-		incomingY := -correctionDY / correctionDistance
-	}
-	else
-	{
-		incomingX := incomingDX / incomingDistance
-		incomingY := incomingDY / incomingDistance
-	}
-	correctionUnitX := correctionDX / correctionDistance
-	correctionUnitY := correctionDY / correctionDistance
-	perpX := -correctionUnitY
-	perpY := correctionUnitX
-
-	turnExtension := LLARS_HumanRandomInt(7, 14, "NaturalClick.OvershootCorrectionTurnExtension", 4)
-	curveSign := (LLARS_RandomUnit() < 0.5) ? -1 : 1
-	arcAmount := LLARS_HumanRandomInt(6, 13, "NaturalClick.OvershootCorrectionArc", 4) * curveSign
-	entryArc := arcAmount * (LLARS_HumanRandomInt(35, 65, "NaturalClick.OvershootCorrectionEntryArc", 4) / 100.0)
-	finalLead := LLARS_HumanRandomInt(7, 13, "NaturalClick.OvershootCorrectionFinalLead", 4)
-
-	cp1X := missX + (incomingX * turnExtension) + (perpX * entryArc)
-	cp1Y := missY + (incomingY * turnExtension) + (perpY * entryArc)
-	cp2X := targetX - (correctionUnitX * finalLead) + (perpX * arcAmount)
-	cp2Y := targetY - (correctionUnitY * finalLead) + (perpY * arcAmount)
-
-	; Deliberately slower than the ballistic reach. Short corrections remain under a
-	; second, but are long enough to look like visual reacquisition rather than snap-back.
-	baseDuration := 220 + Round(correctionDistance * 7.5)
-	durationPercent := LLARS_HumanRandomInt(90, 118, "NaturalClick.OvershootCorrectionDuration", 6)
-	duration := Round(baseDuration * durationPercent / 100)
-	if (duration < 340)
-		duration := 340
-	if (duration > 640)
-		duration := 640
-	duration := LLARS_HumanizeTimingEnding(duration, 340, 640, "NaturalClick.OvershootCorrection.Movement")
-
-	rawSteps := Round(correctionDistance * 3.5)
-	if (rawSteps < 80)
-		rawSteps := 80
-	if (rawSteps > 180)
-		rawSteps := 180
-	seedX := LLARS_HumanRandomInt(1, 2147483000, "NaturalClick.OvershootCorrectionNoiseSeedX", 6)
-	seedY := LLARS_HumanRandomInt(1, 2147483000, "NaturalClick.OvershootCorrectionNoiseSeedY", 6)
-	noiseAmount := correctionDistance * 0.035
-	if (noiseAmount < 0.55)
-		noiseAmount := 0.55
-	if (noiseAmount > 1.65)
-		noiseAmount := 1.65
-
-	; Build the full curved path first and then traverse it by arc length, matching
-	; NaturalClick's movement character instead of interpolating directly to target.
-	points := []
-	lengths := []
-	totalLength := 0
-	previousX := missX
-	previousY := missY
-	points.Push({x:missX, y:missY})
-	lengths.Push(0)
-	previousNoiseX := 0
-	previousNoiseY := 0
-	Loop, %rawSteps%
-	{
-		t := A_Index / rawSteps
-		inv := 1 - t
-		currentX := (inv * inv * inv * missX)
-		currentX += (3 * inv * inv * t * cp1X)
-		currentX += (3 * inv * t * t * cp2X)
-		currentX += (t * t * t * targetX)
-		currentY := (inv * inv * inv * missY)
-		currentY += (3 * inv * inv * t * cp1Y)
-		currentY += (3 * inv * t * t * cp2Y)
-		currentY += (t * t * t * targetY)
-
-		noiseFade := Sin(t * 3.14159265)
-		if (t > 0.78)
-		{
-			fade := (1 - t) / 0.22
-			if (fade < 0)
-				fade := 0
-			noiseFade *= fade
-		}
-		rawNoiseX := NaturalNoise(seedX, t + 7.17) * noiseAmount * noiseFade
-		rawNoiseY := NaturalNoise(seedY, t + 19.41) * noiseAmount * noiseFade
-		noiseX := (previousNoiseX * 0.72) + (rawNoiseX * 0.28)
-		noiseY := (previousNoiseY * 0.72) + (rawNoiseY * 0.28)
-		previousNoiseX := noiseX
-		previousNoiseY := noiseY
-		currentX += noiseX
-		currentY += noiseY
-
-		segmentDX := currentX - previousX
-		segmentDY := currentY - previousY
-		segmentLength := Sqrt((segmentDX * segmentDX) + (segmentDY * segmentDY))
-		totalLength += segmentLength
-		points.Push({x:currentX, y:currentY})
-		lengths.Push(totalLength)
-		previousX := currentX
-		previousY := currentY
-	}
-
-	steps := Round(duration / 7)
-	if (steps < 48)
-		steps := 48
-	if (steps > 92)
-		steps := 92
-	startTick := LLARS_NowMS()
-	searchIndex := 2
-	previousX := missX
-	previousY := missY
-	Loop, %steps%
-	{
-		if (!LLARS_NaturalClickRuneScapeGuard("RuneScape lost focus during NaturalClick overshoot correction", runeScapeHwnd))
-			return -1
-		if (runBound && IsFunc("LLARS_RunActive") && !LLARS_RunActive())
-			return 0
-
-		t := A_Index / steps
-		; Blend linear progress with smoothstep so the correction retains visible
-		; momentum out of the miss, then settles progressively into the true target.
-		smoothT := t * t * (3 - (2 * t))
-		timingT := (0.24 * t) + (0.76 * smoothT)
-		targetLength := totalLength * timingT
-		while (searchIndex < lengths.Length() && lengths[searchIndex] < targetLength)
-			searchIndex++
-		if (searchIndex > lengths.Length())
-			searchIndex := lengths.Length()
-		prevIndex := searchIndex - 1
-		if (prevIndex < 1)
-			prevIndex := 1
-		prevLength := lengths[prevIndex]
-		nextLength := lengths[searchIndex]
-		lengthRange := nextLength - prevLength
-		blend := (lengthRange <= 0) ? 0 : (targetLength - prevLength) / lengthRange
-		point1 := points[prevIndex]
-		point2 := points[searchIndex]
-		currentX := Round(point1.x + ((point2.x - point1.x) * blend))
-		currentY := Round(point1.y + ((point2.y - point1.y) * blend))
-		if (currentX != previousX || currentY != previousY)
-		{
-			if !LLARS_InputMouseMove(currentX, currentY, 0, runeScapeHwnd)
-				return -1
-			previousX := currentX
-			previousY := currentY
-		}
-
-		LLARS_NaturalMovementRefreshEstimate()
-		targetElapsed := Round(duration * t)
-		delay := targetElapsed - (LLARS_NowMS() - startTick)
-		if (delay > 0)
-		{
-			if (delay > 24)
-				delay := 24
-			Sleep, %delay%
-		}
-	}
-
-	if !LLARS_InputMouseMove(targetX, targetY, 0, runeScapeHwnd)
-		return -1
-	LLARS_DeveloperAction("NaturalClick Overshoot Correction || (" . missX . ", " . missY . ") > (" . targetX . ", " . targetY . ") || Arc=" . Round(totalLength) . " px || " . duration . " ms")
-	return 1
-}
+; The primary force path now terminates at the verified destination directly.
+; Retire staged overshoot: a separate curved return stroke was visually
+; artificial and lengthened movements without improving target safety.
 
 ; ================================================================
 ; |     REDCLICK VERIFICATION     -     REDCLICK VERIFICATION    |
@@ -3545,9 +3997,8 @@ LLARS_RedClickArmPresent(centerX, centerY, signX, signY, clientWidth, clientHeig
 	if (x1 > x2 || y1 > y2)
 		return false
 
-	; Preserve the original calibrated dark-red marker for older rendering.
-	; The 2026-11-23 field screenshots also contain a centered, solid
-	; #FF0000 interaction X. Search only these two narrow color families,
+	; Support the calibrated dark-red marker and the solid #FF0000
+	; interaction X. Search only these two narrow color families,
 	; inside the existing small arm quadrant (never generic red/pink).
 	PixelSearch, redX, redY, %x1%, %y1%, %x2%, %y2%, 0x9C0906, 18, Fast RGB
 	if (!ErrorLevel)
@@ -3803,13 +4254,20 @@ LLARS_AbortRunForMisclick(x, y, clickTarget := "")
 
 ; A physical cursor/coordinate failure is not a Red X failure. Stop the run
 ; before any further input, with a diagnostic that points to the actual problem.
-LLARS_AbortRunForCoordinateFailure(x, y, clickTarget := "")
+LLARS_AbortRunForCoordinateFailure(x, y, clickTarget := "", pathFailureReason := "")
 {
     global LLARS_RUNNING, LLARS_PAUSED, LLARS_RunStartTick, LLARS_RunRuneScapeHwnd
     global LLARS_DeveloperKeyStates, LLARS_DeveloperControlKeyStates, LLARS_RUN_TYPE
     if (clickTarget = "")
         clickTarget := "mouse target"
-    LLARS_DeveloperAction("Coordinate Fidelity Failed || " . clickTarget . " || (" . x . ", " . y . ") || Run aborted")
+    isPlaybackFailure := (SubStr(pathFailureReason, 1, 9) = "Playback:")
+    isPathFailure := (pathFailureReason != "" && !isPlaybackFailure)
+    if (isPlaybackFailure)
+        LLARS_DeveloperAction("Mouse movement stopped for safety || Target: " . clickTarget . " (" . x . ", " . y . ") || Reason: " . pathFailureReason . " || Run stopped; no click sent")
+    else if (isPathFailure)
+        LLARS_DeveloperAction("Mouse movement could not start || Target: " . clickTarget . " (" . x . ", " . y . ") || Reason: " . pathFailureReason . " || Run stopped; no click sent")
+    else
+        LLARS_DeveloperAction("Mouse position could not be confirmed || Target: " . clickTarget . " (" . x . ", " . y . ") || Run stopped; no further input sent")
     if IsFunc("LLARS_AHI_ReleaseAllInput")
         LLARS_AHI_ReleaseAllInput()
     LLARS_StopRunTimersForMisclick()
@@ -3825,20 +4283,35 @@ LLARS_AbortRunForCoordinateFailure(x, y, clickTarget := "")
     if IsFunc("SetLLARSHOTKEYS")
         SetLLARSHOTKEYS("On")
     if IsFunc("LLARS_SetStatus")
-        LLARS_SetStatus("Error", "Coordinate mismatch")
+        LLARS_SetStatus("Error", isPlaybackFailure ? "Movement stalled" : (isPathFailure ? "Movement path failed" : "Coordinate mismatch"))
     if (LLARS_RUN_TYPE = "Timer")
     {
         try
-            GuiControl,, TimerCount, Coordinate Error
+            GuiControl,, TimerCount, % ((isPlaybackFailure || isPathFailure) ? "Movement Error" : "Coordinate Error")
         catch
         {
         }
     }
-    LLARS_ReportError("LLARS Coordinate Error"
-        , "The physical cursor could not be confirmed at the saved RuneScape client coordinate.`nTarget: " . clickTarget . "`nCoordinate: (" . x . ", " . y . ")"
-        , "Stopped this run and released LLARS-held input before clicking the wrong location."
-        , "Check window scaling, RuneScape focus, and mouse transport before starting again."
-        , "Target=" . clickTarget . " || Coordinate=(" . x . ", " . y . ")", true, "Cursor alignment")
+    if (isPlaybackFailure)
+        LLARS_ReportError("LLARS Movement Playback Stalled"
+            , "LLARS could not finish moving the cursor safely in the available time.`nTarget: " . clickTarget . "`nCoordinate: (" . x . ", " . y . ")`nReason: " . pathFailureReason
+            , "Stopped the run and released LLARS-held input. No click was sent for the interrupted attempt."
+            , "Check the AHI input route and Developer Console timing report before trying again."
+            , "Target=" . clickTarget . " || Coordinate=(" . x . ", " . y . ") || Reason=" . pathFailureReason, true, "Mouse playback")
+    else if (isPathFailure)
+    {
+        LLARS_ReportError("LLARS Movement Path Error"
+            , "LLARS could not generate a safe mouse trajectory before sending movement or a click.`nTarget: " . clickTarget . "`nCoordinate: (" . x . ", " . y . ")" . "`nReason: " . pathFailureReason
+            , "Stopped the run, stopped run timers, and released LLARS-held input. No click was sent for this attempt."
+            , "If the cursor was moved outside RuneScape, review the Developer Mode log and restart in a clear client view."
+            , "Target=" . clickTarget . " || Coordinate=(" . x . ", " . y . ")" . " || Reason=" . pathFailureReason, true, "Framework")
+    }
+    else
+        LLARS_ReportError("LLARS Coordinate Error"
+            , "The physical cursor could not be confirmed at the saved RuneScape client coordinate.`nTarget: " . clickTarget . "`nCoordinate: (" . x . ", " . y . ")"
+            , "Stopped this run and released LLARS-held input before clicking the wrong location."
+            , "Check window scaling, RuneScape focus, and mouse transport before starting again."
+            , "Target=" . clickTarget . " || Coordinate=(" . x . ", " . y . ")", true, "Cursor alignment")
     return false
 }
 
@@ -3875,25 +4348,28 @@ NaturalClick(x, y, button := "left", coordinateSection := "", coordinateScope :=
 
 	; Retry bounded coordinate/transport failures without clicking elsewhere.
 	coordinateFailures := 0
+    playbackRestarts := 0
+    interferenceRestarts := 0
 	Loop
 	{
-		if (runBound && IsFunc("LLARS_RunActive") && !LLARS_RunActive())
-		{
-			LLARS_DeveloperCoordinateOverlayHideSafe()
-			return false
-		}
+        if !LLARS_WindMouseRunReady(runBound)
+        {
+            LLARS_DeveloperCoordinateOverlayHideSafe()
+            return false
+        }
 
 		; Refresh the Developer coordinate overlay on every NaturalClick retry.
 		LLARS_DeveloperCoordinateOverlayShowSafe(x, y, coordinateSection, coordinateScope)
 
-		result := LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound, coordinateSection, verifyRedClick, redClickFailureMode)
+		pathFailureReason := ""
+		result := LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound, coordinateSection, verifyRedClick, redClickFailureMode, pathFailureReason, (playbackRestarts + interferenceRestarts))
 		if (result = 1)
 		{
 			; Leave the target visible briefly after the successful physical click so the developer can see exactly where the action landed.
 			LLARS_DeveloperCoordinateOverlayHideSafe(500)
 			DllCall("QueryPerformanceCounter", "Int64*", naturalClickEndCounter)
 			naturalClickElapsed := Round(((naturalClickEndCounter - naturalClickStartCounter) * 1000.0) / naturalClickPerformanceFrequency)
-			LLARS_DeveloperAction("NaturalClick Timing || " . naturalClickElapsed . " ms")
+			LLARS_DeveloperAction("NaturalClick Timing || " . naturalClickElapsed . " ms || Includes moving, aiming and clicking")
 			return true
 		}
 		if (result = 0)
@@ -3902,9 +4378,75 @@ NaturalClick(x, y, button := "left", coordinateSection := "", coordinateScope :=
 			return false
 		}
 
-		; A changed focus can be reclaimed by the run guard. Persistent failures
-		; while the correct client is focused indicate a real coordinate/transport issue.
-		if (WinExist("A") = runeScapeHwnd)
+        if (result = -4)
+        {
+            ; Priority for a due script click: replan promptly from the
+            ; measured cursor after ordinary user movement. Never click from
+            ; the interrupted path or override the endpoint/focus safeguards.
+            if (InStr(pathFailureReason, "Interference:") = 1)
+            {
+                if !LLARS_WindMouseRunReady(runBound)
+                {
+                    LLARS_DeveloperCoordinateOverlayHideSafe()
+                    return false
+                }
+                interferenceRestarts++
+                if (Mod(interferenceRestarts, 8) = 0)
+                {
+                    ; Persistent simultaneous cursor input cannot produce a
+                    ; verified click. Yield instead of cancelling the script
+                    ; or fighting for the pointer without end.
+                    LLARS_DeveloperAction("Mouse action still pending || Multiple cursor interruptions; giving the user control until the cursor settles || No click sent")
+                    if !LLARS_WindMouseWaitForCursorQuiet(runeScapeHwnd, runBound, 700)
+                    {
+                        LLARS_DeveloperCoordinateOverlayHideSafe()
+                        return false
+                    }
+                }
+                else
+                {
+                    LLARS_DeveloperAction("Mouse action retry || Cursor changed during the action; immediately planning another safe route || No click sent")
+                    ; A tiny breathing interval prevents a tight retry loop
+                    ; while remaining responsive to a scheduled script action.
+                    Sleep, 25
+                }
+                continue
+            }
+            ; A delayed AHI/Windows playback is not evidence of user input.
+            ; Retain the existing bounded timing retries and safe-stop rule.
+            playbackRestarts++
+            if (playbackRestarts > 3)
+            {
+                pathFailureReason := "Playback: Repeated timeouts exceeded safe recovery attempts (" . pathFailureReason . ")"
+                LLARS_AbortRunForCoordinateFailure(x, y, coordinateSection, pathFailureReason)
+                Exit
+            }
+            LLARS_DeveloperAction("Mouse movement retrying || The last route took too long or stopped progressing; checking the cursor before trying again || No click sent")
+            if !LLARS_WindMouseWaitForCursorQuiet(runeScapeHwnd, runBound, 450)
+            {
+                LLARS_DeveloperCoordinateOverlayHideSafe()
+                return false
+            }
+            continue
+        }
+        if (result = -3)
+        {
+            LLARS_AbortRunForCoordinateFailure(x, y, coordinateSection, pathFailureReason)
+            Exit
+        }
+
+		; A solver rejection is not evidence that AHI failed to place the
+		; physical cursor: the solver has not sent any input yet.
+		if (result = -2)
+		{
+			coordinateFailures++
+			if (coordinateFailures >= 3)
+			{
+				LLARS_AbortRunForCoordinateFailure(x, y, coordinateSection, pathFailureReason)
+				Exit
+			}
+		}
+		else if (WinExist("A") = runeScapeHwnd)
 		{
 			coordinateFailures++
 			if (coordinateFailures >= 3)
@@ -3939,30 +4481,35 @@ NaturalClick(x, y, button := "left", coordinateSection := "", coordinateScope :=
 }
 
 ; Performs one complete natural mouse path.
-LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordinateSection := "", verifyRedClick := false, redClickFailureMode := "abort")
+LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordinateSection := "", verifyRedClick := false, redClickFailureMode := "abort", ByRef pathFailureReason := "", recoveryAttempt := 0)
 {
+    global LLARS_RUNNING, LLARS_PAUSED
+	pathFailureReason := ""
 	if (runBound && IsFunc("LLARS_RunActive") && !LLARS_RunActive())
 		return 0
 
 	if (!LLARS_NaturalClickRuneScapeGuard("RuneScape lost focus before NaturalClick attempt", runeScapeHwnd))
 		return -1
 
+	if !LLARS_WindMouseStartWhenQuiet(runeScapeHwnd, runBound, true)
+		return 0
+    if (runBound && IsFunc("LLARS_RunActive") && !LLARS_RunActive())
+    {
+        if !LLARS_WindMouseRunReady(runBound)
+            return 0
+    }
 	if !LLARS_AHI_CursorClientPoint(runeScapeHwnd, startX, startY)
 		return -1
 	dx := x - startX
 	dy := y - startY
 	distance := Sqrt((dx * dx) + (dy * dy))
-	overshootPlan := LLARS_NaturalClickOvershootPlan(startX, startY, x, y, runeScapeHwnd)
+	; A small percentage of eligible reaches stop briefly near the target.
+	; This remains movement-only until the correction reaches and verifies (x,y).
 	movementX := x
 	movementY := y
-	if IsObject(overshootPlan)
-	{
-		movementX := overshootPlan.x
-		movementY := overshootPlan.y
-		dx := movementX - startX
-		dy := movementY - startY
-		distance := Sqrt((dx * dx) + (dy * dy))
-	}
+	nearMiss := false
+	if (distance > 2 && recoveryAttempt = 0)
+		nearMiss := LLARS_WindMouseChooseNearMiss(startX, startY, x, y, runeScapeHwnd, movementX, movementY)
 	if (distance <= 2)
 	{
 		DllCall("QueryPerformanceFrequency", "Int64*", movementPerformanceFrequency)
@@ -3972,17 +4519,32 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
 		DllCall("QueryPerformanceCounter", "Int64*", movementEndCounter)
 		actualMovementElapsed := Round(((movementEndCounter - movementStartCounter) * 1000.0) / movementPerformanceFrequency)
 		moveTransport := IsFunc("LLARS_AHI_TransportName") ? LLARS_AHI_TransportName("mouse") : "Standard AutoHotkey"
-		LLARS_DeveloperAction("Move || " . actualMovementElapsed . " ms || " . moveTransport . " || (" . startX . ", " . startY . ") -> (" . x . ", " . y . ")")
+		LLARS_DeveloperAction("Move || " . actualMovementElapsed . " ms || " . moveTransport . " || Cursor from (" . startX . ", " . startY . ") to (" . x . ", " . y . ")")
 		pause := LLARS_HumanTiming(42, 126, "NaturalClick.TargetDwell", 0.035, 135, 215)
 		Sleep, %pause%
 		if (!LLARS_NaturalClickRuneScapeGuard("RuneScape lost focus before NaturalClick verification", runeScapeHwnd))
 			return -1
 		if !LLARS_AHI_VerifyCursorClientPoint(runeScapeHwnd, x, y)
-			return -1
+        {
+            pathFailureReason := "Interference: Cursor moved before the click"
+            return -4
+        }
 		if (!LLARS_NaturalClickRuneScapeGuard("RuneScape lost focus immediately before NaturalClick", runeScapeHwnd))
 			return -1
 		if !LLARS_AHI_VerifyCursorClientPoint(runeScapeHwnd, x, y)
-			return -1
+        {
+            pathFailureReason := "Interference: Cursor moved before the click"
+            return -4
+        }
+        if (runBound && IsFunc("LLARS_RunActive") && !LLARS_RunActive())
+        {
+            if (LLARS_RUNNING && LLARS_PAUSED)
+            {
+                pathFailureReason := "Interference: Run paused before clicking"
+                return -4
+            }
+            return 0
+        }
 		verificationButton := Trim(button)
 		StringLower, verificationButton, verificationButton
 		redBaselineMask := (verifyRedClick && verificationButton != "right") ? LLARS_RedClickArmMask(x, y, runeScapeHwnd) : 0
@@ -4010,174 +4572,148 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
 
 	movementProfile := LLARS_NaturalMovementProfile(distance, "NaturalClick")
 	duration := movementProfile.duration
-	steps := movementProfile.steps
-	timingExponent := movementProfile.timingExponent
-	rawSteps := Round(distance / 3)
-	if (rawSteps < 60)
-		rawSteps := 60
-	if (rawSteps > 300)
-		rawSteps := 300
-	perpX := -dy / distance
-	perpY := dx / distance
-	curveLimit := distance * 0.14
-	if (curveLimit < 5)
-		curveLimit := 5
-	if (curveLimit > 85)
-		curveLimit := 85
-	curveBase := LLARS_HumanRandomInt(-100, 100, "NaturalClick.CurveBase", 4)
-	curveBase := curveBase * curveLimit / 100
-	curveVariation1 := LLARS_HumanRandomInt(-25, 25, "NaturalClick.CurveVariation1", 4)
-	curveVariation2 := LLARS_HumanRandomInt(-25, 25, "NaturalClick.CurveVariation2", 4)
-	curveAmount1 := curveBase + (curveLimit * curveVariation1 / 100)
-	curveAmount2 := curveBase + (curveLimit * curveVariation2 / 100)
-	if (curveAmount1 > curveLimit)
-		curveAmount1 := curveLimit
-	if (curveAmount1 < -curveLimit)
-		curveAmount1 := -curveLimit
-	if (curveAmount2 > curveLimit)
-		curveAmount2 := curveLimit
-	if (curveAmount2 < -curveLimit)
-		curveAmount2 := -curveLimit
-	cp1Percent := LLARS_HumanRandomInt(25, 38, "NaturalClick.ControlPoint1", 3)
-	cp2Percent := LLARS_HumanRandomInt(62, 75, "NaturalClick.ControlPoint2", 3)
-	cp1X := startX + (dx * cp1Percent / 100)
-	cp1Y := startY + (dy * cp1Percent / 100)
-	cp2X := startX + (dx * cp2Percent / 100)
-	cp2Y := startY + (dy * cp2Percent / 100)
-	cp1X += perpX * curveAmount1
-	cp1Y += perpY * curveAmount1
-	cp2X += perpX * curveAmount2
-	cp2Y += perpY * curveAmount2
-	seedX := LLARS_HumanRandomInt(1, 2147483000, "NaturalClick.NoiseSeedX", 6)
-	seedY := LLARS_HumanRandomInt(1, 2147483000, "NaturalClick.NoiseSeedY", 6)
-	noiseAmount := distance * 0.012
-	if (noiseAmount < 0.75)
-		noiseAmount := 0.75
-	if (noiseAmount > 6)
-		noiseAmount := 6
-	points := []
-	lengths := []
-	totalLength := 0
-	previousX := startX
-	previousY := startY
-	points.Push({x:startX, y:startY})
-	lengths.Push(0)
-	previousNoise := 0
-	Loop, %rawSteps%
+    ; Planned travel duration is bounded separately from actual playback time.
+    ; Reserve time for final aiming and input delivery overhead.
+    nearMissPause := nearMiss ? LLARS_HumanRandomInt(25, 45, "NaturalClick.NearMissPause", 2) : 0
+    missDistance := nearMiss ? Sqrt(((x - movementX) ** 2) + ((y - movementY) ** 2)) : 0
+    correctionDuration := nearMiss ? Min(210, Max(90, Round(missDistance * 8 + 55))) : 0
+    travelDuration := nearMiss ? Max(75, duration - correctionDuration - nearMissPause - 45) : duration
+	; LLARS's own wind/attraction trajectory is the built-in movement.
+	; Fail closed on a trajectory error; never fall back to the retired curve.
+	trajectory := LLARS_WindMousePath(startX, startY, movementX, movementY, runeScapeHwnd, pathFailureReason)
+	if !IsObject(trajectory)
 	{
-		t := A_Index / rawSteps
-		ease := t
-		inv := 1 - ease
-		currentX := (inv * inv * inv * startX)
-		currentX += (3 * inv * inv * ease * cp1X)
-		currentX += (3 * inv * ease * ease * cp2X)
-		currentX += (ease * ease * ease * movementX)
-		currentY := (inv * inv * inv * startY)
-		currentY += (3 * inv * inv * ease * cp1Y)
-		currentY += (3 * inv * ease * ease * cp2Y)
-		currentY += (ease * ease * ease * movementY)
-		nx := NaturalNoise(seedX, t)
-		ny := NaturalNoise(seedY, t + 13.731)
-		noiseFade := Sin(t * 3.14159265)
-		if (t > 0.80)
-		{
-			fade := (1 - t) / 0.20
-			if (fade < 0)
-				fade := 0
-			noiseFade *= fade
-		}
-
-		rawNoise := ((nx + ny) * 0.5) * noiseAmount * noiseFade
-		smoothedNoise := (previousNoise * 0.70) + (rawNoise * 0.30)
-		previousNoise := smoothedNoise
-		currentX += perpX * smoothedNoise
-		currentY += perpY * smoothedNoise
-		segmentDX := currentX - previousX
-		segmentDY := currentY - previousY
-		segmentLength := Sqrt((segmentDX * segmentDX) + (segmentDY * segmentDY))
-		totalLength += segmentLength
-		points.Push({x:currentX, y:currentY})
-		lengths.Push(totalLength)
-		previousX := currentX
-		previousY := currentY
+		if (pathFailureReason = "")
+			pathFailureReason := "Unknown path validation failure"
+		LLARS_DeveloperAction("Mouse movement could not start || From (" . startX . ", " . startY . ") toward (" . movementX . ", " . movementY . ") || Reason: " . pathFailureReason . " || No click sent")
+		return -2
 	}
 
 	DllCall("QueryPerformanceFrequency", "Int64*", movementPerformanceFrequency)
 	DllCall("QueryPerformanceCounter", "Int64*", movementStartCounter)
-	startTime := LLARS_NowMS()
-	searchIndex := 2
-	previousX := startX
-	previousY := startY
-	movementResult := 1
-	; Keep framework timers from interrupting the path and let the explicit movement profile control the real elapsed time without hidden mouse delay.
-	LLARS_NaturalMovementTimingBegin()
-	Loop, %steps%
-	{
-		if (!LLARS_NaturalClickRuneScapeGuard("RuneScape lost focus during NaturalClick movement", runeScapeHwnd))
-		{
-			movementResult := -1
-			break
-		}
-		if (runBound && IsFunc("LLARS_RunActive") && !LLARS_RunActive())
-		{
-			movementResult := 0
-			break
-		}
+	rawSteps := trajectory.points.Length() - 1
+    playbackDetail := ""
+    playbackPlan := LLARS_WindMouseSafePlaybackPlan(trajectory, distance, travelDuration, movementProfile.timingExponent, movementProfile.paceBlend, playbackDetail)
+    if !IsObject(playbackPlan)
+    {
+        pathFailureReason := playbackDetail
+        LLARS_DeveloperAction("Mouse movement could not start || Unable to prepare a safe cursor path || Reason: " . pathFailureReason . " || No click sent")
+        return -2
+    }
+    steps := playbackPlan.slots
+    startTime := LLARS_NowMS()
+    previousX := startX
+    previousY := startY
+    lastMouseDispatchAt := 0
+    deliveredPoints := 0
+    ; Allow extra playback time only while physical cursor movement continues.
+    ; Keep a firm per-attempt maximum and exact-position click checks.
+    reserveMs := nearMissPause + correctionDuration + 65
+    playbackDeadline := LLARS_WindMouseTravelDeadline(travelDuration, steps, reserveMs)
+    playbackMaxDeadline := LLARS_WindMouseProgressLimit(playbackDeadline, reserveMs)
+    lastPhysicalProgressAt := startTime
+    lastObservedX := startX
+    lastObservedY := startY
+    extensionAnnounced := false
+    movementResult := 1
+    LLARS_NaturalMovementTimingBegin()
+    Loop, %steps%
+    {
+        if (!LLARS_NaturalClickRuneScapeGuard("RuneScape lost focus during NaturalClick movement", runeScapeHwnd))
+        {
+            movementResult := -1
+            break
+        }
+        if (runBound && IsFunc("LLARS_RunActive") && !LLARS_RunActive())
+        {
+            if (LLARS_RUNNING && LLARS_PAUSED)
+            {
+                pathFailureReason := "Interference: Run paused by the user"
+                movementResult := -4
+            }
+            else
+                movementResult := 0
+            break
+        }
+        elapsed := LLARS_NowMS() - startTime
+        if !LLARS_WindMouseWithinProgressLimit(startTime, playbackDeadline, playbackMaxDeadline, lastPhysicalProgressAt, pathFailureReason)
+        {
+            movementResult := -4
+            break
+        }
+        if (!extensionAnnounced && elapsed >= playbackDeadline)
+        {
+            LLARS_DeveloperAction("Mouse movement is taking a little longer || The cursor is still moving; LLARS is allowing more time to finish safely || Maximum: " . Round(playbackMaxDeadline / 1000.0, 2) . " seconds")
+            extensionAnnounced := true
+        }
+        ; Wait only when ahead of the profile. Never jump ahead in position
+        ; to make up for a delayed driver call or a late Windows scheduler.
+        scheduledAt := Round(travelDuration * A_Index / steps)
+        while (elapsed + 2 < scheduledAt)
+        {
+            waitMs := Min(15, scheduledAt - elapsed - 2)
+            if (waitMs > 0)
+                Sleep, %waitMs%
+            elapsed := LLARS_NowMS() - startTime
+            if !LLARS_WindMouseWithinProgressLimit(startTime, playbackDeadline, playbackMaxDeadline, lastPhysicalProgressAt, pathFailureReason)
+                break
+        }
+        if !LLARS_WindMouseWithinProgressLimit(startTime, playbackDeadline, playbackMaxDeadline, lastPhysicalProgressAt, pathFailureReason)
+        {
+            movementResult := -4
+            break
+        }
+        ; Inspect the real cursor periodically. If another input moves it,
+        ; stop this path and replan without sending a premature click.
+        if (deliveredPoints > 0 && Mod(A_Index, 8) = 0)
+        {
+            if LLARS_WindMouseCursorInterrupted(runeScapeHwnd, previousX, previousY)
+            {
+                pathFailureReason := "Interference: Cursor changed position during the movement"
+                movementResult := -4
+                break
+            }
+            if !LLARS_WindMouseRecordCursorProgress(runeScapeHwnd, lastObservedX, lastObservedY, lastPhysicalProgressAt)
+            {
+                pathFailureReason := "Playback: LLARS could not check the current cursor position"
+                movementResult := -4
+                break
+            }
+        }
+        nextPoint := playbackPlan.points[A_Index]
+        if !IsObject(nextPoint)
+        {
+            movementResult := -1
+            break
+        }
+        currentX := nextPoint.x
+        currentY := nextPoint.y
+        if (currentX != previousX || currentY != previousY)
+        {
+            if (lastMouseDispatchAt > 0)
+            {
+                sinceDispatch := LLARS_NowMS() - lastMouseDispatchAt
+                if (sinceDispatch < 6)
+                {
+                    dispatchWait := 6 - sinceDispatch
+                    Sleep, %dispatchWait%
+                }
+            }
+            if !LLARS_InputMouseMove(currentX, currentY, 0, runeScapeHwnd)
+            {
+                movementResult := -1
+                break
+            }
+            previousX := currentX
+            previousY := currentY
+            lastMouseDispatchAt := LLARS_NowMS()
+            deliveredPoints++
+        }
+        LLARS_NaturalMovementRefreshEstimate()
+    }
 
-		t := A_Index / steps
-		timingInput := t ** timingExponent
-		timingT := timingInput * timingInput * (3 - (2 * timingInput))
-		targetLength := totalLength * timingT
-		while (searchIndex < lengths.Length() && lengths[searchIndex] < targetLength)
-			searchIndex++
-		if (searchIndex > lengths.Length())
-			searchIndex := lengths.Length()
-		prevIndex := searchIndex - 1
-		if (prevIndex < 1)
-			prevIndex := 1
-		prevLength := lengths[prevIndex]
-		nextLength := lengths[searchIndex]
-		lengthRange := nextLength - prevLength
-		if (lengthRange <= 0)
-		{
-			blend := 0
-		}
-		else
-		{
-			blend := (targetLength - prevLength) / lengthRange
-		}
-
-		point1 := points[prevIndex]
-		point2 := points[searchIndex]
-		currentX := point1.x + ((point2.x - point1.x) * blend)
-		currentY := point1.y + ((point2.y - point1.y) * blend)
-		currentX := Round(currentX)
-		currentY := Round(currentY)
-		if (currentX != previousX || currentY != previousY)
-		{
-			if !LLARS_InputMouseMove(currentX, currentY, 0, runeScapeHwnd)
-			{
-				movementResult := -1
-				break
-			}
-			previousX := currentX
-			previousY := currentY
-		}
-
-		LLARS_NaturalMovementRefreshEstimate()
-
-		targetElapsed := Round(duration * t)
-		actualElapsed := LLARS_NowMS() - startTime
-		delay := targetElapsed - actualElapsed
-		if (delay > 0)
-		{
-			if (delay > 35)
-				delay := 35
-			; AutoHotkey Sleep yields to hotkeys while Thread NoTimers continues to protect the path from timer callbacks.
-			Sleep, %delay%
-		}
-	}
-
+    if (movementResult = -4 && InStr(pathFailureReason, "Playback:") = 1)
+        LLARS_DeveloperAction("Mouse movement needs another try || " . SubStr(pathFailureReason, 11) . " || Sent " . deliveredPoints . " cursor updates along " . steps . " planned positions || Took " . Round((LLARS_NowMS() - startTime) / 1000.0, 2) . " seconds || Maximum while moving: " . Round(playbackMaxDeadline / 1000.0, 2) . " seconds || No click sent")
 	if (movementResult != 1)
 	{
 		LLARS_NaturalMovementTimingEnd()
@@ -4197,44 +4733,82 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
 		LLARS_NaturalMovementTimingEnd()
 		return -1
 	}
-	if !LLARS_InputMouseMove(movementX, movementY, 0, runeScapeHwnd)
-	{
-		LLARS_NaturalMovementTimingEnd()
-		return -1
-	}
-	if IsObject(overshootPlan)
-	{
-		correctionResult := LLARS_NaturalClickCorrectOvershoot(movementX, movementY, x, y, runeScapeHwnd, runBound, startX, startY)
-		if (correctionResult != 1)
-		{
-			LLARS_NaturalMovementTimingEnd()
-			return correctionResult
-		}
-		LLARS_DeveloperAction("NaturalClick Overshoot || Target=(" . x . ", " . y . ") || Miss=(" . movementX . ", " . movementY . ") || Corrected")
-	}
-	else
-	{
-		if !LLARS_InputMouseMove(x, y, 0, runeScapeHwnd)
-		{
-			LLARS_NaturalMovementTimingEnd()
-			return -1
-		}
-	}
+    ; Observe the actual endpoint before even attempting a small aim change.
+    ; A changed cursor means a new verified path, never a blind correction.
+    if LLARS_WindMouseCursorInterrupted(runeScapeHwnd, movementX, movementY, 10)
+    {
+        LLARS_NaturalMovementTimingEnd()
+        pathFailureReason := "Interference: Cursor moved at the end of the path"
+        return -4
+    }
+    if ((LLARS_NowMS() - startTime) > playbackMaxDeadline)
+    {
+        LLARS_NaturalMovementTimingEnd()
+        pathFailureReason := "Playback: Mouse movement reached its overall safety time limit before final aiming"
+        LLARS_DeveloperAction("Mouse movement needs another try || The movement took too long to finish aiming safely || No click sent")
+        return -4
+    }
+    ; The last playback point is already movementX/movementY. A second
+    ; unconditional absolute move could make a visible end-of-path jolt.
+    ; Only correct a measured physical displacement, never snap blindly.
+    if (nearMiss)
+    {
+        if !LLARS_NaturalClickRuneScapeGuard("RuneScape lost focus before aim correction", runeScapeHwnd)
+        {
+            LLARS_NaturalMovementTimingEnd()
+            return -1
+        }
+        Sleep, %nearMissPause%
+    }
+    settleDuration := nearMiss ? correctionDuration : 65
+    if !LLARS_WindMouseGentleSettle(x, y, runeScapeHwnd, runBound, settleDuration, startTime + 4450, settleFailure, settleSent)
+    {
+        LLARS_NaturalMovementTimingEnd()
+        if (settleFailure = "Physical cursor moved too far from the intended destination")
+            pathFailureReason := "Interference: Cursor moved during the final aim check"
+        else if (LLARS_RUNNING && LLARS_PAUSED && settleFailure = "Run stopped during terminal correction")
+            pathFailureReason := "Interference: Run paused during final aim correction"
+        else
+            pathFailureReason := "Playback: " . settleFailure
+        LLARS_DeveloperAction("Mouse aim check failed || The cursor could not be safely aligned with its target || Reason: " . pathFailureReason . " || No click sent")
+        return (InStr(pathFailureReason, "Interference:") = 1) ? -4 : -3
+    }
+    if (nearMiss)
+        LLARS_DeveloperAction("Mouse aim adjusted || Reached a nearby point first, then lined up with the target using " . settleSent . (settleSent = 1 ? " small move" : " small moves") . " || No click during adjustment")
+    else if (settleSent > 0)
+        LLARS_DeveloperAction("Mouse aim adjusted || Cursor was slightly off target; aligned it using " . settleSent . (settleSent = 1 ? " small move" : " small moves") . " before clicking")
+
 	DllCall("QueryPerformanceCounter", "Int64*", movementEndCounter)
 	actualMovementElapsed := Round(((movementEndCounter - movementStartCounter) * 1000.0) / movementPerformanceFrequency)
 	LLARS_NaturalMovementTimingEnd()
 	moveTransport := IsFunc("LLARS_AHI_TransportName") ? LLARS_AHI_TransportName("mouse") : "Standard AutoHotkey"
-	LLARS_DeveloperAction("Move || " . actualMovementElapsed . " ms || " . moveTransport . " || (" . startX . ", " . startY . ") -> (" . x . ", " . y . ")")
+	LLARS_DeveloperAction("Mouse movement details || Sent " . deliveredPoints . " cursor updates along " . steps . " planned positions || Expected: " . Round(duration / 1000.0, 2) . " seconds || Took: " . Round(actualMovementElapsed / 1000.0, 2) . " seconds")
+	LLARS_DeveloperAction("Move || " . actualMovementElapsed . " ms || " . moveTransport . " || Cursor from (" . startX . ", " . startY . ") to (" . x . ", " . y . ")")
 	pause := LLARS_HumanTiming(42, 126, "NaturalClick.TargetDwell", 0.035, 135, 215)
 	Sleep, %pause%
 	if (!LLARS_NaturalClickRuneScapeGuard("RuneScape lost focus before NaturalClick verification", runeScapeHwnd))
 		return -1
 	if !LLARS_AHI_VerifyCursorClientPoint(runeScapeHwnd, x, y)
-		return -1
+    {
+        pathFailureReason := "Interference: Cursor moved during the final click check"
+        return -4
+    }
 	if (!LLARS_NaturalClickRuneScapeGuard("RuneScape lost focus immediately before NaturalClick", runeScapeHwnd))
 		return -1
 	if !LLARS_AHI_VerifyCursorClientPoint(runeScapeHwnd, x, y)
-		return -1
+    {
+        pathFailureReason := "Interference: Cursor moved during the final click check"
+        return -4
+    }
+    if (runBound && IsFunc("LLARS_RunActive") && !LLARS_RunActive())
+    {
+        if (LLARS_RUNNING && LLARS_PAUSED)
+        {
+            pathFailureReason := "Interference: Run paused before clicking"
+            return -4
+        }
+        return 0
+    }
 	verificationButton := Trim(button)
 	StringLower, verificationButton, verificationButton
 	redBaselineMask := (verifyRedClick && verificationButton != "right") ? LLARS_RedClickArmMask(x, y, runeScapeHwnd) : 0
@@ -4261,15 +4835,17 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
 }
 
 ; Moves the mouse naturally without clicking for anti-AFK activity.
-AntiAFKNaturalClick(x, y, movementStream := "AntiAFKNaturalClick")
+AntiAFKNaturalClick(x, y, movementStream := "AntiAFKNaturalClick", recoveryAttempt := 0)
 {
-	global LLARS_RUNNING
+	global LLARS_RUNNING, LLARS_PAUSED
 
 	runBound := LLARS_RUNNING ? true : false
 	runeScapeHwnd := LLARS_ActivateRuneScapeForNaturalClick()
 	if (!runeScapeHwnd)
 		return false
 
+	if !LLARS_WindMouseStartWhenQuiet(runeScapeHwnd, runBound)
+        return false
 	if !LLARS_AHI_CursorClientPoint(runeScapeHwnd, startX, startY)
 		return false
 	dx := x - startX
@@ -4289,245 +4865,171 @@ AntiAFKNaturalClick(x, y, movementStream := "AntiAFKNaturalClick")
 
 	movementProfile := LLARS_NaturalMovementProfile(distance, movementStream)
 	duration := movementProfile.duration
-	steps := movementProfile.steps
-	timingExponent := movementProfile.timingExponent
-	rawSteps := Round(distance / 3)
-
-	if (rawSteps < 60)
-		rawSteps := 60
-
-	if (rawSteps > 300)
-		rawSteps := 300
-	perpX := -dy / distance
-	perpY := dx / distance
-	curveLimit := distance * 0.14
-
-	if (curveLimit < 5)
-		curveLimit := 5
-
-	if (curveLimit > 85)
-		curveLimit := 85
-	curveBase := LLARS_HumanRandomInt(-100, 100, "AntiAFKNaturalClick.CurveBase", 4)
-	curveBase := curveBase * curveLimit / 100
-	curveVariation1 := LLARS_HumanRandomInt(-25, 25, "AntiAFKNaturalClick.CurveVariation1", 4)
-	curveVariation2 := LLARS_HumanRandomInt(-25, 25, "AntiAFKNaturalClick.CurveVariation2", 4)
-	curveAmount1 := curveBase + (curveLimit * curveVariation1 / 100)
-	curveAmount2 := curveBase + (curveLimit * curveVariation2 / 100)
-
-	if (curveAmount1 > curveLimit)
-		curveAmount1 := curveLimit
-
-	if (curveAmount1 < -curveLimit)
-		curveAmount1 := -curveLimit
-
-	if (curveAmount2 > curveLimit)
-		curveAmount2 := curveLimit
-
-	if (curveAmount2 < -curveLimit)
-		curveAmount2 := -curveLimit
-	cp1Percent := LLARS_HumanRandomInt(25, 38, "AntiAFKNaturalClick.ControlPoint1", 3)
-	cp2Percent := LLARS_HumanRandomInt(62, 75, "AntiAFKNaturalClick.ControlPoint2", 3)
-	cp1X := startX + (dx * cp1Percent / 100)
-	cp1Y := startY + (dy * cp1Percent / 100)
-	cp2X := startX + (dx * cp2Percent / 100)
-	cp2Y := startY + (dy * cp2Percent / 100)
-	cp1X += perpX * curveAmount1
-	cp1Y += perpY * curveAmount1
-	cp2X += perpX * curveAmount2
-	cp2Y += perpY * curveAmount2
-	seedX := LLARS_HumanRandomInt(1, 2147483000, "AntiAFKNaturalClick.NoiseSeedX", 6)
-	seedY := LLARS_HumanRandomInt(1, 2147483000, "AntiAFKNaturalClick.NoiseSeedY", 6)
-	noiseAmount := distance * 0.012
-
-	if (noiseAmount < 0.75)
-		noiseAmount := 0.75
-
-	if (noiseAmount > 6)
-		noiseAmount := 6
-	points := []
-	lengths := []
-	totalLength := 0
-	previousX := startX
-	previousY := startY
-	points.Push({x:startX, y:startY})
-	lengths.Push(0)
-	previousNoise := 0
-
-	Loop, %rawSteps%
+	trajectory := LLARS_WindMousePath(startX, startY, x, y, runeScapeHwnd, antiAFKPathFailure)
+	if !IsObject(trajectory)
 	{
-		t := A_Index / rawSteps
-		ease := t
-		inv := 1 - ease
-		currentX := (inv * inv * inv * startX)
-		currentX += (3 * inv * inv * ease * cp1X)
-		currentX += (3 * inv * ease * ease * cp2X)
-		currentX += (ease * ease * ease * x)
-		currentY := (inv * inv * inv * startY)
-		currentY += (3 * inv * inv * ease * cp1Y)
-		currentY += (3 * inv * ease * ease * cp2Y)
-		currentY += (ease * ease * ease * y)
-		nx := NaturalNoise(seedX, t)
-		ny := NaturalNoise(seedY, t + 13.731)
-		noiseFade := Sin(t * 3.14159265)
-
-		if (t > 0.80)
-		{
-			fade := (1 - t) / 0.20
-
-			if (fade < 0)
-				fade := 0
-			noiseFade *= fade
-		}
-
-		rawNoise := ((nx + ny) * 0.5) * noiseAmount * noiseFade
-		smoothedNoise := (previousNoise * 0.70) + (rawNoise * 0.30)
-		previousNoise := smoothedNoise
-		currentX += perpX * smoothedNoise
-		currentY += perpY * smoothedNoise
-		segmentDX := currentX - previousX
-		segmentDY := currentY - previousY
-		segmentLength := Sqrt((segmentDX * segmentDX) + (segmentDY * segmentDY))
-		totalLength += segmentLength
-		points.Push({x:currentX, y:currentY})
-		lengths.Push(totalLength)
-		previousX := currentX
-		previousY := currentY
-	}
-
-	startTime := LLARS_NowMS()
-	searchIndex := 2
-	previousX := startX
-	previousY := startY
-	movementResult := true
-	; Use the same explicit, timer-protected cadence as NaturalClick.
-	LLARS_NaturalMovementTimingBegin()
-
-	Loop, %steps%
-	{
-		if (runBound && IsFunc("LLARS_RunActive") && !LLARS_RunActive())
-		{
-			movementResult := false
-			break
-		}
-		if (!LLARS_NaturalClickRuneScapeGuard("RuneScape lost focus during AntiAFKNaturalClick movement", runeScapeHwnd))
-		{
-			movementResult := false
-			break
-		}
-
-		t := A_Index / steps
-		timingInput := t ** timingExponent
-		timingT := timingInput * timingInput * (3 - (2 * timingInput))
-		targetLength := totalLength * timingT
-		while (searchIndex < lengths.Length() && lengths[searchIndex] < targetLength)
-			searchIndex++
-
-		if (searchIndex > lengths.Length())
-			searchIndex := lengths.Length()
-		prevIndex := searchIndex - 1
-
-		if (prevIndex < 1)
-			prevIndex := 1
-		prevLength := lengths[prevIndex]
-		nextLength := lengths[searchIndex]
-		lengthRange := nextLength - prevLength
-
-		if (lengthRange <= 0)
-		{
-			blend := 0
-		}
-		else
-		{
-			blend := (targetLength - prevLength) / lengthRange
-		}
-
-		point1 := points[prevIndex]
-		point2 := points[searchIndex]
-		currentX := point1.x + ((point2.x - point1.x) * blend)
-		currentY := point1.y + ((point2.y - point1.y) * blend)
-		currentX := Round(currentX)
-		currentY := Round(currentY)
-
-		if (currentX != previousX || currentY != previousY)
-		{
-			if !LLARS_InputMouseMove(currentX, currentY, 0, runeScapeHwnd)
-			{
-				movementResult := false
-				break
-			}
-			previousX := currentX
-			previousY := currentY
-		}
-
-		LLARS_NaturalMovementRefreshEstimate()
-
-		targetElapsed := Round(duration * t)
-		actualElapsed := LLARS_NowMS() - startTime
-		delay := targetElapsed - actualElapsed
-
-		if (delay < 1)
-			delay := 1
-
-		if (delay > 35)
-			delay := 35
-		; Keep the movement timer-protected but never keyboard-protected.
-		Sleep, %delay%
-	}
-
-	if (!movementResult)
-	{
-		LLARS_NaturalMovementTimingEnd()
+		LLARS_DeveloperAction("Anti-AFK mouse movement could not start || From (" . startX . ", " . startY . ") to (" . x . ", " . y . ") || Reason: " . antiAFKPathFailure . " || This action does not click")
 		return false
 	}
+
+	rawSteps := trajectory.points.Length() - 1
+    playbackDetail := ""
+    playbackPlan := LLARS_WindMouseSafePlaybackPlan(trajectory, distance, duration, movementProfile.timingExponent, movementProfile.paceBlend, playbackDetail)
+    if !IsObject(playbackPlan)
+    {
+        LLARS_DeveloperAction("Anti-AFK mouse movement could not start || Unable to prepare a safe cursor path || Reason: " . playbackDetail)
+        return false
+    }
+    steps := playbackPlan.slots
+    startTime := LLARS_NowMS()
+    lastMouseDispatchAt := 0
+    previousX := startX
+    previousY := startY
+    playbackDeadline := LLARS_WindMouseTravelDeadline(duration, steps, 65)
+    playbackMaxDeadline := LLARS_WindMouseProgressLimit(playbackDeadline, 65)
+    lastPhysicalProgressAt := startTime
+    lastObservedX := startX
+    lastObservedY := startY
+    extensionAnnounced := false
+    movementResult := true
+    recoverablePause := false
+    LLARS_NaturalMovementTimingBegin()
+    Loop, %steps%
+    {
+        if (runBound && IsFunc("LLARS_RunActive") && !LLARS_RunActive())
+        {
+            movementResult := false
+            recoverablePause := (LLARS_RUNNING && LLARS_PAUSED)
+            break
+        }
+        if (!LLARS_NaturalClickRuneScapeGuard("RuneScape lost focus during AntiAFKNaturalClick movement", runeScapeHwnd))
+        {
+            movementResult := false
+            recoverablePause := runBound && LLARS_RUNNING
+            break
+        }
+        elapsed := LLARS_NowMS() - startTime
+        antiAFKProgressReason := ""
+        if !LLARS_WindMouseWithinProgressLimit(startTime, playbackDeadline, playbackMaxDeadline, lastPhysicalProgressAt, antiAFKProgressReason)
+        {
+            movementResult := false
+            recoverablePause := true
+            LLARS_DeveloperAction("Anti-AFK movement retrying || The cursor did not finish its movement safely: " . SubStr(antiAFKProgressReason, 11) . " || No click attempted")
+            break
+        }
+        if (!extensionAnnounced && elapsed >= playbackDeadline)
+        {
+            LLARS_DeveloperAction("Anti-AFK movement taking longer than expected || Cursor is still moving; LLARS is giving it a little more time")
+            extensionAnnounced := true
+        }
+        scheduledAt := Round(duration * A_Index / steps)
+        while (elapsed + 2 < scheduledAt)
+        {
+            waitMs := Min(15, scheduledAt - elapsed - 2)
+            if (waitMs > 0)
+                Sleep, %waitMs%
+            elapsed := LLARS_NowMS() - startTime
+            if !LLARS_WindMouseWithinProgressLimit(startTime, playbackDeadline, playbackMaxDeadline, lastPhysicalProgressAt, antiAFKProgressReason)
+                break
+        }
+        if !LLARS_WindMouseWithinProgressLimit(startTime, playbackDeadline, playbackMaxDeadline, lastPhysicalProgressAt, antiAFKProgressReason)
+        {
+            movementResult := false
+            recoverablePause := true
+            LLARS_DeveloperAction("Anti-AFK movement retrying || The mouse could not finish safely: " . SubStr(antiAFKProgressReason, 11) . " || No click attempted")
+            break
+        }
+        if (A_Index > 1 && Mod(A_Index, 8) = 0)
+        {
+            if LLARS_WindMouseCursorInterrupted(runeScapeHwnd, previousX, previousY)
+            {
+                movementResult := false
+                recoverablePause := true
+                LLARS_DeveloperAction("Anti-AFK movement interrupted || The cursor was moved during the action; waiting before retrying")
+                break
+            }
+            if !LLARS_WindMouseRecordCursorProgress(runeScapeHwnd, lastObservedX, lastObservedY, lastPhysicalProgressAt)
+            {
+                movementResult := false
+                recoverablePause := true
+                LLARS_DeveloperAction("Anti-AFK movement retrying || LLARS could not check the cursor's position || No click attempted")
+                break
+            }
+        }
+        nextPoint := playbackPlan.points[A_Index]
+        if !IsObject(nextPoint)
+        {
+            movementResult := false
+            break
+        }
+        currentX := nextPoint.x
+        currentY := nextPoint.y
+        if (currentX != previousX || currentY != previousY)
+        {
+            if (lastMouseDispatchAt > 0)
+            {
+                sinceDispatch := LLARS_NowMS() - lastMouseDispatchAt
+                if (sinceDispatch < 6)
+                {
+                    dispatchWait := 6 - sinceDispatch
+                    Sleep, %dispatchWait%
+                }
+            }
+            if !LLARS_InputMouseMove(currentX, currentY, 0, runeScapeHwnd)
+            {
+                movementResult := false
+                break
+            }
+            previousX := currentX
+            previousY := currentY
+            lastMouseDispatchAt := LLARS_NowMS()
+        }
+        LLARS_NaturalMovementRefreshEstimate()
+    }
+
+	if (!movementResult)
+    {
+        LLARS_NaturalMovementTimingEnd()
+        if (recoverablePause && recoveryAttempt < 3
+            && LLARS_WindMouseWaitForCursorQuiet(runeScapeHwnd, runBound, 900))
+            return AntiAFKNaturalClick(x, y, movementStream, recoveryAttempt + 1)
+        return false
+    }
 	if (runBound && IsFunc("LLARS_RunActive") && !LLARS_RunActive())
 	{
 		LLARS_NaturalMovementTimingEnd()
 		return false
 	}
 	if (!LLARS_NaturalClickRuneScapeGuard("RuneScape lost focus before AntiAFKNaturalClick final position", runeScapeHwnd))
-	{
-		LLARS_NaturalMovementTimingEnd()
-		return false
-	}
-	finalMoved := LLARS_InputMouseMove(x, y, 0, runeScapeHwnd)
-	LLARS_NaturalMovementTimingEnd()
-	return finalMoved
-}
-
-; Produces layered deterministic noise used to vary natural mouse movement.
-NaturalNoise(seed, t)
-{
-	n1 := NaturalNoiseLayer(seed, t, 1.0)
-	n2 := NaturalNoiseLayer(seed + 91.73, t, 2.2) * 0.45
-	n3 := NaturalNoiseLayer(seed + 217.41, t, 4.5) * 0.20
-	value := n1 + n2 + n3
-	if (value > 1)
-		value := 1
-	if (value < -1)
-		value := -1
-	return value
-}
-
-; Generates one interpolated noise layer for the natural movement path.
-NaturalNoiseLayer(seed, t, frequency)
-{
-	position := (seed * 0.01) + (t * frequency * 5)
-	segment := Floor(position)
-	f := position - segment
-	smooth := f * f * (3 - (2 * f))
-	v1 := NaturalHash(segment)
-	v2 := NaturalHash(segment + 1)
-	return v1 + ((v2 - v1) * smooth)
-}
-
-; Converts a numeric input into a repeatable pseudo-random value from 0 to 1.
-NaturalHash(value)
-{
-	value := Mod(value, 2147483647)
-	if (value < 0)
-		value += 2147483647
-	value := Mod((value * 48271), 2147483647)
-	if (value < 0)
-		value += 2147483647
-	return (value / 1073741823.5) - 1
+    {
+        LLARS_NaturalMovementTimingEnd()
+        if (runBound && LLARS_RUNNING && recoveryAttempt < 3
+            && LLARS_WindMouseWaitForCursorQuiet(runeScapeHwnd, runBound, 900))
+            return AntiAFKNaturalClick(x, y, movementStream, recoveryAttempt + 1)
+        return false
+    }
+    if LLARS_WindMouseCursorInterrupted(runeScapeHwnd, x, y, 10)
+    {
+        LLARS_NaturalMovementTimingEnd()
+        LLARS_DeveloperAction("Anti-AFK mouse movement interrupted || Cursor moved at the end of the path; waiting before rerouting")
+        if (recoveryAttempt < 3 && LLARS_WindMouseWaitForCursorQuiet(runeScapeHwnd, runBound, 900))
+            return AntiAFKNaturalClick(x, y, movementStream, recoveryAttempt + 1)
+        return false
+    }
+    if ((LLARS_NowMS() - startTime) > playbackMaxDeadline)
+    {
+        LLARS_NaturalMovementTimingEnd()
+        LLARS_DeveloperAction("Anti-AFK movement retrying || Not enough time remained to finish positioning the cursor safely || No click attempted")
+        if (recoveryAttempt < 3 && LLARS_WindMouseWaitForCursorQuiet(runeScapeHwnd, runBound, 900))
+            return AntiAFKNaturalClick(x, y, movementStream, recoveryAttempt + 1)
+        return false
+    }
+    finalMoved := LLARS_WindMouseGentleSettle(x, y, runeScapeHwnd, runBound, 65, startTime + 4450, finalSettleFailure, finalSettleSent)
+    if (!finalMoved)
+        LLARS_DeveloperAction("Anti-AFK mouse aim check failed || Cursor could not be safely aligned with its target || Reason: " . finalSettleFailure . " || No click attempted")
+    LLARS_NaturalMovementTimingEnd()
+    if (!finalMoved && finalSettleFailure = "Physical cursor moved too far from the intended destination"
+        && recoveryAttempt < 3 && LLARS_WindMouseWaitForCursorQuiet(runeScapeHwnd, runBound, 900))
+        return AntiAFKNaturalClick(x, y, movementStream, recoveryAttempt + 1)
+    return finalMoved
 }

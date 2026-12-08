@@ -70,9 +70,27 @@ LLARS_StartupContinuation := true
 LLARS_CheckForUpdates()
 LLARS_StartupStage("Checking input setup...", "Checking keyboard and mouse input readiness.")
 
-; Applies AHI input-backend setup/readiness checks before the selector opens.
-; AHI is recommended; Standard AutoHotkey remains available as a fallback.
-LLARS_AHI_StartupGate(A_ScriptDir, true)
+; The Launcher owns the root configuration path just as gameplay Core does.
+; Without this assignment, fresh valid [Targeting] settings appear invalid.
+LLARS_CONFIG_FILE := A_ScriptDir . "\LLARS Config.ini"
+
+; The setup gate checks driver/runtime readiness, NOT the live device routes.
+; Initialize routes in this launcher process before reporting Input Settings.
+; Never silently enter Standard input if this fails.
+if LLARS_AHI_StandardUnconfirmed(A_ScriptDir)
+    MsgBox, 0x40030, LLARS Input Safety, LLARS found a previous Standard input setting that was not explicitly approved.`n`nThat setting has been rejected. AHI is required unless you deliberately choose Standard in Input Settings and acknowledge the warning.`n`nAutomation will not start if AHI is unavailable.
+LLARS_AHI_GateStartTick := LLARS_NowMS()
+LLARS_AHI_GateReady := LLARS_AHI_StartupGate(A_ScriptDir, true)
+LLARS_AHI_GateElapsed := LLARS_NowMS() - LLARS_AHI_GateStartTick
+if (LLARS_AHI_GateReady && LLARS_AHI_Mode(A_ScriptDir) = "ahi")
+{
+    LLARS_AHI_InitStartTick := LLARS_NowMS()
+    LLARS_AHI_Initialize(A_ScriptDir)
+    LLARS_AHI_InitElapsed := LLARS_NowMS() - LLARS_AHI_InitStartTick
+    LLARS_AHI_FullyReady := (LLARS_AHI_IsReady("mouse") && LLARS_AHI_IsReady("keyboard"))
+    if (!LLARS_AHI_FullyReady)
+        LLARS_AHI_ShowRuntimeProblem(A_ScriptDir)
+}
 
 ; =======================================================================
 ; |     LLARS PATH SETUP     -     LLARS PATH SETUP                     |
@@ -120,6 +138,16 @@ LLARS_SelectorFavorites := ""
 LLARS_SelectorRecent := ""
 LLARS_SelectorFilteredCount := ScriptTotal
 LLARS_SelectorVisibleList := scriptArray
+; Explicit event state: the Library may emit both A and DoubleClick for one
+; mouse gesture, and the launch name is captured independently of the hidden
+; compatibility ListBox.
+LLARS_HubLaunchRequestedName := ""
+LLARS_HubLastActivationName := ""
+LLARS_HubLastActivationTick := 0
+LLARS_HubLastPointerName := ""
+LLARS_HubLastPointerTick := 0
+LLARS_HubLastPointerX := 0
+LLARS_HubLastPointerY := 0
 LLARS_SelectorLoadPreferences()
 
 ; ======================================================================
@@ -137,7 +165,7 @@ Hotkey, ^f, SelectorFocusSearch
 Hotkey, Esc, LauncherEscape
 
 
-; v2.4.0 native AHK launcher. No PS1, XAML, WPF or fallback selector.
+; Native AHK launcher. No PowerShell/XAML UI or independent selector.
 ; The validated LLARS catalog and existing action handlers remain authoritative.
 LLARS_HubBuild()
 return
@@ -261,14 +289,15 @@ return
 #Include %A_ScriptDir%\Core\LLARS_LauncherGlobalHotkeysUI.ahk
 
 HubOpenRecent:
-; Double-click takes the selected Recent shortcut into the usual Library.
-if (A_GuiEvent = "DoubleClick")
-    LLARS_HubHomeViewInLibrary("Recent")
+; ListBox A_EventInfo identifies the item actually double-clicked, even
+; before Windows has committed a new single-click selection.
+if (A_GuiEvent = "DoubleClick" && A_EventInfo > 0 && LLARS_HubHomeSelect("Recent", A_EventInfo))
+    Gosub, Select
 return
 
 HubOpenFavorite:
-if (A_GuiEvent = "DoubleClick")
-    LLARS_HubHomeViewInLibrary("Favorite")
+if (A_GuiEvent = "DoubleClick" && A_EventInfo > 0 && LLARS_HubHomeSelect("Favorite", A_EventInfo))
+    Gosub, Select
 return
 
 HubHomeRecentLibrary:
@@ -297,18 +326,61 @@ return
 HubLibrarySelected:
 if (A_GuiEvent = "ColClick")
 {
+    SetTimer, HubLibraryPreviewDeferred, Off
     LLARS_HubSortClick(A_EventInfo)
     return
 }
+; AHK v1 ListView dispatches BOTH the ordinary DoubleClick notification
+; and (with AltSubmit) the alternative A/activation notification. Neither is
+; guaranteed to be the only one emitted on every supported Windows build.
+; Handle either notification without triggering duplicate launches.
+; Keep first-click preview deferred, so expensive guide repaint never steals
+; the second click from Windows.
+if (A_GuiEvent != "A" && A_GuiEvent != "DoubleClick"
+    && A_GuiEvent != "Normal"
+    && !(A_GuiEvent = "I" && InStr(ErrorLevel, "S", true)))
+    return
 Gui, 1:ListView, HubLibraryLV
-selectedRow := LV_GetNext(0)
-if (selectedRow > 0)
+selectedRow := (A_EventInfo > 0) ? A_EventInfo : LV_GetNext(0)
+if (selectedRow < 1 || selectedRow > LV_GetCount())
+    return
+LV_GetText(selectedName, selectedRow, 1)
+if !IsObject(LLARS_SelectorGetRecord(selectedName))
+    return
+if (A_GuiEvent = "A" || A_GuiEvent = "DoubleClick")
 {
-    LV_GetText(selectedName, selectedRow, 1)
-    LLARS_HubSelect(selectedName)
-    if (A_GuiEvent = "DoubleClick")
-        LLARS_HubPreviewTabSwitch(2)
+    ; A_EventInfo=0 indicates background/empty space, not an actual row.
+    if (A_EventInfo < 1)
+        return
+    LLARS_HubQueueLibraryOpen(selectedName)
+    return
 }
+; Selection alone must never launch. Wait until the system doubleclick
+; interval has elapsed to perform expensive preview work.
+LLARS_HubPendingPreview := selectedName
+previewWait := -(DllCall("GetDoubleClickTime", "UInt") + 40)
+SetTimer, HubLibraryPreviewDeferred, Off
+SetTimer, HubLibraryPreviewDeferred, %previewWait%
+return
+
+HubLibraryOpenQueued:
+SetTimer, HubLibraryOpenQueued, Off
+if (LLARS_HubLaunchRequestedName != "")
+    Gosub, Select
+return
+
+HubLibraryPreviewDeferred:
+SetTimer, HubLibraryPreviewDeferred, Off
+if (LLARS_HubCurrentPage != "Library" || LLARS_HubPendingPreview = "")
+    return
+Gui, 1:ListView, HubLibraryLV
+pendingRow := LV_GetNext(0)
+if (pendingRow < 1)
+    return
+LV_GetText(pendingName, pendingRow, 1)
+if (pendingName = LLARS_HubPendingPreview)
+    LLARS_HubSelect(pendingName)
+LLARS_HubPendingPreview := ""
 return
 
 HubDetailsOverview:
@@ -516,40 +588,7 @@ if (ErrorLevel)
 }
 ExitApp
 
-LLARS_SelectorFinalizeButtonPaint()
-{
-    global LLARSSelectorHwnd
-    if (!LLARSSelectorHwnd || !DllCall("user32\IsWindowVisible", "Ptr", LLARSSelectorHwnd))
-        return
-    LLARS_SelectorRegisterButtons()
-    LLARS_VisualPaintReady(LLARSSelectorHwnd)
-}
 
-; Every launcher action, including section navigation, is a native Button.
-; The LLARS owner-draw system paints them consistently and preserves input.
-LLARS_SelectorRegisterButtons()
-{
-    global LLARSSelectorSelectButtonHwnd, LLARSSelectorFavoriteButtonHwnd
-    global LLARSSelectorAddButtonHwnd, LLARSSelectorCreateButtonHwnd
-    global LLARSSelectorGuideButtonHwnd, LLARSSelectorExportButtonHwnd
-    global LLARSSelectorFolderButtonHwnd, LLARSSelectorEditButtonHwnd, LLARSSelectorConfigButtonHwnd
-    global LLARSSelectorNavOverviewHwnd, LLARSSelectorNavSetupHwnd, LLARSSelectorNavManageHwnd
-    global LLARSSelectorClearButtonHwnd, LLARSSelectorOverviewNextHwnd
-    LLARS_VisualRegisterButton(LLARSSelectorNavOverviewHwnd, "Overview")
-    LLARS_VisualRegisterButton(LLARSSelectorNavSetupHwnd, "Setup Guide")
-    LLARS_VisualRegisterButton(LLARSSelectorNavManageHwnd, "Manage")
-    LLARS_VisualRegisterButton(LLARSSelectorClearButtonHwnd, "Clear Filters")
-    LLARS_VisualRegisterButton(LLARSSelectorOverviewNextHwnd, "View Setup Guide")
-    LLARS_VisualRegisterButton(LLARSSelectorSelectButtonHwnd, "Open Script / Setup")
-    LLARS_VisualRegisterButton(LLARSSelectorFavoriteButtonHwnd, "Add Favorite")
-    LLARS_VisualRegisterButton(LLARSSelectorCreateButtonHwnd, "Create Script")
-    LLARS_VisualRegisterButton(LLARSSelectorAddButtonHwnd, "Add Script...")
-    LLARS_VisualRegisterButton(LLARSSelectorGuideButtonHwnd, "Read Full Guide")
-    LLARS_VisualRegisterButton(LLARSSelectorConfigButtonHwnd, "View Config.ini")
-    LLARS_VisualRegisterButton(LLARSSelectorExportButtonHwnd, "Export ZIP")
-    LLARS_VisualRegisterButton(LLARSSelectorFolderButtonHwnd, "Open Folder")
-    LLARS_VisualRegisterButton(LLARSSelectorEditButtonHwnd, "Edit Import")
-}
 
 ; Builds the single authoritative in-code catalog used by list, info, and launch paths.
 LLARS_SelectorBuildRegistry()
@@ -872,22 +911,6 @@ LLARS_SelectorCapabilitiesFast(configPath, scriptPath)
     return caps
 }
 
-; The Selector highlights only the setup choices a player must configure.
-; Timer availability remains derived from Config.ini and visible in Setup.
-LLARS_SelectorVisibleSetupText(capabilities)
-{
-    if !IsObject(capabilities)
-        return "None"
-
-    summary := ""
-    if (capabilities.Hotkeys)
-        summary .= "Hotkeys"
-    if (capabilities.Coordinates)
-        summary .= (summary = "" ? "" : " + ") . "Coordinates"
-    if (capabilities.Colors)
-        summary .= (summary = "" ? "" : " + ") . "Colors"
-    return (summary = "") ? "None" : summary
-}
 
 LLARS_SelectorRegistryAddMenuEntrySwapper(ByRef registry, SourceName)
 {
@@ -1867,83 +1890,9 @@ CloseOtherLLARS()
 	}
 }
 
-GuiReset()
-{
-    Gui Info: Destroy
-}
 
- ; The title and description share a content-driven vertical stack. The built-in
-; library has both one-word and 50-character names; fixed generous title rows
-; made short names feel detached from the metadata and left unnecessary gaps.
-LLARS_SelectorTitleSet(displayName)
-{
-    global LLARS_SelectorOverviewDescriptionY
-    name := Trim(StrReplace(displayName, "&&", "&"))
-    if (name = "")
-        name := "Choose a script"
-    titleHeight := Max(37, Min(62, LLARS_SelectorDescriptionHeight(name, 499, 16, 700)))
-    titleY := 273
-    metaY := titleY + titleHeight + 2
-    authorY := metaY + 25
-    dividerY := authorY + 34
-    aboutY := dividerY + 12
-    LLARS_SelectorOverviewDescriptionY := aboutY + 25
-    GuiControl, 1:Move, LauncherOverviewTitle, % "x390 y" . titleY . " w506 h" . titleHeight
-    GuiControl, 1:Move, LauncherOverviewMeta, % "x390 y" . metaY . " w506 h24"
-    GuiControl, 1:Move, LauncherOverviewAuthor, % "x390 y" . authorY . " w506 h23"
-    GuiControl, 1:Move, LauncherOverviewDivider, % "x390 y" . dividerY . " w506 h1"
-    GuiControl, 1:Move, LauncherAboutHeading, % "x390 y" . aboutY . " w506 h22"
-    ; AHK Static treats an unescaped ampersand as a keyboard mnemonic.
-    GuiControl, 1:, LauncherOverviewTitle, % StrReplace(name, "&", "&&")
-}
 
-; A description occupies only its measured height unless it would collide
-; with the persistent setup summary. Longer text scrolls in the available
-; space; no arbitrary first-sentence emphasis, empty panel or clipped text.
-LLARS_SelectorDescriptionSet(description)
-{
-    global LLARS_SelectorDescriptionLong, LLARS_SelectorActiveTab, LLARS_SelectorOverviewDescriptionY
-    descriptionY := LLARS_SelectorOverviewDescriptionY ? LLARS_SelectorOverviewDescriptionY : 421
-    description := Trim(StrReplace(description, "&&", "&"))
-    if (description = "")
-        description := "No description supplied."
-    available := Max(45, 530 - descriptionY)
-    measured := LLARS_SelectorDescriptionHeight(description, 498)
-    LLARS_SelectorDescriptionLong := (measured > available)
-    visibleHeight := LLARS_SelectorDescriptionLong ? available : Max(26, measured)
-    GuiControl, 1:, LauncherOverviewDescription, % StrReplace(description, "&", "&&")
-    GuiControl, 1:, LauncherOverviewLongDescription, %description%
-    GuiControl, 1:Move, LauncherOverviewDescription, % "x390 y" . descriptionY . " w506 h" . visibleHeight
-    GuiControl, 1:Move, LauncherOverviewLongDescription, % "x390 y" . descriptionY . " w506 h" . visibleHeight
-    ; The settings summary immediately follows the description instead of
-    ; occupying the bottom of an oversized fixed-height text panel.
-    settingsY := Min(543, descriptionY + visibleHeight + 22)
-    GuiControl, 1:Move, LauncherOverviewSetupDivider, % "x390 y" . (settingsY - 13) . " w506 h1"
-    GuiControl, 1:Move, LauncherOverviewSetupLabel, % "x390 y" . settingsY . " w310 h22"
-    GuiControl, 1:Move, LauncherOverviewOptions, % "x390 y" . (settingsY + 25) . " w328 h37"
-    GuiControl, 1:Move, LauncherOverviewNext, % "x738 y" . (settingsY + 7) . " w158 h37"
-    LLARS_SelectorDescriptionRestore()
-}
 
-LLARS_SelectorDescriptionRestore()
-{
-    global LLARS_SelectorDescriptionLong, LLARS_SelectorActiveTab
-    if (LLARS_SelectorActiveTab != 1)
-    {
-        GuiControl, 1:Hide, LauncherOverviewDescription
-        GuiControl, 1:Hide, LauncherOverviewLongDescription
-    }
-    else if (LLARS_SelectorDescriptionLong)
-    {
-        GuiControl, 1:Hide, LauncherOverviewDescription
-        GuiControl, 1:Show, LauncherOverviewLongDescription
-    }
-    else
-    {
-        GuiControl, 1:Hide, LauncherOverviewLongDescription
-        GuiControl, 1:Show, LauncherOverviewDescription
-    }
-}
 
 ; Show only the configuration types actually detected from this script's INI.
 ; Do not imply calibration or execution readiness.
@@ -1960,15 +1909,6 @@ LLARS_SelectorOverviewOptions(record)
     return options = "" ? "No standard setup controls detected" : options
 }
 
-; Keep the guide as one readable document. PackageDescribe metadata is rendered
-; above the guide, not repeated inside its scrollable text area.
-LLARS_SelectorSetupDocument(record)
-{
-    if !IsObject(record)
-        return "Choose a script to view instructions."
-    guide := LLARS_PackageGuideText(record)
-    return Trim(guide) = "" ? "No instructions are available for this script." : guide
-}
 
 LLARS_SelectorUpdateDetails()
 {
@@ -2809,22 +2749,6 @@ LLARS_SelectorTabChanged(1)
 MsgBox, 0x40040, Package Imported, % "'" . importedName . "' is installed. Review its instructions and configuration before opening."
 return
 
-; Place the Script Info popup near the top of the same monitor as Selector.
-; Monitor work areas support secondary monitors and top-docked taskbars.
-LLARS_SelectorInfoTop()
-{
-    global LLARSSelectorHwnd
-    if (!LLARSSelectorHwnd || !DllCall("user32\IsWindow", "Ptr", LLARSSelectorHwnd))
-        return 8
-    monitor := DllCall("user32\MonitorFromWindow", "Ptr", LLARSSelectorHwnd, "UInt", 2, "Ptr")
-    if (!monitor)
-        return 8
-    VarSetCapacity(monitorInfo, 40, 0)
-    NumPut(40, monitorInfo, 0, "UInt")
-    if (!DllCall("user32\GetMonitorInfoW", "Ptr", monitor, "Ptr", &monitorInfo))
-        return 8
-    return NumGet(monitorInfo, 24, "Int") + 2
-}
 
 ; Measure Segoe UI 10pt with native Windows word-wrap metrics. All values
 ; returned to the GUI use AHK logical units so 100/125/150% DPI stays aligned.
@@ -2859,15 +2783,6 @@ LLARS_SelectorDescriptionHeight(description, logicalWidth, pointSize := 10, font
     return Max(26, Ceil(pixelHeight * 96 / dpi) + 9)
 }
 
-LLARS_SelectorSetDifficultyFont(Difficulty)
-{
-	if (Difficulty = "Easy")
-		Gui Info: Font, s12 Bold c128C79, Segoe UI
-	else if (Difficulty = "Intermediate")
-		Gui Info: Font, s12 Bold cB66B20, Segoe UI
-	else
-		Gui Info: Font, s12 Bold cEF4444, Segoe UI
-}
 
 ; =================================================================
 ; |     SCRIPT LAUNCH MAPPING     -     SCRIPT LAUNCH MAPPING     |
@@ -2894,6 +2809,11 @@ LLARS_SelectorConfirmImportedLaunch(record)
 }
 
 Select:
+; Capture and clear the exact activated name before any modal guard can
+; return. Double-click launches must not depend on the hidden legacy ListBox
+; still holding the clicked item when a delayed GUI event reaches this label.
+stagedScript := LLARS_HubLaunchRequestedName
+LLARS_HubLaunchRequestedName := ""
 ; Do not launch while the read-only setup review dialog is open.
 if (LLARSSetupReviewHwnd && DllCall("user32\IsWindow", "Ptr", LLARSSetupReviewHwnd))
     return
@@ -2905,7 +2825,10 @@ if ((LLARSSelectorAddHwnd && DllCall("user32\IsWindow", "Ptr", LLARSSelectorAddH
     || (LLARSPackageExportHwnd && DllCall("user32\IsWindow", "Ptr", LLARSPackageExportHwnd))
     || WinExist("Instructions - ahk_class AutoHotkeyGUI"))
     return
-GuiControlGet, selectedScript, 1:, ScriptListBox
+if (stagedScript != "")
+    selectedScript := stagedScript
+else
+    GuiControlGet, selectedScript, 1:, ScriptListBox
 
 if (selectedScript = "")
 	return
