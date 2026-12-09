@@ -3,7 +3,7 @@
 #SingleInstance Force
 
 ; LLARS ships the pinned AutoHotInterception runtime. The soft include keeps
-; first launch working before AHI setup is complete and preserves fallback input.
+; first launch working before AHI setup is complete; Standard input remains explicit opt-in.
 #Include *i %A_ScriptDir%\Vendor\AutoHotInterception\Lib\AutoHotInterception.ahk
 #Include %A_ScriptDir%\Core\LLARS_Timing.ahk
 #Include %A_ScriptDir%\Core\LLARS_Config.ahk
@@ -53,8 +53,6 @@ if (!FileExist(A_ScriptDir . "\Core")
 
 	return
 }
-
-LLARS_VisualEnsureIcon(A_ScriptDir)
 
 ; Loads the local release version used by update checks and GUI titles.
 LLARS_GetVersion(A_ScriptDir)

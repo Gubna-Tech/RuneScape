@@ -405,24 +405,6 @@ LLARS_VisualPrepare(guiName := "1", textSize := 10)
 
 ; Shared modal geometry. All measurements are in AHK GUI logical pixels.
 ; Render decorations first; add native focusable controls afterwards.
-LLARS_VisualStackLayout(rows, width := 300)
-{
-    if (rows < 1)
-        rows := 1
-    bodyY := 88
-    buttonTop := bodyY + 20
-    buttonHeight := 36
-    buttonStep := 46
-    lastBottom := buttonTop + (rows-1)*buttonStep + buttonHeight
-    bodyH := lastBottom + 20 - bodyY
-    footerCardY := bodyY + bodyH + 14
-    return {width:width, rows:rows, cardX:14, cardW:width-28, buttonX:36
-        , buttonW:width-72, buttonY:buttonTop, buttonH:buttonHeight
-        , step:buttonStep, bodyY:bodyY, bodyH:bodyH
-        , footerCardY:footerCardY, footerButtonY:footerCardY+15
-        , height:footerCardY+80}
-}
-
 ; Compact stacked setup/config dialogs: the Close action is the final row
 ; inside one panel. Other dialogs continue to use the original two-card layout.
 LLARS_VisualCompactStackLayout(rows, width := 300)
@@ -612,12 +594,6 @@ LLARS_VisualModalHeader(guiName, width, title)
     Gui, %guiName%:Font, s10 Bold cDCE7F4, Segoe UI
     Gui, %guiName%:Add, Text, % "x12 y38 w" . (width-24) . " h21 Center BackgroundTrans", %title%
     Gui, %guiName%:Font, s10 Bold c24324A, Segoe UI
-}
-
-LLARS_VisualModalCards(guiName, layout)
-{
-    LLARS_VisualCard(guiName, layout.cardX, layout.bodyY, layout.cardW, layout.bodyH)
-    LLARS_VisualCard(guiName, layout.cardX, layout.footerCardY, layout.cardW, 68)
 }
 
 ; Solid-color native surfaces avoid the disabled/themed progress-bar treatment.

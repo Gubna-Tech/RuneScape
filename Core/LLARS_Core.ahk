@@ -3212,6 +3212,9 @@ LLARS_WindMousePath(startX, startY, targetX, targetY, runeScapeHwnd, ByRef failu
     stepLimit := Min(1200, Ceil(distance / 2.3) + 230)
 
     points := [{x:startX, y:startY}]
+    ; Arc-length values let playback pace an unevenly spaced physics path
+    ; by actual traveled distance, without changing any of its coordinates.
+    arcLengths := [0.0]
     pathLength := 0.0
     x := startX + 0.0
     y := startY + 0.0
@@ -3224,7 +3227,8 @@ LLARS_WindMousePath(startX, startY, targetX, targetY, runeScapeHwnd, ByRef failu
     ; Every reach has a fixed wind character, while the force still evolves
     ; on every physics update. Avoid holding a single gust for 3-22 steps.
     localNoise := windPower * (0.47 + (0.26 * LLARS_RandomUnit()))
-    slowNoise := windPower * (0.145 + (0.135 * LLARS_RandomUnit()))
+    ; Reduce long-memory lateral drift; retain local variation within each reach.
+    slowNoise := windPower * (0.105 + (0.095 * LLARS_RandomUnit()))
     ; Two different wind memories evolve on every physics step. Wind shapes
     ; the curve; the corridor is a safety bound, not an authored spline.
 
@@ -3264,8 +3268,8 @@ LLARS_WindMousePath(startX, startY, targetX, targetY, runeScapeHwnd, ByRef failu
             noiseFade := edgeFade * targetFade * windEnvelope
             ; A shorter-memory local acceleration and a weaker long-memory
             ; drift evolve independently, with per-reach random amplitudes.
-            slowWindX := (slowWindX * 0.92) + (((2 * LLARS_RandomUnit()) - 1) * slowNoise * noiseFade)
-            slowWindY := (slowWindY * 0.92) + (((2 * LLARS_RandomUnit()) - 1) * slowNoise * noiseFade)
+            slowWindX := (slowWindX * 0.86) + (((2 * LLARS_RandomUnit()) - 1) * slowNoise * noiseFade)
+            slowWindY := (slowWindY * 0.86) + (((2 * LLARS_RandomUnit()) - 1) * slowNoise * noiseFade)
             windX := (windX * 0.62) + (((2 * LLARS_RandomUnit()) - 1) * localNoise * noiseFade)
             windY := (windY * 0.62) + (((2 * LLARS_RandomUnit()) - 1) * localNoise * noiseFade)
             gravity := 2.85 + Min(0.55, remaining / 1650.0)
@@ -3283,16 +3287,15 @@ LLARS_WindMousePath(startX, startY, targetX, targetY, runeScapeHwnd, ByRef failu
             }
             else
             {
-                ; No centerline attraction in the safe central corridor.
-                ; Increasing edge resistance keeps desktop bounds controlled.
+                ; Light lateral restoring force throughout the reach limits
+                ; prolonged sideways waves; strengthen it only near the edge.
                 freeRadius := corridor * 0.72
                 edgeRatio := Min(1.0, Max(0.0, (Abs(lateralOffset) - freeRadius) / Max(1.0, corridor - freeRadius)))
-                spring := 0.10
-                sideDamping := 0.95 - (0.17 * edgeRatio)
-                if (Abs(lateralOffset) <= freeRadius)
-                    tetherOffset := 0.0
-                else
-                    tetherOffset := (lateralOffset < 0 ? -1 : 1) * (Abs(lateralOffset) - freeRadius)
+                spring := 0.030 + (0.075 * edgeRatio)
+                sideDamping := (isDrag ? 0.86 : 0.89) - (0.13 * edgeRatio)
+                tetherOffset := lateralOffset
+                if (Abs(lateralOffset) > freeRadius)
+                    tetherOffset += (lateralOffset < 0 ? -1 : 1) * (Abs(lateralOffset) - freeRadius) * 0.45
             }
             dampedSideVelocity := (sideVelocity * sideDamping) - (tetherOffset * spring)
             if (lateralOffset >= corridor && dampedSideVelocity > 0)
@@ -3328,6 +3331,7 @@ LLARS_WindMousePath(startX, startY, targetX, targetY, runeScapeHwnd, ByRef failu
         {
             pathLength += segmentLength
             points.Push({x:nextX, y:nextY})
+            arcLengths.Push(pathLength)
             x := nextX
             y := nextY
         }
@@ -3345,13 +3349,86 @@ LLARS_WindMousePath(startX, startY, targetX, targetY, runeScapeHwnd, ByRef failu
     {
         pathLength += finalDistance
         points.Push({x:targetX, y:targetY})
+        arcLengths.Push(pathLength)
+    }
+    ; Gently average lateral bends using neighbouring physics points.
+    ; Keep each point's forward position and both endpoints unchanged, so
+    ; playback still uses the same reach and exact target coordinates.
+    pointCount := points.Length()
+    if (pointCount >= 6 && distance >= 55.0)
+    {
+        roundedPath := [points[1]]
+        Loop, % pointCount - 2
+        {
+            index := A_Index + 1
+            previousPoint := points[index - 1]
+            currentPoint := points[index]
+            nextPoint := points[index + 1]
+            previousSide := ((previousPoint.x - startX) * sideX) + ((previousPoint.y - startY) * sideY)
+            currentSide := ((currentPoint.x - startX) * sideX) + ((currentPoint.y - startY) * sideY)
+            nextSide := ((nextPoint.x - startX) * sideX) + ((nextPoint.y - startY) * sideY)
+            endFade := Min(1.0, (index - 1) / 4.0, (pointCount - index) / 6.0)
+            blend := (isDrag ? 0.40 : 0.52) * endFade
+            sideChange := (((previousSide + nextSide) * 0.5) - currentSide) * blend
+            correctedX := Min(boundMaxX, Max(boundMinX, currentPoint.x + sideChange * sideX))
+            correctedY := Min(boundMaxY, Max(boundMinY, currentPoint.y + sideChange * sideY))
+            roundedPath.Push({x:correctedX, y:correctedY})
+        }
+        roundedPath.Push(points[pointCount])
+        points := roundedPath
+        ; Finish with a short, gentle five-point lateral filter to soften
+        ; small curvature changes without flattening the larger wind bends.
+        ; Keep longitudinal positions and both endpoints exactly as generated.
+        if (pointCount >= 9 && distance >= 95.0)
+        {
+            finishedPath := [points[1], points[2]]
+            Loop, % pointCount - 4
+            {
+                index := A_Index + 2
+                beforeFar := points[index - 2]
+                beforeNear := points[index - 1]
+                currentPoint := points[index]
+                afterNear := points[index + 1]
+                afterFar := points[index + 2]
+                beforeFarSide := ((beforeFar.x - startX) * sideX) + ((beforeFar.y - startY) * sideY)
+                beforeNearSide := ((beforeNear.x - startX) * sideX) + ((beforeNear.y - startY) * sideY)
+                currentSide := ((currentPoint.x - startX) * sideX) + ((currentPoint.y - startY) * sideY)
+                afterNearSide := ((afterNear.x - startX) * sideX) + ((afterNear.y - startY) * sideY)
+                afterFarSide := ((afterFar.x - startX) * sideX) + ((afterFar.y - startY) * sideY)
+                smoothSide := (beforeFarSide + (4.0 * beforeNearSide) + (6.0 * currentSide) + (4.0 * afterNearSide) + afterFarSide) / 16.0
+                endFade := Min(1.0, (index - 1) / 6.0, (pointCount - index) / 8.0)
+                blend := (isDrag ? 0.44 : 0.54) * endFade
+                sideChange := Max(-0.95, Min(0.95, (smoothSide - currentSide) * blend))
+                correctedX := Min(boundMaxX, Max(boundMinX, currentPoint.x + sideChange * sideX))
+                correctedY := Min(boundMaxY, Max(boundMinY, currentPoint.y + sideChange * sideY))
+                finishedPath.Push({x:correctedX, y:correctedY})
+            }
+            finishedPath.Push(points[pointCount - 1])
+            finishedPath.Push(points[pointCount])
+            points := finishedPath
+        }
+        ; Recompute arc lengths once after all lateral shaping, so the
+        ; distance-based playback clock follows the final stored geometry.
+        arcLengths := [0.0]
+        pathLength := 0.0
+        previousPoint := points[1]
+        for pointIndex, currentPoint in points
+        {
+            if (pointIndex = 1)
+                continue
+            deltaX := currentPoint.x - previousPoint.x
+            deltaY := currentPoint.y - previousPoint.y
+            pathLength += Sqrt((deltaX * deltaX) + (deltaY * deltaY))
+            arcLengths.Push(pathLength)
+            previousPoint := currentPoint
+        }
     }
     if (pathLength < distance * 0.95 || pathLength > distance * 1.90 || points.Length() < 2)
     {
         failureDetail := "Wind movement exceeded the allowed path envelope"
         return ""
     }
-    return {points:points, totalLength:pathLength}
+    return {points:points, totalLength:pathLength, arcLengths:arcLengths}
 }
 
 ; Held-button dragging uses the tighter corridor and does not perform the
@@ -3361,10 +3438,29 @@ LLARS_WindMouseDragPath(startX, startY, targetX, targetY, clientHwnd, ByRef fail
     return LLARS_WindMousePath(startX, startY, targetX, targetY, clientHwnd, failureDetail, "drag")
 }
 
-; Resample at fractional *physics-step* positions to avoid the uneven 2/3/4-
-; step cursor jumps caused by choosing only the next whole physics point.
-; This is linear interpolation between two adjacent simulated points: it never
-; invents a Bezier curve, eases the path, or changes the original wind solver.
+; Blend minimum-jerk timing with a small amount of cubic ease for short
+; reaches. An asymmetric time warp gives each stroke a controlled pace,
+; while both endpoints retain zero first derivative. The generated wind
+; trajectory itself is not replaced by an artificial spline.
+LLARS_WindMouseSmoothProgress(t, timingExponent := 1.0, paceBlend := 0.60)
+{
+    if (t <= 0)
+        return 0.0
+    if (t >= 1)
+        return 1.0
+    skew := Min(0.18, Max(-0.18, (1.0 - timingExponent) * 0.38))
+    u := t + (skew * t * (1.0 - t))
+    u := Min(1.0, Max(0.0, u))
+    minimumJerk := (u ** 3) * (10.0 + u * (-15.0 + 6.0 * u))
+    cubicEase := (u ** 2) * (3.0 - 2.0 * u)
+    jerkWeight := Min(0.96, Max(0.72, 0.67 + (0.34 * paceBlend)))
+    return (minimumJerk * jerkWeight) + (cubicEase * (1.0 - jerkWeight))
+}
+
+; Travel equal distances along the wind-generated path for equal increments
+; of smoothed progress. Geometry stays wind-driven, while timing is no longer
+; distorted by the variable length of the physics solver's individual steps.
+; A binary search keeps long paths inexpensive even with many cursor updates.
 LLARS_WindMousePlaybackPoint(trajectory, slot, totalSlots, timingExponent := 1.0, paceBlend := 0.60)
 {
     if (!IsObject(trajectory) || !IsObject(trajectory.points))
@@ -3372,26 +3468,61 @@ LLARS_WindMousePlaybackPoint(trajectory, slot, totalSlots, timingExponent := 1.0
     rawSteps := trajectory.points.Length() - 1
     if (rawSteps < 1 || totalSlots < 1 || slot < 1 || slot > totalSlots)
         return ""
-    ; The original NaturalClick varied each movement's acceleration curve.
-    ; Restore that temporal character without reshaping the wind trajectory.
-    t := slot / totalSlots
-    powerProgress := t ** timingExponent
-    easeProgress := powerProgress * powerProgress * (3 - (2 * powerProgress))
-    progress := powerProgress + ((easeProgress - powerProgress) * paceBlend)
-    physicsPosition := progress * rawSteps
-    firstIndex := Min(rawSteps - 1, Floor(physicsPosition))
-    fraction := physicsPosition - firstIndex
-    pointA := trajectory.points[firstIndex + 1]
-    pointB := trajectory.points[firstIndex + 2]
+    if (slot = totalSlots)
+        return trajectory.points[rawSteps + 1]
+    progress := LLARS_WindMouseSmoothProgress(slot / totalSlots, timingExponent, paceBlend)
+    if (IsObject(trajectory.arcLengths) && trajectory.arcLengths.Length() = rawSteps + 1
+        && trajectory.totalLength > 0)
+    {
+        desiredDistance := progress * trajectory.totalLength
+        low := 1
+        high := rawSteps
+        while (low < high)
+        {
+            middle := Floor((low + high) / 2)
+            if (trajectory.arcLengths[middle + 1] < desiredDistance)
+                low := middle + 1
+            else
+                high := middle
+        }
+        firstIndex := low
+        lengthA := trajectory.arcLengths[firstIndex]
+        segmentLength := trajectory.arcLengths[firstIndex + 1] - lengthA
+        fraction := segmentLength > 0 ? (desiredDistance - lengthA) / segmentLength : 0.0
+    }
+    else
+    {
+        ; Support older in-memory path objects that do not expose arc length.
+        position := progress * rawSteps
+        firstIndex := Min(rawSteps, Floor(position) + 1)
+        fraction := position - (firstIndex - 1)
+    }
+    fraction := Min(1.0, Max(0.0, fraction))
+    pointA := trajectory.points[firstIndex]
+    pointB := trajectory.points[firstIndex + 1]
     if (!IsObject(pointA) || !IsObject(pointB))
         return ""
     return {x:Round(pointA.x + ((pointB.x - pointA.x) * fraction))
         , y:Round(pointA.y + ((pointB.y - pointA.y) * fraction))}
 }
 
+; Ensure a planned movement has room for safe, evenly spaced cursor updates.
+; This is a lower bound, not a guarantee: the validated playback planner still
+; checks actual maximum step size before any AHI input is dispatched.
+LLARS_WindMouseFeasibleDuration(trajectory, distance, requestedDuration, durationCap := 2700)
+{
+    if (!IsObject(trajectory) || trajectory.totalLength <= 0)
+        return requestedDuration
+    maxJump := Min(28.0, 12.0 + (distance / 180.0))
+    ; A minimum-jerk stroke has a higher central speed than linear playback.
+    neededSlots := Ceil((trajectory.totalLength / maxJump) * 2.05) + 2
+    requiredMs := 6 * neededSlots
+    return Min(durationCap, Max(requestedDuration, requiredMs))
+}
+
 ; The normal travel allowance accounts for individual cursor updates and
 ; Windows scheduling. A separate progress-aware ceiling permits extra time
-; only while the measured cursor continues to move toward its target.
+; only while the physical cursor continues to show recent movement.
 LLARS_WindMouseTravelDeadline(duration, pointCount, reserveMs := 0)
 {
     duration := Max(0, Round(duration))
@@ -3480,8 +3611,8 @@ LLARS_WindMouseCursorInterrupted(runeScapeHwnd, expectedX, expectedY, tolerance 
 }
 
 ; Wait passively for the mouse to become quiet. During a user handoff no
-; LLARS cursor updates or clicks are sent, and the existing focus guard waits
-; for voluntary return to RuneScape. Stop remains usable while waiting.
+; LLARS cursor updates or clicks are sent. The window target and Stop/Pause
+; safety checks remain in effect while LLARS waits.
 LLARS_WindMouseWaitForCursorQuiet(runeScapeHwnd, runBound := false, quietMs := 450)
 {
     global LLARS_RUNNING, LLARS_PAUSED
@@ -3805,8 +3936,10 @@ LLARS_NaturalMovementSoftLimit(value)
     return Round(knee + (1750.0 * (1.0 - Exp((knee - value) / 2150.0))))
 }
 
-; Builds one distance-aware movement profile with fast travel and slower correction.
-LLARS_NaturalMovementProfile(distance, stream := "NaturalClick")
+; Builds a bounded distance-aware timing profile for the wind path.
+; The playback sampler blends minimum-jerk and cubic easing; individual paths
+; retain correlated wind and the final position retains its exact check.
+LLARS_NaturalMovementProfile(distance, stream := "NaturalClick", targetWidth := 0)
 {
 	if (distance < 0)
 		distance := 0
@@ -3853,8 +3986,17 @@ LLARS_NaturalMovementProfile(distance, stream := "NaturalClick")
 	fineTimingJitter := LLARS_HumanRandomInt(-fineTimingRange, fineTimingRange, stream . ".FineTiming", 10)
 	duration += fineTimingJitter
 
-    ; Keep the original distance-aware variability, but use a continuous
-    ; long-reach limit instead of setting every overlong duration to 2700ms.
+    ; Target width is optional. Only apply a Fitts-style difficulty term when
+    ; the caller actually knows a reliable clickable width, never by guessing
+    ; dimensions from the target coordinate or the game window.
+    if (targetWidth >= 4 && targetWidth <= 2000)
+    {
+        difficulty := Log(1.0 + distance / targetWidth) / Log(2.0)
+        duration += Round(Max(-110, Min(240, (difficulty - 3.0) * 36.0)))
+    }
+
+    ; Keep distance-aware variability, using a continuous long-reach limit
+    ; instead of setting every overlong duration to 2700ms.
     ; A second per-call roll ensures even very long reaches do not repeatedly
     ; select the same duration near the ceiling.
     longReachBlend := Min(1.0, Max(0.0, (distance - 650.0) / 1200.0))
@@ -3900,9 +4042,9 @@ LLARS_NaturalMovementProfile(distance, stream := "NaturalClick")
 
     ; Retain the original per-movement pace variability as well as its
     ; distance-aware duration; use it for time-to-trajectory sampling only.
-    timingExponentPercent := LLARS_HumanRandomInt(68, 142, stream . ".TimingCurve", 6)
+    timingExponentPercent := LLARS_HumanRandomInt(82, 118, stream . ".TimingCurve", 6)
     timingExponent := timingExponentPercent / 100.0
-    paceBlend := 0.37 + (0.33 * Min(1.0, distance / 1200.0))
+    paceBlend := 0.43 + (0.42 * Min(1.0, distance / 1200.0))
     return {duration:duration
         , minimumDuration:minimumDuration
         , maximumDuration:maximumDuration
@@ -3944,10 +4086,6 @@ LLARS_NaturalMovementRefreshEstimate()
 	if IsFunc("LLARS_UpdateEstimatedTimeNow")
 		LLARS_UpdateEstimatedTimeNow()
 }
-
-; The primary force path now terminates at the verified destination directly.
-; Retire staged overshoot: a separate curved return stroke was visually
-; artificial and lengthened movements without improving target safety.
 
 ; ================================================================
 ; |     REDCLICK VERIFICATION     -     REDCLICK VERIFICATION    |
@@ -4334,7 +4472,7 @@ RedClickRetry(x, y, button := "left", coordinateSection := "", coordinateScope :
 ; |     LLARS MOUSE LIBRARY     -     LLARS MOUSE LIBRARY        |
 ; ================================================================
 ; Moves the mouse to a target using LLARS naturalized movement, then clicks.
-NaturalClick(x, y, button := "left", coordinateSection := "", coordinateScope := "script", verifyRedClick := false, redClickFailureMode := "abort")
+NaturalClick(x, y, button := "left", coordinateSection := "", coordinateScope := "script", verifyRedClick := false, redClickFailureMode := "abort", targetWidth := 0)
 {
 	global LLARS_NaturalClickFocusLost, LLARS_RUNNING
 
@@ -4362,7 +4500,7 @@ NaturalClick(x, y, button := "left", coordinateSection := "", coordinateScope :=
 		LLARS_DeveloperCoordinateOverlayShowSafe(x, y, coordinateSection, coordinateScope)
 
 		pathFailureReason := ""
-		result := LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound, coordinateSection, verifyRedClick, redClickFailureMode, pathFailureReason, (playbackRestarts + interferenceRestarts))
+		result := LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound, coordinateSection, verifyRedClick, redClickFailureMode, pathFailureReason, (playbackRestarts + interferenceRestarts), targetWidth)
 		if (result = 1)
 		{
 			; Leave the target visible briefly after the successful physical click so the developer can see exactly where the action landed.
@@ -4481,7 +4619,7 @@ NaturalClick(x, y, button := "left", coordinateSection := "", coordinateScope :=
 }
 
 ; Performs one complete natural mouse path.
-LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordinateSection := "", verifyRedClick := false, redClickFailureMode := "abort", ByRef pathFailureReason := "", recoveryAttempt := 0)
+LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordinateSection := "", verifyRedClick := false, redClickFailureMode := "abort", ByRef pathFailureReason := "", recoveryAttempt := 0, targetWidth := 0)
 {
     global LLARS_RUNNING, LLARS_PAUSED
 	pathFailureReason := ""
@@ -4570,7 +4708,7 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
 		return true
 	}
 
-	movementProfile := LLARS_NaturalMovementProfile(distance, "NaturalClick")
+	movementProfile := LLARS_NaturalMovementProfile(distance, "NaturalClick", targetWidth)
 	duration := movementProfile.duration
     ; Planned travel duration is bounded separately from actual playback time.
     ; Reserve time for final aiming and input delivery overhead.
@@ -4579,7 +4717,7 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
     correctionDuration := nearMiss ? Min(210, Max(90, Round(missDistance * 8 + 55))) : 0
     travelDuration := nearMiss ? Max(75, duration - correctionDuration - nearMissPause - 45) : duration
 	; LLARS's own wind/attraction trajectory is the built-in movement.
-	; Fail closed on a trajectory error; never fall back to the retired curve.
+	; Reject an invalid trajectory before sending any cursor input.
 	trajectory := LLARS_WindMousePath(startX, startY, movementX, movementY, runeScapeHwnd, pathFailureReason)
 	if !IsObject(trajectory)
 	{
@@ -4589,6 +4727,7 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
 		return -2
 	}
 
+    travelDuration := LLARS_WindMouseFeasibleDuration(trajectory, distance, travelDuration, 2700)
 	DllCall("QueryPerformanceFrequency", "Int64*", movementPerformanceFrequency)
 	DllCall("QueryPerformanceCounter", "Int64*", movementStartCounter)
 	rawSteps := trajectory.points.Length() - 1
@@ -4872,6 +5011,7 @@ AntiAFKNaturalClick(x, y, movementStream := "AntiAFKNaturalClick", recoveryAttem
 		return false
 	}
 
+    duration := LLARS_WindMouseFeasibleDuration(trajectory, distance, duration, stream = "AntiAFKShortMove" ? 1600 : 2700)
 	rawSteps := trajectory.points.Length() - 1
     playbackDetail := ""
     playbackPlan := LLARS_WindMouseSafePlaybackPlan(trajectory, distance, duration, movementProfile.timingExponent, movementProfile.paceBlend, playbackDetail)

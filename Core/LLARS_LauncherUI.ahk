@@ -1,4 +1,4 @@
-﻿; LLARS v2.4.2 — native AutoHotkey v1 launcher.
+﻿; LLARS native AutoHotkey v1 launcher.
 ; This file is the entire launcher front end. It uses only AHK/Win32 controls.
 ; Script catalog, launch, favorites, setup and package operations remain owned by
 ; the existing Launcher and Core modules. No independent script database.
@@ -502,7 +502,8 @@ LLARS_HubBuild()
     else
         showWhere := "w1040 h824 Center"
     ; The launcher deliberately retains Windows-native button painting.
-    Gui, Show, %showWhere%, LLARS Launcher v2.4.2
+    launcherWindowTitle := "LLARS Launcher v" . LLARS_GetVersion()
+    Gui, Show, %showWhere%, %launcherWindowTitle%
     LLARS_VisualWindow(LLARSSelectorHwnd)
     LLARS_HideUpdateCheckSplash()
     LLARS_VisualMainIcon(LLARSSelectorHwnd, A_ScriptDir)

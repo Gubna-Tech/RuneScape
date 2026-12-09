@@ -182,15 +182,6 @@ LLARS_GUIActivity(y, mode := "initial")
     Gui, Add, Text, % "x258 y" . controlY . " w140 h24 Right +0x4000 vState2 BackgroundTrans"
 }
 
-LLARS_GUIExit(y)
-{
-    global LLARS_GUICompactMode
-    if (LLARS_GUICompactMode)
-        return
-    Gui, Font, s10 Norm c20334E, Segoe UI
-    Gui, Add, Button, % "x147 y" . LLARS_GUISetupY(y) . " w138 h36 gExitb", Exit LLARS
-}
-
 LLARS_GUIPresent(title, height, hwnd, root, hasPosition := false, x := "", y := "")
 {
     ; Create the native owner-draw state before the first Show to avoid flash.
