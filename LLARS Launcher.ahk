@@ -189,10 +189,62 @@ HubGoMyScripts:
 GuiControl, 1:ChooseString, SelectorView, My Scripts
 LLARS_HubFilter()
 LLARS_HubPage("Library")
+LLARS_HubPreviewTabSwitch(1)
 return
 
 HubShareScripts:
 LLARS_ShareLibraryShow()
+return
+
+HubAddTool:
+LLARS_ToolsShow("Add")
+return
+
+HubEditTools:
+LLARS_ToolsShow("Edit")
+return
+
+HubMyTools:
+LLARS_HubToolsOpen()
+return
+
+HubToolsSelected:
+if (!LLARS_HubToolsUpdating && A_EventInfo > 0)
+{
+    if (A_GuiEvent = "I" && InStr(ErrorLevel, "S"))
+        LLARS_HubToolsSelectVisibleRow(A_EventInfo)
+    else if (A_GuiEvent = "Normal" || A_GuiEvent = "DoubleClick")
+        LLARS_HubToolsSelectVisibleRow(A_EventInfo)
+}
+return
+
+HubToolsSearchChanged:
+LLARS_HubToolsRefresh()
+return
+
+HubToolsOverview:
+LLARS_HubToolsTabSwitch(1)
+return
+
+HubToolsInstructions:
+LLARS_HubToolsTabSwitch(2)
+return
+
+HubToolsEdit:
+if (LLARS_HubToolsSelected > 0)
+    LLARS_ToolsShow("Edit", LLARS_HubToolsSelected)
+return
+
+HubToolsCopyPath:
+LLARS_HubToolsCopyPath()
+return
+
+HubToolsFolder:
+LLARS_ToolsOpenFolder(LLARS_HubToolsSelected)
+return
+
+HubToolsLaunch:
+LLARS_ToolsLaunchSelected(LLARS_HubToolsSelected)
 return
 
 ; Edit registered personal scripts without routing through Add a Script.
@@ -357,7 +409,7 @@ LLARS_EditImportedShow(name)
     global LLARSEditScriptsHwnd, LLARSEditImportedName
     global LLARSEditManagedName, LLARSEditManagedCategory, LLARSEditManagedDifficulty
     global LLARSEditManagedAuthor, LLARSEditManagedDescription
-    global LLARSEditManagedSaveHwnd, LLARSEditManagedCloseHwnd
+    global LLARSEditManagedSaveHwnd, LLARSEditManagedCloseHwnd, LLARSEditGitHubHwnd
     record := LLARS_SelectorGetRecord(name)
     if !LLARS_ImportIsManaged(record)
     {
@@ -370,7 +422,10 @@ LLARS_EditImportedShow(name)
     Gui, EditScripts:Margin, 0, 0
     LLARS_VisualPrepare("EditScripts")
     LLARS_VisualModalHeader("EditScripts", 600, "EDIT IMPORTED SCRIPT")
-    LLARS_VisualCard("EditScripts", 12, 84, 576, 509)
+    showGitHub := LLARS_GitHubUpdateCandidate(record)
+    ; The GitHub-update action adds one extra row; include every button in
+    ; the white card instead of letting the footer overlap its lower border.
+    LLARS_VisualCard("EditScripts", 12, 84, 576, showGitHub ? 562 : 509)
     Gui, EditScripts:Font, s12 Bold c152039, Segoe UI
     Gui, EditScripts:Add, Text, x28 y101 w540 h28 BackgroundTrans, Edit script details
     Gui, EditScripts:Font, s10 Norm c40546A, Segoe UI
@@ -389,18 +444,28 @@ LLARS_EditImportedShow(name)
     Gui, EditScripts:Add, Text, x28 y321 w122 h24 BackgroundTrans, Description
     Gui, EditScripts:Add, Edit, x164 y317 w406 h96 +Multi vLLARSEditManagedDescription, % record.Description
     Gui, EditScripts:Font, s10 Norm c40546A, Segoe UI
-    Gui, EditScripts:Add, Text, x28 y425 w541 h40 +Wrap BackgroundTrans, Imported script files stay in their managed folder. View Folder opens that copy; Unregister removes only the Launcher registration.
+    Gui, EditScripts:Add, Text, x28 y425 w541 h40 +Wrap BackgroundTrans, Imported files stay in their managed folder. View Folder opens that copy; Unregister keeps the files.
+    topRow := showGitHub ? 525 : 474
+    bottomRow := showGitHub ? 585 : 534
+    if (showGitHub)
+    {
+        sourceFile := LLARS_PackageSourceFolder(record) . "\LLARS-GitHub-Source.ini"
+        updateCaption := FileExist(sourceFile) ? "Check for GitHub Updates" : "Link GitHub Updates"
+        Gui, EditScripts:Add, Button, x28 y473 w542 h37 +HwndLLARSEditGitHubHwnd gEditScriptsGitHub, %updateCaption%
+        LLARS_VisualRegisterButton(LLARSEditGitHubHwnd, updateCaption, true)
+    }
     Gui, EditScripts:Font, s10 Bold c152039, Segoe UI
-    Gui, EditScripts:Add, Button, x28 y474 w171 h34 gEditScriptsBack, Choose Another Script
-    Gui, EditScripts:Add, Button, x215 y474 w171 h34 gEditScriptsView, View Folder
-    Gui, EditScripts:Add, Button, x402 y474 w168 h34 gEditScriptsRemove, Unregister
-    Gui, EditScripts:Add, Button, x28 y534 w208 h38 +HwndLLARSEditManagedSaveHwnd gEditScriptsSave, Save Details
-    Gui, EditScripts:Add, Button, x247 y534 w170 h38 gEditScriptsInstructions, Edit Instructions
-    Gui, EditScripts:Add, Button, x428 y534 w142 h38 +HwndLLARSEditManagedCloseHwnd gEditScriptsClose, Close
+    Gui, EditScripts:Add, Button, % "x28 y" . topRow . " w171 h34 gEditScriptsBack", Choose Another Script
+    Gui, EditScripts:Add, Button, % "x215 y" . topRow . " w171 h34 gEditScriptsView", View Folder
+    Gui, EditScripts:Add, Button, % "x402 y" . topRow . " w168 h34 gEditScriptsRemove", Unregister
+    Gui, EditScripts:Add, Button, % "x28 y" . bottomRow . " w208 h38 +HwndLLARSEditManagedSaveHwnd gEditScriptsSave", Save Details
+    Gui, EditScripts:Add, Button, % "x247 y" . bottomRow . " w170 h38 gEditScriptsInstructions", Edit Instructions
+    Gui, EditScripts:Add, Button, % "x428 y" . bottomRow . " w142 h38 +HwndLLARSEditManagedCloseHwnd gEditScriptsClose", Close
     LLARS_VisualRegisterButton(LLARSEditManagedSaveHwnd, "Save Details", true)
     LLARS_VisualRegisterButton(LLARSEditManagedCloseHwnd, "Close", true)
     LLARS_VisualStyleControls(LLARSEditScriptsHwnd)
-    Gui, EditScripts:Show, w600 h608 Center, Edit Scripts
+    height := showGitHub ? 660 : 608
+    Gui, EditScripts:Show, % "w600 h" . height . " Center", Edit Scripts
     LLARS_VisualFinish("EditScripts")
     LLARS_VisualPaintReady(LLARSEditScriptsHwnd)
 }
@@ -443,6 +508,24 @@ if !LLARS_SelectorRefreshRegistry(editName)
 }
 Gosub, EditScriptsClose
 LLARS_SelectorShowImportedInMyScripts(editName)
+return
+
+EditScriptsGitHub:
+LLARSGitHubQuickMode := false
+record := LLARS_SelectorGetRecord(LLARSEditImportedName)
+if LLARS_GitHubUpdateCandidate(record)
+    LLARS_GitHubUpdateStart(record)
+return
+
+; Direct My Scripts action: use the already selected managed GitHub import.
+; Never start code, change files, or force the user into Edit Scripts.
+HubPreviewCheckGitHub:
+record := LLARS_SelectorGetRecord(LLARS_HubSelected)
+GuiControlGet, currentView, 1:, SelectorView
+if (currentView != "My Scripts" || !LLARS_GitHubUpdateCandidate(record))
+    return
+LLARSGitHubQuickMode := true
+LLARS_GitHubUpdateStart(record)
 return
 
 EditScriptsView:
@@ -529,6 +612,9 @@ return
 EditScriptsClose:
 EditScriptsGuiClose:
 EditScriptsGuiEscape:
+LLARS_GitHubUpdateCleanup()
+Gui, GitHubUpdate:Destroy
+Gui, GitHubLink:Destroy
 Gui, EditScripts:Destroy
 LLARSEditImportedName := ""
 LLARSEditScriptsHwnd := 0
@@ -1587,7 +1673,11 @@ LLARS_SelectorShowImportedInMyScripts(importName := "")
     LLARS_HubFilter()
     LLARS_HubPage("Library")
     if (importName != "" && LLARS_HubSelect(importName))
+    {
         LLARS_HubLibraryHighlight(importName)
+        ; First presentation after import must be its readable Overview.
+        LLARS_HubPreviewTabSwitch(1)
+    }
 }
 
 ; Header Appearance remains an optional Selector modal. No preview, Cancel or
@@ -1893,6 +1983,7 @@ if (!FileExist(selectedSource) || InStr(FileExist(selectedSource), "D") || !LLAR
 Gui, GitHubPick:Destroy
 LLARSGitHubPickHwnd := 0
 LLARSCustomSource := selectedSource
+LLARSGitHubEntry := selectedRel
 LLARSCustomGuideDraft := ""
 LLARSCustomGuideEdited := false
 GuiControl, CustomScripts:, LLARSCustomGuideStatus, Optional setup guide
@@ -1973,11 +2064,12 @@ LLARS_GitHubStageValid()
 LLARS_GitHubOnExit(reason, code)
 {
     LLARS_GitHubCleanup()
+    LLARS_GitHubUpdateCleanup()
 }
 
 LLARS_GitHubCleanup()
 {
-    global LLARSGitHubStage, LLARSGitHubFolder, LLARSGitHubSourceUrl, LLARSGitHubScripts
+    global LLARSGitHubStage, LLARSGitHubFolder, LLARSGitHubSourceUrl, LLARSGitHubScripts, LLARSGitHubEntry
     if (LLARSGitHubStage != "")
     {
         prefix := RTrim(A_Temp, "\") . "\LLARS_GitHub_Stage_"
@@ -1991,7 +2083,422 @@ LLARS_GitHubCleanup()
     LLARSGitHubStage := ""
     LLARSGitHubFolder := ""
     LLARSGitHubSourceUrl := ""
+    LLARSGitHubEntry := ""
     LLARSGitHubScripts := []
+}
+
+; Managed GitHub imports keep an explicit upstream file inventory. Source files
+; are never executed by an update check, and local modifications block updates.
+LLARS_GitHubUpdateCandidate(record)
+{
+    if !LLARS_ImportIsManaged(record)
+        return false
+    folder := LLARS_PackageSourceFolder(record)
+    if FileExist(folder . "\LLARS-GitHub-Source.ini")
+        return true
+    return RegExMatch(record.Description, "i)GitHub: [A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+") != 0
+}
+
+LLARS_GitHubUpdateRun(action, managed, folder, owner, repo, entry, sha, ByRef error, ByRef result, digest := "")
+{
+    error := "", result := ""
+    helper := A_ScriptDir . "\Core\LLARS_GitHubUpdate.ps1"
+    powershell := A_WinDir . "\System32\WindowsPowerShell\v1.0\powershell.exe"
+    if (!FileExist(helper) || !FileExist(powershell))
+    {
+        error := "GitHub update tools are missing. Re-extract the complete LLARS folder."
+        return false
+    }
+    result := LLARS_PackageTemp("github_update") . ".ini"
+    cmd := """" . powershell . """ -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File """ . helper . """ -Action " . action
+    cmd .= " -Root """ . A_ScriptDir . """ -Managed """ . managed . """ -StageFolder """ . folder . """"
+    cmd .= " -Owner """ . owner . """ -Repo """ . repo . """ -Entry """ . entry . """ -SHA """ . sha . """"
+    cmd .= " -Result """ . result . """"
+    if (digest != "")
+        cmd .= " -ExpectedDigest """ . digest . """"
+    RunWait, %cmd%,, Hide UseErrorLevel
+    exitCode := ErrorLevel
+    status := LLARS_ConfigReadFile(result, "Result", "Status", "ERROR")
+    message := LLARS_ConfigReadFile(result, "Result", "Message", "Update check failed.")
+    if (exitCode != 0 || status != "OK")
+    {
+        error := message
+        FileDelete, %result%
+        result := ""
+        return false
+    }
+    return true
+}
+
+LLARS_GitHubInitializeTracking(record, ByRef error)
+{
+    global LLARSGitHubStage, LLARSGitHubFolder, LLARSGitHubOwner, LLARSGitHubRepo, LLARSGitHubSHA, LLARSGitHubEntry
+    error := ""
+    if (!IsObject(record) || LLARSGitHubStage = "" || LLARSGitHubEntry = "" || !LLARS_GitHubStageValid())
+    {
+        error := "GitHub staging information is incomplete."
+        return false
+    }
+    folder := LLARS_PackageSourceFolder(record)
+    if !LLARS_ImportSafePath(folder)
+    {
+        error := "The managed import folder could not be verified."
+        return false
+    }
+    ok := LLARS_GitHubUpdateRun("Initialize", folder, LLARSGitHubFolder, LLARSGitHubOwner, LLARSGitHubRepo, LLARSGitHubEntry, LLARSGitHubSHA, error, result)
+    if (result != "")
+        FileDelete, %result%
+    return ok
+}
+
+LLARS_GitHubUpdateStart(record)
+{
+    global LLARSGitHubUpdateRecord
+    LLARSGitHubUpdateRecord := record.Name
+    folder := LLARS_PackageSourceFolder(record)
+    sourceFile := folder . "\LLARS-GitHub-Source.ini"
+    if !FileExist(sourceFile)
+    {
+        LLARS_GitHubLinkShow(record)
+        return
+    }
+    owner := LLARS_ConfigReadFile(sourceFile, "Source", "Owner", "")
+    repo := LLARS_ConfigReadFile(sourceFile, "Source", "Repo", "")
+    entry := LLARS_ConfigReadFile(sourceFile, "Source", "Entry", "")
+    if (!RegExMatch(owner, "^[A-Za-z0-9_.-]+$") || !RegExMatch(repo, "^[A-Za-z0-9_.-]+$") || !RegExMatch(entry, "i)\.ahk$"))
+    {
+        LLARS_GitHubUpdateAlert("The saved GitHub link is invalid. No files were changed.")
+        return
+    }
+    LLARS_GitHubUpdateFetch(record, owner, repo, entry, false)
+}
+
+LLARS_GitHubLinkShow(record)
+{
+    global LLARSGitHubLinkHwnd, LLARSGitHubLinkUrl, LLARSGitHubLinkButton, LLARSGitHubQuickMode
+    suggestion := ""
+    if RegExMatch(record.Description, "i)GitHub: ([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)", found)
+        suggestion := "https://github.com/" . found1 . "/" . found2
+    Gui, GitHubLink:Destroy
+    if (LLARSGitHubQuickMode)
+        Gui, GitHubLink:New, +Owner1 +OwnDialogs +AlwaysOnTop +ToolWindow +HwndLLARSGitHubLinkHwnd, Link GitHub Updates
+    else
+        Gui, GitHubLink:New, +OwnerEditScripts +OwnDialogs +AlwaysOnTop +ToolWindow +HwndLLARSGitHubLinkHwnd, Link GitHub Updates
+    Gui, GitHubLink:Margin, 0, 0
+    LLARS_VisualPrepare("GitHubLink")
+    LLARS_VisualModalHeader("GitHubLink", 590, "LINK EXISTING GITHUB SCRIPT")
+    LLARS_VisualCard("GitHubLink", 12, 82, 566, 270)
+    Gui, GitHubLink:Font, s11 Bold c183352, Segoe UI
+    Gui, GitHubLink:Add, Text, x28 y102 w534 h26 BackgroundTrans, Connect this managed import to its repository
+    Gui, GitHubLink:Font, s10 Norm c40546A, Segoe UI
+    Gui, GitHubLink:Add, Text, x28 y135 w531 h73 +Wrap BackgroundTrans, Older GitHub imports lack the file history needed for safe updating. LLARS will compare your current files with GitHub before changing anything. A backup is kept when you approve an update; review any local edits first.
+    Gui, GitHubLink:Font, s10 Bold c24324A, Segoe UI
+    Gui, GitHubLink:Add, Text, x28 y213 w530 h23 BackgroundTrans, Public GitHub repository
+    Gui, GitHubLink:Font, s11 Norm c24324A, Segoe UI
+    Gui, GitHubLink:Add, Edit, x28 y239 w533 h33 vLLARSGitHubLinkUrl, %suggestion%
+    Gui, GitHubLink:Font, s10 Norm c526783, Segoe UI
+    Gui, GitHubLink:Add, Text, x28 y280 w530 h22 BackgroundTrans, Example: https://github.com/xiloube/kBot
+    Gui, GitHubLink:Font, s10 Bold c24324A, Segoe UI
+    Gui, GitHubLink:Add, Button, x28 y307 w258 h34 +HwndLLARSGitHubLinkButton gGitHubLinkContinue, Check and Link
+    Gui, GitHubLink:Add, Button, x304 y307 w256 h34 gGitHubLinkClose, Cancel
+    LLARS_VisualRegisterButton(LLARSGitHubLinkButton, "Check and Link", true)
+    LLARS_VisualStyleControls(LLARSGitHubLinkHwnd)
+    Gui, GitHubLink:Show, w590 h365 Center, Link GitHub Updates
+    LLARS_VisualFinish("GitHubLink")
+    GuiControl, GitHubLink:Focus, LLARSGitHubLinkUrl
+}
+
+GitHubLinkContinue:
+GuiControlGet, url, GitHubLink:, LLARSGitHubLinkUrl
+if !RegExMatch(url, "i)^https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/?$", repoMatch)
+{
+    LLARS_GitHubUpdateAlert("Enter the public GitHub repository URL, for example https://github.com/xiloube/kBot.")
+    return
+}
+record := LLARS_SelectorGetRecord(LLARSGitHubUpdateRecord)
+if !LLARS_ImportIsManaged(record)
+    return
+Gui, GitHubLink:Destroy
+LLARSGitHubLinkHwnd := 0
+LLARS_GitHubUpdateFetch(record, repoMatch1, repoMatch2, "", true)
+return
+
+GitHubLinkClose:
+GitHubLinkGuiClose:
+GitHubLinkGuiEscape:
+LLARSGitHubQuickMode := false
+Gui, GitHubLink:Destroy
+LLARSGitHubLinkHwnd := 0
+return
+
+LLARS_GitHubUpdateAlert(message)
+{
+    global LLARSEditScriptsHwnd, LLARSGitHubLinkHwnd, LLARSGitHubUpdateHwnd, LLARSGitHubQuickMode
+    if (LLARSGitHubLinkHwnd && DllCall("user32\IsWindow", "Ptr", LLARSGitHubLinkHwnd))
+        Gui, GitHubLink:Default
+    else if (LLARSGitHubUpdateHwnd && DllCall("user32\IsWindow", "Ptr", LLARSGitHubUpdateHwnd))
+        Gui, GitHubUpdate:Default
+    else if (LLARSGitHubQuickMode)
+        Gui, 1:Default
+    else
+        Gui, EditScripts:Default
+    Gui, +OwnDialogs +AlwaysOnTop
+    MsgBox, 0x40030, GitHub Updates, %message%
+    LLARS_VisualPaintReady(LLARSEditScriptsHwnd)
+    Gui, 1:Default
+}
+
+; No automatic download checks: the user must explicitly request one.
+LLARS_GitHubUpdateFetch(record, owner, repo, entry, legacy)
+{
+    global LLARSGitHubQuickMode
+    global LLARSGitHubUpdateStage, LLARSGitHubUpdateFolder, LLARSGitHubUpdateManaged
+    global LLARSGitHubUpdateOwner, LLARSGitHubUpdateRepo, LLARSGitHubUpdateEntry, LLARSGitHubUpdateSHA
+    global LLARSGitHubUpdateDigest, LLARSGitHubUpdateRecord, LLARSGitHubUpdateCanApply
+    LLARS_GitHubUpdateCleanup()
+    helper := A_ScriptDir . "\Core\LLARS_GitHubImport.ps1"
+    powershell := A_WinDir . "\System32\WindowsPowerShell\v1.0\powershell.exe"
+    if (!FileExist(helper) || !FileExist(powershell))
+    {
+        LLARS_GitHubUpdateAlert("GitHub download components are missing. Re-extract LLARS.")
+        return
+    }
+    result := LLARS_PackageTemp("github_update_stage") . ".ini"
+    url := "https://github.com/" . owner . "/" . repo
+    cmd := """" . powershell . """ -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File """ . helper . """ -Action Stage -Url """ . url . """ -Result """ . result . """"
+    RunWait, %cmd%,, Hide UseErrorLevel
+    exitCode := ErrorLevel
+    status := LLARS_ConfigReadFile(result, "Result", "Status", "ERROR")
+    message := LLARS_ConfigReadFile(result, "Result", "Message", "The repository could not be downloaded.")
+    if (exitCode != 0 || status != "OK")
+    {
+        FileDelete, %result%
+        LLARS_GitHubUpdateAlert("Could not check GitHub: " . message)
+        return
+    }
+    LLARSGitHubUpdateStage := LLARS_ConfigReadFile(result, "Result", "Stage", "")
+    LLARSGitHubUpdateFolder := LLARS_ConfigReadFile(result, "Result", "Folder", "")
+    LLARSGitHubUpdateOwner := LLARS_ConfigReadFile(result, "Result", "Owner", "")
+    LLARSGitHubUpdateRepo := LLARS_ConfigReadFile(result, "Result", "Repo", "")
+    LLARSGitHubUpdateSHA := LLARS_ConfigReadFile(result, "Result", "SHA", "")
+    count := LLARS_ConfigReadFile(result, "Result", "Count", "0")
+    if (!RegExMatch(count, "^\d+$") || count < 1 || count > 75)
+    {
+        FileDelete, %result%
+        LLARS_GitHubUpdateCleanup()
+        LLARS_GitHubUpdateAlert("GitHub returned an invalid script inventory. Nothing was changed.")
+        return
+    }
+    scripts := []
+    Loop, %count%
+        scripts.Push(LLARS_ConfigReadFile(result, "Result", "Script" . A_Index, ""))
+    FileDelete, %result%
+    if (owner != LLARSGitHubUpdateOwner || repo != LLARSGitHubUpdateRepo || !LLARS_GitHubUpdateStageValid())
+    {
+        LLARS_GitHubUpdateCleanup()
+        LLARS_GitHubUpdateAlert("GitHub returned an unexpected repository or unsafe staging folder.")
+        return
+    }
+    if (legacy)
+    {
+        candidates := []
+        for _, candidate in scripts
+        {
+            SplitPath, candidate, leaf
+            if (leaf = record.FileName)
+                candidates.Push(candidate)
+        }
+        if (candidates.Length() != 1)
+        {
+            LLARS_GitHubUpdateCleanup()
+            LLARS_GitHubUpdateAlert("Cannot safely link this older import: GitHub must have exactly one script named '" . record.FileName . "'. Choose a script manually in the repository if filenames were changed.")
+            return
+        }
+        entry := candidates[1]
+        if (LLARSGitHubQuickMode)
+            Gui, 1:Default
+        else
+            Gui, EditScripts:Default
+        Gui, +OwnDialogs +AlwaysOnTop
+        MsgBox, 0x40024, Link GitHub Import, % "Link '" . record.Name . "' to the current public GitHub repository?`n`nThis identifies your existing files as the starting baseline. LLARS cannot tell which were edited before linking. Review all differences before updating; a complete backup is retained. Nothing is executed.`n`nContinue?"
+        IfMsgBox, No
+        {
+            LLARS_GitHubUpdateCleanup()
+            return
+        }
+    }
+    selected := false
+    for _, candidate in scripts
+        if (candidate = entry)
+            selected := true
+    if (!selected)
+    {
+        LLARS_GitHubUpdateCleanup()
+        LLARS_GitHubUpdateAlert("The original .ahk entry point no longer exists at the repository's current revision. No files were changed.")
+        return
+    }
+    LLARSGitHubUpdateEntry := entry
+    LLARSGitHubUpdateManaged := LLARS_PackageSourceFolder(record)
+    if !LLARS_ImportSafePath(LLARSGitHubUpdateManaged)
+    {
+        LLARS_GitHubUpdateCleanup()
+        LLARS_GitHubUpdateAlert("The managed script folder failed safety validation.")
+        return
+    }
+    if (legacy)
+    {
+        if !LLARS_GitHubUpdateRun("Adopt", LLARSGitHubUpdateManaged, LLARSGitHubUpdateFolder, owner, repo, entry, LLARSGitHubUpdateSHA, runError, initResult)
+        {
+            LLARS_GitHubUpdateCleanup()
+            LLARS_GitHubUpdateAlert("Could not link this older import: " . runError)
+            return
+        }
+        FileDelete, %initResult%
+    }
+    if !LLARS_GitHubUpdateRun("Compare", LLARSGitHubUpdateManaged, LLARSGitHubUpdateFolder, owner, repo, entry, LLARSGitHubUpdateSHA, runError, compareResult)
+    {
+        LLARS_GitHubUpdateCleanup()
+        LLARS_GitHubUpdateAlert("Could not compare the script folders: " . runError)
+        return
+    }
+    LLARS_GitHubUpdateShow(record, compareResult)
+    FileDelete, %compareResult%
+}
+
+LLARS_GitHubUpdateStageValid()
+{
+    global LLARSGitHubUpdateStage, LLARSGitHubUpdateFolder, LLARSGitHubUpdateSHA
+    if !RegExMatch(LLARSGitHubUpdateSHA, "i)^[a-f0-9]{40}$")
+        return false
+    prefix := RTrim(A_Temp, "\") . "\LLARS_GitHub_Stage_"
+    if (SubStr(LLARSGitHubUpdateStage, 1, StrLen(prefix)) != prefix || !RegExMatch(SubStr(LLARSGitHubUpdateStage, StrLen(prefix)+1), "i)^[a-f0-9]{32}$"))
+        return false
+    if (SubStr(LLARSGitHubUpdateFolder, 1, StrLen(LLARSGitHubUpdateStage)+1) != LLARSGitHubUpdateStage . "\")
+        return false
+    return LLARS_ImportSafePath(LLARSGitHubUpdateStage) && LLARS_ImportSafePath(LLARSGitHubUpdateFolder)
+}
+
+LLARS_GitHubUpdateShow(record, result)
+{
+    global LLARSGitHubQuickMode
+    global LLARSGitHubUpdateHwnd, LLARSGitHubUpdateDigest, LLARSGitHubUpdateCanApply
+    global LLARSGitHubUpdateReview, LLARSGitHubUpdateStatus, LLARSGitHubUpdateApplyButton
+    global LLARSGitHubUpdateOwner, LLARSGitHubUpdateRepo, LLARSGitHubUpdateSHA, LLARSGitHubApplyHwnd
+    count := LLARS_ConfigReadFile(result, "Result", "Count", "0")
+    conflicts := LLARS_ConfigReadFile(result, "Result", "ConflictCount", "0")
+    LLARSGitHubUpdateDigest := LLARS_ConfigReadFile(result, "Result", "Digest", "")
+    LLARSGitHubUpdateCanApply := LLARS_ConfigReadFile(result, "Result", "CanApply", "0") = "1"
+    oldSha := LLARS_ConfigReadFile(result, "Result", "PreviousSHA", "unknown")
+    message := LLARS_ConfigReadFile(result, "Result", "Message", "Review the changes below.")
+    review := "Repo: " . LLARSGitHubUpdateOwner . "/" . LLARSGitHubUpdateRepo . "`r`n"
+    review .= "Previously installed: " . SubStr(oldSha, 1, 12) . "`r`n"
+    review .= "Available now: " . SubStr(LLARSGitHubUpdateSHA, 1, 12) . "`r`n`r`n"
+    if (count = 0)
+        review .= "No upstream file changes found in this script's folder.`r`n"
+    Loop, %count%
+        review .= LLARS_ConfigReadFile(result, "Result", "Change" . A_Index, "") . "`r`n"
+    if (conflicts > 0)
+    {
+        review .= "`r`nLOCAL FILE CONFLICTS - UPDATE BLOCKED`r`n"
+        Loop, %conflicts%
+            review .= LLARS_ConfigReadFile(result, "Result", "Conflict" . A_Index, "") . "`r`n"
+    }
+    review .= "`r`nPersonal Config.ini, Instructions.txt and local-only files are preserved.`r`n"
+    review .= "An entire original-folder backup is retained before applying. No script is run."
+    Gui, GitHubUpdate:Destroy
+    if (LLARSGitHubQuickMode)
+        Gui, GitHubUpdate:New, +Owner1 +OwnDialogs +AlwaysOnTop +ToolWindow +HwndLLARSGitHubUpdateHwnd, GitHub Script Updates
+    else
+        Gui, GitHubUpdate:New, +OwnerEditScripts +OwnDialogs +AlwaysOnTop +ToolWindow +HwndLLARSGitHubUpdateHwnd, GitHub Script Updates
+    Gui, GitHubUpdate:Margin, 0, 0
+    LLARS_VisualPrepare("GitHubUpdate")
+    LLARS_VisualModalHeader("GitHubUpdate", 700, "REVIEW GITHUB SCRIPT UPDATE")
+    LLARS_VisualCard("GitHubUpdate", 12, 82, 676, 498)
+    Gui, GitHubUpdate:Font, s12 Bold c173A61, Segoe UI
+    Gui, GitHubUpdate:Add, Text, x28 y98 w645 h30 BackgroundTrans, % record.Name
+    Gui, GitHubUpdate:Font, s10 Norm c40546A, Segoe UI
+    Gui, GitHubUpdate:Add, Text, x28 y130 w645 h43 +Wrap vLLARSGitHubUpdateStatus BackgroundTrans, %message%
+    Gui, GitHubUpdate:Font, s10 Norm c24324A, Segoe UI
+    Gui, GitHubUpdate:Add, Edit, x28 y181 w644 h295 +ReadOnly +VScroll +Wrap -HScroll vLLARSGitHubUpdateReview, %review%
+    Gui, GitHubUpdate:Font, s10 Norm c40546A, Segoe UI
+    Gui, GitHubUpdate:Add, Text, x28 y485 w642 h23 BackgroundTrans, Review the repository code and affected files before updating.
+    Gui, GitHubUpdate:Font, s10 Bold c24324A, Segoe UI
+    Gui, GitHubUpdate:Add, Button, x28 y521 w202 h36 +HwndLLARSGitHubApplyHwnd vLLARSGitHubUpdateApplyButton gGitHubUpdateApply, Apply Reviewed Update
+    Gui, GitHubUpdate:Add, Button, x249 y521 w201 h36 gGitHubUpdateChangelog, Open Changelog
+    Gui, GitHubUpdate:Add, Button, x470 y521 w202 h36 gGitHubUpdateClose, Close
+    LLARS_VisualRegisterButton(LLARSGitHubApplyHwnd, "Apply Reviewed Update", true)
+    if (!LLARSGitHubUpdateCanApply)
+        GuiControl, GitHubUpdate:Disable, LLARSGitHubUpdateApplyButton
+    LLARS_VisualStyleControls(LLARSGitHubUpdateHwnd)
+    Gui, GitHubUpdate:Show, w700 h596 Center, GitHub Script Updates
+    LLARS_VisualFinish("GitHubUpdate")
+    GuiControl, GitHubUpdate:Focus, LLARSGitHubUpdateApplyButton
+}
+
+GitHubUpdateApply:
+if (!LLARSGitHubUpdateCanApply || !LLARS_GitHubUpdateStageValid())
+{
+    LLARS_GitHubUpdateAlert("This update has expired. Check GitHub again before applying.")
+    return
+}
+Gui, GitHubUpdate:Default
+Gui, +OwnDialogs +AlwaysOnTop
+MsgBox, 0x40024, Apply GitHub Update, % "Replace the reviewed GitHub files for '" . LLARSGitHubUpdateRecord . "'?`n`nLLARS keeps a complete backup of your current imported folder and writes an update changelog. Config.ini, Instructions.txt and other personal files are preserved. No imported code runs during updating."
+IfMsgBox, No
+    return
+GuiControl, GitHubUpdate:Disable, LLARSGitHubUpdateApplyButton
+if !LLARS_GitHubUpdateRun("Apply", LLARSGitHubUpdateManaged, LLARSGitHubUpdateFolder, LLARSGitHubUpdateOwner, LLARSGitHubUpdateRepo, LLARSGitHubUpdateEntry, LLARSGitHubUpdateSHA, runError, applyResult, LLARSGitHubUpdateDigest)
+{
+    GuiControl, GitHubUpdate:, LLARSGitHubUpdateStatus, % "Update stopped: " . runError
+    GuiControl, GitHubUpdate:Enable, LLARSGitHubUpdateApplyButton
+    return
+}
+backupPath := LLARS_ConfigReadFile(applyResult, "Result", "Backup", "")
+FileDelete, %applyResult%
+GuiControl, GitHubUpdate:, LLARSGitHubUpdateStatus, Updated successfully. A changelog is saved in the imported script folder, and a complete backup was retained.
+LLARSGitHubUpdateCanApply := false
+LLARS_GitHubUpdateCleanup()
+return
+
+GitHubUpdateChangelog:
+if (LLARSGitHubUpdateManaged != "")
+{
+    path := LLARSGitHubUpdateManaged . "\LLARS-GitHub-Update-Log.md"
+    if FileExist(path)
+        Run, % "notepad.exe """ . path . """"
+    else
+        LLARS_GitHubUpdateAlert("The update changelog will be created when you apply an update.")
+}
+return
+
+GitHubUpdateClose:
+GitHubUpdateGuiClose:
+GitHubUpdateGuiEscape:
+LLARSGitHubQuickMode := false
+Gui, GitHubUpdate:Destroy
+LLARSGitHubUpdateHwnd := 0
+LLARS_GitHubUpdateCleanup()
+return
+
+LLARS_GitHubUpdateCleanup()
+{
+    global LLARSGitHubUpdateStage, LLARSGitHubUpdateFolder, LLARSGitHubUpdateManaged
+    global LLARSGitHubUpdateSHA, LLARSGitHubUpdateEntry, LLARSGitHubUpdateDigest, LLARSGitHubUpdateCanApply
+    if (LLARSGitHubUpdateStage != "")
+    {
+        prefix := RTrim(A_Temp, "\") . "\LLARS_GitHub_Stage_"
+        stage := LLARSGitHubUpdateStage
+        StringLower, stage, stage
+        StringLower, prefix, prefix
+        if (SubStr(stage, 1, StrLen(prefix)) = prefix && RegExMatch(SubStr(stage, StrLen(prefix)+1), "i)^[a-f0-9]{32}$") && LLARS_ImportSafePath(LLARSGitHubUpdateStage))
+            FileRemoveDir, %LLARSGitHubUpdateStage%, 1
+    }
+    LLARSGitHubUpdateStage := ""
+    LLARSGitHubUpdateFolder := ""
+    LLARSGitHubUpdateSHA := ""
+    LLARSGitHubUpdateEntry := ""
+    LLARSGitHubUpdateDigest := ""
+    LLARSGitHubUpdateCanApply := false
 }
 
 CustomImport:
@@ -2030,6 +2537,11 @@ if !LLARS_SelectorRefreshRegistry("", true)
 }
 importedRecord := LLARS_SelectorGetRecord(importName)
 createdGuide := LLARSCustomGuideEdited ? LLARS_CustomInstructionsWrite(importedRecord, LLARSCustomGuideDraft, guideError) : LLARS_CustomInstructionsEnsure(importedRecord, guideError)
+; Record the exact commit and upstream file hashes while the validated download
+; is still staged. An update can then refuse to overwrite local modifications.
+trackOK := true
+if (LLARSGitHubStage != "")
+    trackOK := LLARS_GitHubInitializeTracking(importedRecord, trackError)
 ; Close the complete import stack after a successful copy. The existing
 ; My Scripts list is the only destination; no extra results/details screen,
 ; reset form, or success MsgBox is shown.
@@ -2037,6 +2549,8 @@ Gosub, CustomClose
 LLARS_SelectorShowImportedInMyScripts(importName)
 if (!createdGuide)
     LLARS_CustomScriptsAlert(48, "Imported - Instructions Needed", "The script was imported, but Instructions.txt could not be prepared: " . guideError . "`nUse My Scripts to edit its instructions.")
+if (!trackOK)
+    LLARS_CustomScriptsAlert(48, "GitHub Update Tracking", "The script was imported, but update tracking could not be saved: " . trackError . "`nYou may link it later using Edit Scripts.")
 return
 
 CustomInstructions:
@@ -3572,3 +4086,5 @@ Exitapp
 
 CloseError:	
 ExitApp
+
+#Include %A_ScriptDir%\Core\LLARS_ToolHub.ahk

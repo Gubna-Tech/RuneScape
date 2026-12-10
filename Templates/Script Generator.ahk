@@ -20,6 +20,17 @@ GeneratorKeyPickerSearch := ""
 GeneratorKeyPickerCategory := "All keys"
 GeneratorKeyPickerList := ""
 GeneratorSequencePage := 1
+GeneratorStartCloseHwnd := 0
+GeneratorSequenceBuildNavHwnd := 0
+GeneratorSequenceReviewNavHwnd := 0
+GeneratorCodePreviewHWND := 0
+GeneratorCodeSourceHwnd := 0
+GeneratorCodeConfigHwnd := 0
+GeneratorDockVisible := false
+GeneratorDockCodeHwnd := 0
+GeneratorRunOrderEditHwnd := 0
+GeneratorRuntimeEstimateHWND := 0
+GeneratorRuntimeEstimateRuns := 10
 GeneratorSequenceFamilyParents := {Normal:GeneratorScriptsRoot, MES:GeneratorMESRoot}
 GeneratorSequenceOutputParent := GeneratorScriptsRoot
 GeneratorBankingHWND := 0
@@ -83,55 +94,50 @@ if !LLARS_CheckConfigCompatibility(GeneratorRoot)
 
 Generator_GetTemplate(GeneratorTemplateChoice, GeneratorSourceFolder, GeneratorSourceScript, GeneratorDescription)
 
-Gui, +OwnDialogs -ToolWindow +E0x40000 +HwndGeneratorGuiHWND
+Gui, 1:New, +OwnDialogs +AlwaysOnTop -ToolWindow +E0x40000 +HwndGeneratorGuiHWND +LabelGenerator
+Gui, 1:Default
 LLARS_VisualPrepare("1", 11)
-LLARS_VisualAccent("1", 730)
-LLARS_VisualBanner("1", 730, 97)
-LLARS_VisualCard("1", 22, 102, 688, 116)
-Gui, Font, s20 Bold cFFFFFF, Bahnschrift
-Gui, Add, Text, x25 y11 w680 h36 Center BackgroundTrans, LLARS Script Generator
-Gui, Font, s11 Norm cE2EAF6, Segoe UI
-Gui, Add, Text, x30 y53 w670 h40 +Wrap Center BackgroundTrans, Create your own automation without writing code. Start with a guided example or build the steps yourself.
-Gui, Font, s11 Bold c24324A, Segoe UI
-Gui, Add, Text, x30 y112 w145 h27 BackgroundTrans, Name your script
-Gui, Font, s11 Norm c24324A, Segoe UI
-Gui, Add, Edit, x183 y108 w515 h31 vGeneratorScriptName hwndGeneratorScriptNameHwnd gGeneratorScriptIdentityChanged
+LLARS_VisualAccent("1", 790)
+LLARS_VisualBanner("1", 790, 106)
+Gui, Font, s21 Bold cFFFFFF, Bahnschrift
+Gui, Add, Text, x25 y17 w740 h38 Center BackgroundTrans, LLARS CREATOR STUDIO
+Gui, Font, s11 Norm cFFFFFF, Segoe UI
+Gui, Add, Text, x35 y59 w720 h30 Center BackgroundTrans, Create and edit your own scripts without writing code.
 
-Gui, Font, s11 Bold c24324A, Segoe UI
-Gui, Add, Text, x30 y150 w145 h27 BackgroundTrans, Banking method
+LLARS_VisualCard("1", 18, 119, 754, 152)
+Gui, Font, s13 Bold c183352, Segoe UI
+Gui, Add, Text, x35 y129 w720 h30 BackgroundTrans, 1  Give your script a name
 Gui, Font, s11 Norm c24324A, Segoe UI
-Gui, Add, DropDownList, x183 y145 w515 vGeneratorMainBankingMethod gGeneratorMainBankingChanged Choose1, Standard banking (Bank Preset)|Menu Entry Swapper (no preset)
-Gui, Font, s10 Norm c24324A, Segoe UI
-Gui, Add, Text, x183 y177 w515 h45 +Wrap BackgroundTrans, % "Standard: LLARS presses your Bank Preset key.`nMenu Entry Swapper: bank click selects preset. No bank? Standard."
-Gui, Font, s11 Bold c24324A, Segoe UI
-LLARS_VisualCard("1", 22, 230, 688, 142)
-Gui, Add, Text, x40 y239 w650 h25 BackgroundTrans, START HERE  /  GUIDED BUILDER
+Gui, Add, Text, x36 y168 w113 h27 BackgroundTrans, Script name
+Gui, Add, Edit, x163 y161 w586 h32 vGeneratorScriptName hwndGeneratorScriptNameHwnd gGeneratorScriptIdentityChanged
 Gui, Font, s11 Norm c24324A, Segoe UI
-Gui, Add, Text, x40 y264 w448 h75 +Wrap BackgroundTrans, Choose an example, add actions in the order they happen, and check what the script needs before saving. You can reopen and edit scripts made with the guided builder.
-Gui, Font, s11 Bold c24324A, Segoe UI
-Gui, Add, Button, x507 y269 w185 h53 gGeneratorOpenSequenceBuilder Default, Open Guided Builder
-Gui, Font, s10 Norm c24324A, Segoe UI
-Gui, Add, Text, x40 y345 w648 h22 BackgroundTrans, No programming experience needed. The builder explains each step as you go.
+Gui, Add, Text, x36 y212 w113 h27 BackgroundTrans, Banking type
+Gui, Add, DropDownList, x163 y206 w586 vGeneratorMainBankingMethod gGeneratorMainBankingChanged Choose1, Standard banking (Bank Preset)|Menu Entry Swapper (no preset)
+Gui, Font, s10 Norm c526885, Segoe UI
+Gui, Add, Text, x163 y239 w586 h22 BackgroundTrans, Not sure? Keep Standard. You can change it in the Builder.
 
+LLARS_VisualCard("1", 18, 280, 754, 208)
+Gui, Font, s13 Bold c183352, Segoe UI
+Gui, Add, Text, x35 y291 w720 h28 BackgroundTrans, 2  Choose how to begin
+Gui, Font, s11 Norm c24324A, Segoe UI
+Gui, Add, Text, x36 y326 w708 h26 BackgroundTrans, Examples are the easiest way to learn. All steps can be changed later.
 Gui, Font, s11 Bold c24324A, Segoe UI
-LLARS_VisualCard("1", 22, 388, 688, 170)
-Gui, Add, Text, x40 y396 w650 h25 BackgroundTrans, FOR ADVANCED USERS  /  CODE TEMPLATES
+Gui, Add, Button, x36 y367 w341 h46 gGeneratorStartExample Default, Start With an Example
+Gui, Add, Button, x393 y367 w356 h46 gGeneratorStartBlank, Build From Scratch
+Gui, Add, Button, x36 y428 w713 h40 gGeneratorOpenSaved, Open an Existing Creator Script
+
+LLARS_VisualCard("1", 18, 498, 754, 112)
+Gui, Font, s12 Bold c183352, Segoe UI
+Gui, Add, Text, x35 y508 w714 h26 BackgroundTrans, Optional: code templates for experienced users
 Gui, Font, s10 Norm c24324A, Segoe UI
-Gui, Add, Text, x40 y419 w132 h25 BackgroundTrans, Code template
-Gui, Add, DropDownList, x181 y415 w327 vGeneratorTemplateChoice gGeneratorTemplateChanged Choose1, RunCount - Basic Loop|RunCount - Advanced Loop|Timer|MultiTimer|Color Detection|Multi Color Detection
-Gui, Font, s10 Bold c24324A, Segoe UI
-Gui, Add, Button, x520 y411 w170 h42 gGeneratorCreate, Copy Code Template
-Gui, Font, s10 Norm c24324A, Segoe UI
-Gui, Add, Text, x40 y460 w648 h38 +Wrap vGeneratorDescription BackgroundTrans, %GeneratorDescription%
-Gui, Add, Text, x40 y514 w648 h38 +Wrap BackgroundTrans, When you click Copy Code Template, choose the destination folder before any files are created.
-Gui, Font, s10 Norm c24324A, Segoe UI
-Gui, Font, s10 Norm c24324A, Segoe UI
-Gui, Add, Text, x35 y568 w555 h65 +Wrap BackgroundTrans, Code templates are copies for editing in AutoHotkey. Use the guided builder above if you prefer not to write code.
-Gui, Font, s10 Bold c24324A, Segoe UI
-Gui, Add, Button, x611 y576 w97 h41 gGeneratorClose, Close
-; Reserve real height for wrapped footer copy at 125%-150% display scaling.
-Gui, Show, w730 h664, LLARS Script Generator
-LLARS_VisualWindow(GeneratorGuiHWND)
+Gui, Add, DropDownList, x36 y549 w470 vGeneratorTemplateChoice gGeneratorTemplateChanged Choose1, RunCount - Basic Loop|RunCount - Advanced Loop|Timer|MultiTimer|Color Detection|Multi Color Detection
+Gui, Add, Button, x518 y545 w231 h36 gGeneratorCreate, Copy Code Template
+; Preserve the existing description as a registered control for template updates.
+Gui, Add, Text, x36 y585 w713 h19 vGeneratorDescription BackgroundTrans, %GeneratorDescription%
+Gui, Font, s11 Bold c24324A, Segoe UI
+Gui, 1:Add, Button, x605 y621 w167 h40 +HwndGeneratorStartCloseHwnd gGeneratorClose, Close
+Gui, Show, w790 h676, LLARS Creator Studio
+LLARS_VisualFinish("1")
 GuiControl, Focus, GeneratorScriptName
 SendMessage, 0xB1, -1, -1,, % "ahk_id " . GeneratorScriptNameHwnd
 if (GeneratorRequestedScript != "")
@@ -166,6 +172,23 @@ GeneratorOpenSequenceBuilder:
 Generator_ShowSequenceBuilder()
 return
 
+GeneratorStartExample:
+Gui, 1:Submit, NoHide
+Generator_ShowSequenceBuilder()
+Generator_ShowStarterTemplates()
+return
+
+GeneratorStartBlank:
+Gui, 1:Submit, NoHide
+Generator_ShowSequenceBuilder()
+return
+
+GeneratorOpenSaved:
+Gui, 1:Submit, NoHide
+Generator_ShowSequenceBuilder()
+Generator_OpenExistingCreatorProject()
+return
+
 GeneratorMainBankingChanged:
 GuiControlGet, selectedBanking, 1:, GeneratorMainBankingMethod
 Generator_ApplyUserBankingChoice(Generator_BankingModeFromLabel(selectedBanking))
@@ -192,19 +215,19 @@ GeneratorOutputParent := RTrim(GeneratorOutputParent, "\")
 
 if (GeneratorScriptName = "")
 {
-	MsgBox, 48, LLARS Script Generator, Enter a script name first.
+	MsgBox, 0x40030, LLARS Script Generator, Enter a script name first.
 	return
 }
 
 if RegExMatch(GeneratorScriptName, "[\\/:*?""<>|]")
 {
-	MsgBox, 48, LLARS Script Generator, The script name contains a character Windows cannot use in a file or folder name.
+	MsgBox, 0x40030, LLARS Script Generator, The script name contains a character Windows cannot use in a file or folder name.
 	return
 }
 
 if RegExMatch(GeneratorScriptName, "[\. ]$")
 {
-	MsgBox, 48, LLARS Script Generator, The script name cannot end with a period or space.
+	MsgBox, 0x40030, LLARS Script Generator, The script name cannot end with a period or space.
 	return
 }
 
@@ -212,34 +235,35 @@ GeneratorReservedName := GeneratorScriptName
 StringUpper, GeneratorReservedName, GeneratorReservedName
 if RegExMatch(GeneratorReservedName, "^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?$")
 {
-	MsgBox, 48, LLARS Script Generator, That name is reserved by Windows. Please choose a different script name.
+	MsgBox, 0x40030, LLARS Script Generator, That name is reserved by Windows. Please choose a different script name.
 	return
 }
 
 if (GeneratorScriptName = "." || GeneratorScriptName = "..")
 {
-	MsgBox, 48, LLARS Script Generator, Please choose a different script name.
+	MsgBox, 0x40030, LLARS Script Generator, Please choose a different script name.
 	return
 }
 
 if !FileExist(GeneratorOutputParent)
 {
-	MsgBox, 48, LLARS Script Generator, The selected output folder no longer exists.
+	MsgBox, 0x40030, LLARS Script Generator, The selected output folder no longer exists.
 	return
 }
 
 if !Generator_IsInsideRoot(GeneratorOutputParent, GeneratorScriptsRoot)
 {
-	MsgBox, 48, LLARS Script Generator, Choose the Scripts folder or one of its subfolders so the shared Core bootstrap can be found.
+	MsgBox, 0x40030, LLARS Script Generator, Choose the Scripts folder or one of its subfolders so the shared Core bootstrap can be found.
 	return
 }
 
+Gui, 1:+OwnDialogs
 FileSelectFolder, selectedFinalFolder, *%GeneratorOutputParent%, 3, Final step: choose where to save your new LLARS script
 if (ErrorLevel || selectedFinalFolder = "")
     return
 if !Generator_IsInsideRoot(selectedFinalFolder, GeneratorScriptsRoot)
 {
-    MsgBox, 48, LLARS Script Generator, Select the LLARS Scripts folder or one of its subfolders; scripts need access to the shared framework.
+    MsgBox, 0x40030, LLARS Script Generator, Select the LLARS Scripts folder or one of its subfolders; scripts need access to the shared framework.
     return
 }
 GeneratorOutputParent := RTrim(selectedFinalFolder, "\")
@@ -252,20 +276,20 @@ GeneratorDestinationAHK := GeneratorDestination . "\" . GeneratorScriptName . ".
 
 if !FileExist(GeneratorSourceAHK) || !FileExist(GeneratorSourceConfig)
 {
-	MsgBox, 16, LLARS Script Generator, The selected template files could not be found.`n`nPlease restore the original Templates folder.
+	MsgBox, 0x40010, LLARS Script Generator, The selected template files could not be found.`n`nPlease restore the original Templates folder.
 	return
 }
 
 if FileExist(GeneratorDestination)
 {
-	MsgBox, 48, LLARS Script Generator, A folder named "%GeneratorScriptName%" already exists in the selected location.`n`nChoose a different script name or output folder.
+	MsgBox, 0x40030, LLARS Script Generator, A folder named "%GeneratorScriptName%" already exists in the selected location.`n`nChoose a different script name or output folder.
 	return
 }
 
 FileCreateDir, %GeneratorDestination%
 if (ErrorLevel)
 {
-	MsgBox, 16, LLARS Script Generator, The destination folder could not be created.
+	MsgBox, 0x40010, LLARS Script Generator, The destination folder could not be created.
 	return
 }
 
@@ -273,7 +297,7 @@ FileCopy, %GeneratorSourceAHK%, %GeneratorDestinationAHK%, 0
 if (ErrorLevel)
 {
 	FileRemoveDir, %GeneratorDestination%, 1
-	MsgBox, 16, LLARS Script Generator, The script template could not be copied.
+	MsgBox, 0x40010, LLARS Script Generator, The script template could not be copied.
 	return
 }
 
@@ -281,7 +305,7 @@ FileCopy, %GeneratorSourceConfig%, %GeneratorDestination%\Config.ini, 0
 if (ErrorLevel)
 {
 	FileRemoveDir, %GeneratorDestination%, 1
-	MsgBox, 16, LLARS Script Generator, Config.ini could not be copied.
+	MsgBox, 0x40010, LLARS Script Generator, Config.ini could not be copied.
 	return
 }
 
@@ -289,11 +313,11 @@ if (ErrorLevel)
 if !Generator_WriteInstructionsDraft(GeneratorDestination, GeneratorScriptName, GeneratorTemplateChoice)
 {
     FileRemoveDir, %GeneratorDestination%, 1
-    MsgBox, 16, LLARS Script Generator, Could not create the draft instructions. Script creation was rolled back.
+    MsgBox, 0x40010, LLARS Script Generator, Could not create the draft instructions. Script creation was rolled back.
     return
 }
 Gui, Destroy
-MsgBox, 68, LLARS Script Generator, Script and editable Instructions.txt created.`n`n%GeneratorDestinationAHK%`n`nEdit Instructions.txt, then in Launcher choose Add a Script > Add .ahk Script. Import the created folder with your author; then use Share Scripts from Launcher.`n`nOpen the folder now?
+MsgBox, 0x40044, LLARS Script Generator, Script and editable Instructions.txt created.`n`n%GeneratorDestinationAHK%`n`nEdit Instructions.txt, then in Launcher choose Add a Script > Add .ahk Script. Import the created folder with your author; then use Share Scripts from Launcher.`n`nOpen the folder now?
 IfMsgBox, Yes
 	Run, explorer.exe "%GeneratorDestination%"
 Generator_ReturnToLLARS()
@@ -302,10 +326,30 @@ return
 
 GeneratorClose:
 GeneratorGuiClose:
+GeneratorGuiEscape:
 GuiClose:
 GuiEscape:
-Generator_ReturnToLLARS()
-ExitApp
+; Every exit route from the welcome screen calls the same explicit handler.
+Generator_RequestExit()
+return
+
+Generator_RequestExit()
+{
+    global GeneratorSequence, GeneratorOpenProjectPath
+    ; The welcome window can remain open behind a builder or a child dialog.
+    ; Own the confirmation to keep it in front of the always-on-top Creator.
+    Gui, 1:+OwnDialogs
+    if (IsObject(GeneratorSequence) && GeneratorSequence.Length() > 0)
+    {
+        message := GeneratorOpenProjectPath != "" ? "Close Creator Studio? Any changes not saved to your Creator project will be lost." : "Close Creator Studio? Any script steps not created or saved yet will be lost."
+        MsgBox, 0x40024, LLARS Creator Studio, %message%`n`nChoose Yes to close, or No to keep editing.
+        IfMsgBox, No
+            return false
+    }
+    Generator_ReturnToLLARS()
+    ExitApp
+    return true
+}
 
 Generator_GetTemplate(choice, ByRef sourceFolder, ByRef sourceScript, ByRef description)
 {
@@ -412,10 +456,8 @@ return
 GeneratorSequenceAdvancedChanged:
 Gui, Sequence:Submit, NoHide
 Generator_RefreshActionLibrary(GeneratorSequenceAdvanced)
-if (GeneratorSequenceAdvanced)
-    GuiControl, Sequence:Show, GeneratorSequenceCustomCode
-else
-    GuiControl, Sequence:Hide, GeneratorSequenceCustomCode
+; Reflow the toolbar instead of covering Live Code or closing an open dock.
+Generator_LayoutActionToolbar(GeneratorSequenceAdvanced)
 return
 
 GeneratorSequenceAddAction:
@@ -423,7 +465,7 @@ Gui, Sequence:Submit, NoHide
 GeneratorKey := GeneratorActionCategory . "|" . GeneratorActionChoice
 if !GeneratorActionLookup.HasKey(GeneratorKey)
 {
-	MsgBox, 48, LLARS Sequence Builder, Choose a step from the list first, then click Set Up This Step.
+	MsgBox, 0x40030, LLARS Sequence Builder, Choose a step from the list first, then click Add This Step.
 	return
 }
 Generator_OpenActionEditor(0, GeneratorActionLookup[GeneratorKey])
@@ -434,6 +476,18 @@ Gui, Sequence:Submit, NoHide
 key := GeneratorActionCategory . "|" . GeneratorActionChoice
 chosen := GeneratorActionLookup.HasKey(key) ? GeneratorActionLookup[key] : ""
 Generator_ShowCreatorHelp(chosen)
+return
+
+GeneratorSequenceQuickClick:
+Generator_QuickAction("LLARS_Click")
+return
+
+GeneratorSequenceQuickKey:
+Generator_QuickAction("LLARS_PressKey")
+return
+
+GeneratorSequenceQuickWait:
+Generator_QuickAction("LLARS_Sleep")
 return
 
 GeneratorSequenceAddFlow:
@@ -450,14 +504,37 @@ Generator_RefreshCreatorHelp()
 return
 
 GeneratorCreatorHelpSelected:
-if (A_GuiEvent = "I" || A_GuiEvent = "Normal" || A_GuiEvent = "DoubleClick")
-    Generator_UpdateCreatorHelpSelection()
+; The clicked item is shown immediately; a deferred native ListView read
+; then resolves any AHK v1 selection/focus notification ordering.
+if (A_EventInfo > 0 && (A_GuiEvent = "Normal" || A_GuiEvent = "DoubleClick"))
+    Generator_UpdateCreatorHelpSelection(A_EventInfo)
+if (A_GuiEvent = "Normal" || A_GuiEvent = "DoubleClick" || A_GuiEvent = "I" || A_GuiEvent = "K")
+    SetTimer, GeneratorCreatorHelpDeferredSelection, -35
+return
+
+; Some Windows ListView styles fire the focus notification before selection is
+; committed. Poll while this small reference is visible so single-click and
+; keyboard selection work regardless of the event ordering on that machine.
+GeneratorCreatorHelpSelectionPoll:
+if (GeneratorCreatorHelpHWND && WinExist("ahk_id " . GeneratorCreatorHelpHWND))
+    Generator_ReferenceRefreshFromNativeSelection()
+else
+    SetTimer, GeneratorCreatorHelpSelectionPoll, Off
+return
+
+GeneratorCreatorHelpDeferredSelection:
+if (GeneratorCreatorHelpHWND && WinExist("ahk_id " . GeneratorCreatorHelpHWND))
+    Generator_ReferenceRefreshFromNativeSelection()
 return
 
 GeneratorCreatorHelpClose:
 GeneratorCreatorHelpEscape:
+SetTimer, GeneratorCreatorHelpDeferredSelection, Off
+SetTimer, GeneratorCreatorHelpSelectionPoll, Off
 Gui, APIHelp:Destroy
 GeneratorCreatorHelpHWND := 0
+GeneratorCreatorHelpListHwnd := 0
+GeneratorCreatorHelpDetailsHwnd := 0
 return
 
 GeneratorActionEditorHelp:
@@ -537,10 +614,16 @@ return
 
 GeneratorSequenceCreate:
 Generator_CreateSequenceScript()
+if (GeneratorSequenceHWND && WinExist("ahk_id " . GeneratorSequenceHWND))
+{
+    GuiControlGet, currentBuilderPage, Sequence:, GeneratorSequencePage
+    Generator_UpdateBuilderNavigation(currentBuilderPage)
+}
 return
 
 GeneratorSequenceOpenProject:
 Generator_OpenExistingCreatorProject()
+Generator_UpdateBuilderNavigation(1)
 return
 
 GeneratorSequenceSaveProject:
@@ -563,6 +646,63 @@ if (GeneratorGuidePage < Generator_GuidePageCount())
     GeneratorGuidePage++
 Generator_UpdateGuidePage()
 GuiControl, Guide:Focus, % (GeneratorGuidePage < Generator_GuidePageCount() ? "GeneratorGuideNextButton" : "GeneratorGuideBackButton")
+return
+
+GeneratorGuideDoThis:
+page := GeneratorGuidePage
+Gui, Guide:Destroy
+if (page = 1)
+    Generator_ShowStarterTemplates()
+else if (page = 2)
+{
+    Generator_SelectBuilderPage(1)
+    ; First beginner action: open the editable Click form immediately.
+    Generator_QuickAction("LLARS_Click")
+}
+else if (page = 3)
+{
+    Generator_SelectBuilderPage(2)
+    Generator_ShowConfigManager()
+    Generator_OpenConfigEditor()  ; New saved coordinate, ready to name.
+}
+else if (page = 4)
+{
+    Generator_SelectBuilderPage(1)
+    ; Opens the actual Pixel Matches condition editor and its setup references.
+    Generator_OpenActionEditor(0, "LLARS_PixelMatches")
+}
+else if (page = 5)
+{
+    Generator_SelectBuilderPage(1)
+    Generator_OpenFlowEditor(0)
+}
+else if (page = 6)
+{
+    Generator_SelectBuilderPage(1)
+    Generator_ShowBankingWorkflow()
+}
+else if (page = 7)
+{
+    Generator_SelectBuilderPage(1)
+    Generator_QuickAction("LLARS_Sleep")
+}
+else if (page = 8)
+{
+    Generator_SelectBuilderPage(2)
+    Generator_ShowConfigManager()
+}
+else if (page = 9)
+{
+    Generator_SelectBuilderPage(2)
+    Generator_ShowRunOrder()
+}
+else if (page = 10)
+{
+    Generator_SelectBuilderPage(2)
+    Generator_ReviewOpenFirstFix()
+}
+else
+    Generator_OpenExistingCreatorProject()
 return
 
 GeneratorGuideClose:
@@ -596,7 +736,7 @@ GeneratorCreatedEditInstructions:
 if FileExist(GeneratorCreatedFolder . "\Instructions.txt")
     Run, % "notepad.exe """ . GeneratorCreatedFolder . "\Instructions.txt"""
 else
-    MsgBox, 48, LLARS Instructions, The instructions file is missing. Add Instructions.txt to your script folder before sharing.
+    MsgBox, 0x40030, LLARS Instructions, The instructions file is missing. Add Instructions.txt to your script folder before sharing.
 return
 
 GeneratorCreatedOpenSelector:
@@ -604,16 +744,16 @@ GeneratorCreatedOpenSelector:
 ; Launching it anew ensures newly registered scripts are visible immediately.
 Run, "%A_AhkPath%" "%GeneratorRoot%\LLARS Launcher.ahk", %GeneratorRoot%, UseErrorLevel
 if (ErrorLevel)
-    MsgBox, 48, LLARS Launcher, Could not open Launcher. Close an existing launcher and open LLARS Launcher.ahk from the LLARS folder.
+    MsgBox, 0x40030, LLARS Launcher, Could not open Launcher. Close an existing launcher and open LLARS Launcher.ahk from the LLARS folder.
 return
 
 GeneratorCreatedTest:
-MsgBox, 52, LLARS Script Test, Testing executes real input automation. Configure Setup first and only proceed on a safe test screen. Launch this generated script now?
+MsgBox, 0x40034, LLARS Script Test, Testing executes real input automation. Configure Setup first and only proceed on a safe test screen. Launch this generated script now?
 IfMsgBox, No
 	return
 Run, "%A_AhkPath%" "%GeneratorCreatedAHK%", %GeneratorCreatedFolder%, UseErrorLevel
 if (ErrorLevel)
-	MsgBox, 16, LLARS Script Test, AutoHotkey could not launch the generated script. Review its path and setup.
+	MsgBox, 0x40010, LLARS Script Test, AutoHotkey could not launch the generated script. Review its path and setup.
 return
 
 GeneratorCreatedClose:
@@ -624,7 +764,7 @@ return
 GeneratorSequenceClear:
 if !IsObject(GeneratorSequence) || GeneratorSequence.Length() = 0
 	return
-MsgBox, 52, LLARS Sequence Builder, Clear every action from the current sequence?
+MsgBox, 0x40034, LLARS Sequence Builder, Clear every action from the current sequence?
 IfMsgBox, No
 	return
 GeneratorSequence := []
@@ -640,8 +780,13 @@ return
 GeneratorSequenceClose:
 GeneratorSequenceEscape:
 Generator_SyncScriptNameToMain()
+Gui, Preview:Destroy
+GeneratorCodePreviewHWND := 0
+GeneratorDockVisible := false
 Gui, Sequence:Destroy
 GeneratorSequenceHWND := 0
+Gui, 1:Show
+LLARS_VisualWindow(GeneratorGuiHWND)
 return
 
 GeneratorActionEditorSave:
@@ -686,12 +831,27 @@ GeneratorSequenceSetupPreview:
 Generator_ShowSetupRequirements()
 return
 
+GeneratorRequirementsEdit:
+Gui, Requirements:Destroy
+Generator_ShowConfigManager()
+return
+
+GeneratorRequirementsClose:
+GeneratorRequirementsGuiClose:
+GeneratorRequirementsGuiEscape:
+Gui, Requirements:Destroy
+return
+
 GeneratorSequenceRunOrder:
 Generator_ShowRunOrder()
 return
 
 GeneratorSequencePreflightDetails:
 Generator_ShowPreflightDetails()
+return
+
+GeneratorSequenceFixFirst:
+Generator_ReviewOpenFirstFix()
 return
 
 GeneratorSequenceValidate:
@@ -725,12 +885,20 @@ if (GeneratorSyncingScriptName)
 ; Keep the model current; synchronize the hidden main GUI on review/close/save.
 GuiControlGet, GeneratorSequenceScriptName, Sequence:, GeneratorSequenceScriptName
 GeneratorScriptName := GeneratorSequenceScriptName
+if (GeneratorCodePreviewHWND && WinExist("ahk_id " . GeneratorCodePreviewHWND))
+    SetTimer, GeneratorLiveCodeNameRefresh, -180
+return
+
+GeneratorLiveCodeNameRefresh:
+if (GeneratorCodePreviewHWND && WinExist("ahk_id " . GeneratorCodePreviewHWND))
+    Generator_UpdatePreview()
 return
 
 GeneratorSequencePageChanged:
-; Selecting Review & Save (including by clicking its tab) is a deliberate
-; validation boundary, not a text-edit event.
-GuiControlGet, generatorPageNow, Sequence:, GeneratorSequencePage
+; Read the selected tab by text OR index; AHK v1 Tab2 returns tab text.
+; This must never misidentify REVIEW as BUILD or open a new code window.
+generatorPageNow := Generator_CurrentBuilderPage()
+Generator_UpdateBuilderNavigation(generatorPageNow)
 if (generatorPageNow = 2)
 {
     Generator_SyncScriptNameToMain()
@@ -739,14 +907,74 @@ if (generatorPageNow = 2)
 return
 
 GeneratorSequenceReviewPage:
-GuiControl, Sequence:Choose, GeneratorSequencePage, 2
-Generator_SyncScriptNameToMain()
-Generator_RefreshCreatorPreflight()
+Generator_SelectBuilderPage(2)
+return
+
+GeneratorDockToggle:
+; Live Code ALWAYS expands the current Builder HWND; it never creates Preview.
+Generator_ToggleCodeDock()
+return
+
+GeneratorCodePreview:
+; This separate complete AHK + Config.ini viewer belongs to Check & Save only.
+Generator_ShowCodePreview()
+return
+
+GeneratorPreviewClose:
+GeneratorPreviewGuiClose:
+GeneratorPreviewGuiEscape:
+Gui, Preview:Destroy
+GeneratorCodePreviewHWND := 0
 return
 
 GeneratorSequenceBuildPage:
-GuiControl, Sequence:Choose, GeneratorSequencePage, 1
+Generator_SelectBuilderPage(1)
 return
+
+; Keep the native tab control for AHK v1's reliable page ownership, but
+; present the navigation as two large LLARS-style buttons over its tab header.
+Generator_CurrentBuilderPage()
+{
+    GuiControlGet, selected, Sequence:, GeneratorSequencePage
+    ; AHK v1's tab GuiControlGet returns the selected tab's label, not
+    ; consistently its one-based index. Accept both forms intentionally.
+    return (selected = "REVIEW" || selected = 2) ? 2 : 1
+}
+
+Generator_SelectBuilderPage(page)
+{
+    global GeneratorSequenceHWND
+    if !(GeneratorSequenceHWND && WinExist("ahk_id " . GeneratorSequenceHWND))
+        return
+    page := (page = 2) ? 2 : 1
+    GuiControl, Sequence:Choose, GeneratorSequencePage, %page%
+    Generator_UpdateBuilderNavigation(page)
+    if (page = 2)
+    {
+        Generator_SyncScriptNameToMain()
+        Generator_RefreshCreatorPreflight()
+    }
+}
+
+Generator_UpdateBuilderNavigation(page)
+{
+    global GeneratorSequenceBuildNavHwnd, GeneratorSequenceReviewNavHwnd
+    ; Keep the user-controlled attached code dock open while switching pages.
+    ; Both Build and Review offer their own blue toggle for the SAME dock.
+    global LLARS_VisualActiveButtons
+    if !IsObject(LLARS_VisualActiveButtons)
+        LLARS_VisualActiveButtons := {}
+    for index, hwnd in {1:GeneratorSequenceBuildNavHwnd, 2:GeneratorSequenceReviewNavHwnd}
+    {
+        if (!hwnd || !DllCall("user32\IsWindow", "Ptr", hwnd))
+            continue
+        if (index = page)
+            LLARS_VisualActiveButtons[hwnd] := true
+        else if (LLARS_VisualActiveButtons.HasKey(hwnd))
+            LLARS_VisualActiveButtons.Delete(hwnd)
+        DllCall("user32\InvalidateRect", "Ptr", hwnd, "Ptr", 0, "Int", 1)
+    }
+}
 
 
 GeneratorSequenceBankingWorkflow:
@@ -853,32 +1081,39 @@ return
 
 Generator_ShowScriptDetails()
 {
-	global GeneratorCreatorCategory, GeneratorCreatorDifficulty, GeneratorCreatorDescription, GeneratorCreatorAuthor, GeneratorRegisterSelector, GeneratorTargetExe
-	Gui, Identity:Destroy
-	Gui, Identity:New, +OwnDialogs +LabelGeneratorIdentity
-	LLARS_VisualPrepare("Identity")
-	LLARS_VisualAccent("Identity", 465)
-	Gui, Identity:Font, s10 Bold, Segoe UI
-	Gui, Identity:Add, Text, x16 y15 w430, About Your Script
-	Gui, Identity:Font, s10 Norm, Segoe UI
-	Gui, Identity:Add, Text, x16 y50 w100, Category
-	Gui, Identity:Add, Edit, x130 y47 w315 h24 vGeneratorCreatorCategory, %GeneratorCreatorCategory%
-	Gui, Identity:Add, Text, x16 y87 w100, Difficulty
-	Gui, Identity:Add, DropDownList, x130 y82 w210 vGeneratorCreatorDifficulty Choose1, Easy|Intermediate|Hard
-	GuiControl, Identity:ChooseString, GeneratorCreatorDifficulty, %GeneratorCreatorDifficulty%
-	Gui, Identity:Add, Text, x16 y124 w100, Description
-	Gui, Identity:Add, Edit, x130 y119 w315 h55 vGeneratorCreatorDescription, %GeneratorCreatorDescription%
-	Gui, Identity:Add, Text, x16 y191 w100, Author (optional)
-	Gui, Identity:Add, Edit, x130 y186 w315 h24 vGeneratorCreatorAuthor, %GeneratorCreatorAuthor%
-    Gui, Identity:Add, Text, x16 y225 w114, Legacy target app
-    Gui, Identity:Add, Edit, x130 y220 w315 h24 vGeneratorTargetExe, %GeneratorTargetExe%
-    Gui, Identity:Add, Text, x130 y247 w315 h33 +Wrap, Global Setup -> Window Targeting controls active targeting. Leave this field blank for new scripts.
-	Gui, Identity:Add, CheckBox, x20 y287 w410 h25 vGeneratorRegisterSelector Checked%GeneratorRegisterSelector%, Show this script in LLARS Selector
-	Gui, Identity:Add, Text, x20 y316 w425 h56, Choose a category and describe what your script does. Adding it to Selector makes it easier to launch later. Existing scripts stay safe.
-	Gui, Identity:Add, Button, x128 y378 w130 h32 gGeneratorIdentitySave Default, Save Information
-	Gui, Identity:Add, Button, x270 y378 w115 h32 gGeneratorIdentityCancel, Cancel
-	Gui, Identity:Show, w465 h425, LLARS Script Details
-	LLARS_VisualFinish("Identity")
+    global GeneratorCreatorCategory, GeneratorCreatorDifficulty, GeneratorCreatorDescription, GeneratorCreatorAuthor, GeneratorRegisterSelector, GeneratorTargetExe
+    Gui, Identity:Destroy
+    Gui, Identity:New, +OwnDialogs +LabelGeneratorIdentity +AlwaysOnTop +OwnerSequence
+    LLARS_VisualPrepare("Identity", 11)
+    LLARS_VisualBanner("Identity", 590, 92)
+    LLARS_VisualCard("Identity", 15, 106, 560, 464)
+    Gui, Identity:Font, s17 Bold cFFFFFF, Bahnschrift
+    Gui, Identity:Add, Text, x20 y18 w550 h34 Center BackgroundTrans, SCRIPT INFORMATION
+    Gui, Identity:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, Identity:Add, Text, x25 y58 w540 h25 Center BackgroundTrans, Help others understand your script before they run it.
+    Gui, Identity:Font, s11 Bold c24324A, Segoe UI
+    Gui, Identity:Add, Text, x32 y124 w140 h27 BackgroundTrans, Category
+    Gui, Identity:Add, Text, x32 y173 w140 h27 BackgroundTrans, Difficulty
+    Gui, Identity:Add, Text, x32 y222 w140 h27 BackgroundTrans, Description
+    Gui, Identity:Add, Text, x32 y300 w140 h27 BackgroundTrans, Author (optional)
+    Gui, Identity:Font, s11 Norm c24324A, Segoe UI
+    Gui, Identity:Add, Edit, x182 y118 w370 h32 vGeneratorCreatorCategory, %GeneratorCreatorCategory%
+    Gui, Identity:Add, DropDownList, x182 y168 w370 vGeneratorCreatorDifficulty Choose1, Easy|Intermediate|Hard
+    GuiControl, Identity:ChooseString, GeneratorCreatorDifficulty, %GeneratorCreatorDifficulty%
+    Gui, Identity:Add, Edit, x182 y214 w370 h70 +Wrap vGeneratorCreatorDescription, %GeneratorCreatorDescription%
+    Gui, Identity:Add, Edit, x182 y295 w370 h31 vGeneratorCreatorAuthor, %GeneratorCreatorAuthor%
+    Gui, Identity:Font, s10 Norm c526885, Segoe UI
+    Gui, Identity:Add, Text, x32 y337 w518 h23 BackgroundTrans, Optional compatibility field for older projects:
+    Gui, Identity:Add, Edit, x182 y362 w370 h29 vGeneratorTargetExe, %GeneratorTargetExe%
+    Gui, Identity:Add, Text, x32 y363 w140 h29 BackgroundTrans, Legacy target app
+    Gui, Identity:Add, Text, x32 y399 w520 h38 +Wrap BackgroundTrans, Leave blank for new scripts. Set Window Targeting from the normal LLARS Setup screen.
+    Gui, Identity:Font, s11 Norm c24324A, Segoe UI
+    Gui, Identity:Add, CheckBox, x32 y453 w520 h29 vGeneratorRegisterSelector Checked%GeneratorRegisterSelector%, Show this script in My Scripts
+    Gui, Identity:Font, s11 Bold c24324A, Segoe UI
+    Gui, Identity:Add, Button, x32 y523 w260 h41 gGeneratorIdentitySave Default, Save Information
+    Gui, Identity:Add, Button, x306 y523 w252 h41 gGeneratorIdentityCancel, Cancel
+    Gui, Identity:Show, w590 h582, LLARS - Script Information
+    LLARS_VisualFinish("Identity")
 }
 
 Generator_SaveScriptDetails()
@@ -891,7 +1126,7 @@ Generator_SaveScriptDetails()
     GeneratorTargetExe := Trim(GeneratorTargetExe)
 	if !Generator_ValidateCreatorDetails(detailError)
 	{
-		MsgBox, 48, LLARS Script Details, %detailError%
+		MsgBox, 0x40030, LLARS Script Details, %detailError%
 		return
 	}
 	Gui, Identity:Destroy
@@ -1052,24 +1287,28 @@ Generator_ShowCreatedOptions(destination, scriptFile)
 	GeneratorCreatedAHK := scriptFile
 	GeneratorCreatedFolder := destination
 	Gui, Created:Destroy
-	Gui, Created:New, +OwnDialogs +LabelGeneratorCreated
-	LLARS_VisualPrepare("Created")
-	LLARS_VisualAccent("Created", 555)
-	Gui, Created:Font, s11 Bold, Segoe UI
-	Gui, Created:Add, Text, x16 y14 w530 h30, Script created and verified
-	Gui, Created:Font, s10 Norm, Segoe UI
-	Gui, Created:Add, Text, x16 y53 w525 h63 +Wrap, % scriptFile . "`nLauncher: " . (GeneratorRegisterSelector ? "Registered. Choose Open Launcher to refresh the list." : "Not registered. You can change this in Script Details next time.")
-    sharingHint := GeneratorRegisterSelector ? "Open Launcher > Share Scripts to export one or multiple scripts." : "Not registered: use Launcher > Add a Script > Add .ahk Script before exporting."
-    Gui, Created:Add, Text, x16 y121 w525 h60 +Wrap, % "Edit Instructions.txt first. " . sharingHint . " Script testing runs real automation; nothing launches automatically."
-    Gui, Created:Add, Button, x15 y190 w260 h35 gGeneratorCreatedEditInstructions, Edit Instructions.txt
-    Gui, Created:Add, Button, x285 y190 w255 h35 gGeneratorCreatedOpenFolder, Open Folder
-	Gui, Created:Add, Button, x15 y239 w126 h32 gGeneratorCreatedOpenSource, View Script File
-	if (GeneratorRegisterSelector)
-        Gui, Created:Add, Button, x149 y239 w259 h32 gGeneratorCreatedOpenSelector, Open Launcher to Share
+	Gui, Created:New, +OwnDialogs +LabelGeneratorCreated +AlwaysOnTop +OwnerSequence
+    LLARS_VisualPrepare("Created", 11)
+    LLARS_VisualBanner("Created", 605, 91)
+    LLARS_VisualCard("Created", 16, 105, 573, 301)
+    Gui, Created:Font, s17 Bold cFFFFFF, Bahnschrift
+    Gui, Created:Add, Text, x20 y19 w563 h32 Center BackgroundTrans, SCRIPT CREATED
+    Gui, Created:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, Created:Add, Text, x22 y56 w559 h25 Center BackgroundTrans, Your script is saved. Nothing has been run automatically.
+    Gui, Created:Font, s11 Norm c24324A, Segoe UI
+    Gui, Created:Add, Text, x28 y122 w550 h75 +Wrap BackgroundTrans, % "File: " . scriptFile . "`n" . (GeneratorRegisterSelector ? "Added to My Scripts." : "Saved but not registered in My Scripts.")
+    sharingHint := GeneratorRegisterSelector ? "Open Launcher > Share Scripts when you are ready to export." : "To register, use the Launcher Add a Script feature."
+    Gui, Created:Add, Text, x28 y204 w548 h61 +Wrap BackgroundTrans, % "Review Instructions.txt before sharing. " . sharingHint . " Testing a script can send real input."
+    Gui, Created:Font, s11 Bold c24324A, Segoe UI
+    Gui, Created:Add, Button, x28 y281 w263 h40 gGeneratorCreatedEditInstructions, Edit Instructions
+    Gui, Created:Add, Button, x309 y281 w265 h40 gGeneratorCreatedOpenFolder, Open Folder
+    Gui, Created:Add, Button, x28 y338 w135 h39 gGeneratorCreatedOpenSource, View Script
+    if (GeneratorRegisterSelector)
+        Gui, Created:Add, Button, x175 y338 w249 h39 gGeneratorCreatedOpenSelector, Open Launcher
     else
-        Gui, Created:Add, Button, x149 y239 w259 h32 gGeneratorCreatedTest, Test Script
-    Gui, Created:Add, Button, x416 y239 w124 h32 gGeneratorCreatedClose, Close
-	Gui, Created:Show, w555 h288, LLARS Script Created
+        Gui, Created:Add, Button, x175 y338 w249 h39 gGeneratorCreatedTest, Test Script
+    Gui, Created:Add, Button, x436 y338 w138 h39 gGeneratorCreatedClose, Close
+    Gui, Created:Show, w605 h425, LLARS Script Created
 	LLARS_VisualFinish("Created")
 }
 
@@ -1603,32 +1842,33 @@ Generator_OpenExistingCreatorProject(scriptFile := "")
     global GeneratorScriptsRoot, GeneratorMESRoot, GeneratorOpenProjectFileHash, GeneratorOpenConfigDisk
     if (scriptFile = "")
     {
+        Gui, Sequence:+OwnDialogs
         FileSelectFile, scriptFile, 1, %GeneratorScriptsRoot%, Open a script created by LLARS Sequence Builder, AutoHotkey scripts (*.ahk)
         if (ErrorLevel || scriptFile = "")
             return
     }
     if (!FileExist(scriptFile) || InStr(FileExist(scriptFile), "D"))
     {
-        MsgBox, 16, LLARS Open Script, The selected script file no longer exists.
+        MsgBox, 0x40010, LLARS Open Script, The selected script file no longer exists.
         return
     }
     SplitPath, scriptFile, selectedName, folder, extension, stem
     if ((!Generator_IsInsideRoot(folder, GeneratorScriptsRoot) && !Generator_IsInsideRoot(folder, GeneratorMESRoot)) || !RegExMatch(selectedName, "i)\.ahk$"))
     {
-        MsgBox, 16, LLARS Open Script, Choose a script inside this LLARS installation's Scripts folders.
+        MsgBox, 0x40010, LLARS Open Script, Choose a script inside this LLARS installation's Scripts folders.
         return
     }
     projectFile := folder . "\Creator Project.llars"
     if !FileExist(projectFile)
     {
-        MsgBox, 52, LLARS Open Script, This script has no editable Creator project record. Existing hand-written scripts cannot safely be reconstructed from arbitrary AHK.`n`nOpen the source in Notepad instead?
+        MsgBox, 0x40034, LLARS Open Script, This script has no editable Creator project record. Existing hand-written scripts cannot safely be reconstructed from arbitrary AHK.`n`nOpen the source in Notepad instead?
         IfMsgBox, Yes
             Run, notepad.exe "%scriptFile%"
         return
     }
     if !Generator_ParseCreatorProject(projectFile, project, error)
     {
-        MsgBox, 16, LLARS Open Script, %error%
+        MsgBox, 0x40010, LLARS Open Script, %error%
         return
     }
     family := project.Meta.Family
@@ -1636,13 +1876,13 @@ Generator_OpenExistingCreatorProject(scriptFile := "")
     if ((family != "Normal" && family != "MES") || !Generator_IsInsideRoot(folder, root)
         || stem != project.Meta.ScriptName || selectedName != project.Meta.ScriptName . ".ahk")
     {
-        MsgBox, 16, LLARS Open Script, The script name or family does not match the saved Creator project.
+        MsgBox, 0x40010, LLARS Open Script, The script name or family does not match the saved Creator project.
         return
     }
     configFile := folder . "\Config.ini"
     if (Generator_ProjectFileHash(scriptFile) != project.Meta.SourceHash)
     {
-        MsgBox, 52, LLARS Open Script, The generated AHK was edited outside Sequence Builder. It cannot safely be overwritten.`n`nOpen the AHK in Notepad?
+        MsgBox, 0x40034, LLARS Open Script, The generated AHK was edited outside Sequence Builder. It cannot safely be overwritten.`n`nOpen the AHK in Notepad?
         IfMsgBox, Yes
             Run, notepad.exe "%scriptFile%"
         return
@@ -1650,18 +1890,18 @@ Generator_OpenExistingCreatorProject(scriptFile := "")
     configChanged := (Generator_ProjectFileHash(configFile) != project.Meta.ConfigHash)
     if !Generator_LoadExistingConfig(configFile, project.Config, mergedConfig, disk, configError)
     {
-        MsgBox, 16, LLARS Open Script, % "Config.ini could not be imported safely: " . configError . "`n`nYour files were not changed."
+        MsgBox, 0x40010, LLARS Open Script, % "Config.ini could not be imported safely: " . configError . "`n`nYour files were not changed."
         return
     }
     if configChanged
     {
-        MsgBox, 36, LLARS Open Script, Your Config.ini has been edited since the last Creator save.`n`nImport the current hotkeys and settings and preserve the external comments and extra fields when saving?`n`nThe generated AHK will still be protected from outside edits.
+        MsgBox, 0x40024, LLARS Open Script, Your Config.ini has been edited since the last Creator save.`n`nImport the current hotkeys and settings and preserve the external comments and extra fields when saving?`n`nThe generated AHK will still be protected from outside edits.
         IfMsgBox, No
             return
     }
     if (GeneratorSequence.Length() > 0)
     {
-        MsgBox, 52, LLARS Open Script, Opening another project replaces the current unsaved sequence and config. Continue?
+        MsgBox, 0x40034, LLARS Open Script, Opening another project replaces the current unsaved sequence and config. Continue?
         IfMsgBox, No
             return
     }
@@ -1699,7 +1939,7 @@ Generator_OpenExistingCreatorProject(scriptFile := "")
     GuiControl, Sequence:Disable, GeneratorSequenceCreate
     GuiControl, Sequence:Enable, GeneratorSequenceSaveProject
     GuiControl, Sequence:Choose, GeneratorSequencePage, 1
-    MsgBox, 64, LLARS Open Script, Project loaded. You can edit actions without losing the current Config.ini hotkeys or setup values. Save Changes retains external comments and extra fields, with backup/rollback.
+    MsgBox, 0x40040, LLARS Open Script, Project loaded. You can edit actions without losing the current Config.ini hotkeys or setup values. Save Changes retains external comments and extra fields, with backup/rollback.
 }
 
 ; Remove only this save attempt's staged outputs on a cancelled or failed
@@ -1719,31 +1959,31 @@ Generator_SaveLoadedCreatorProject()
     global GeneratorRoot, GeneratorOpenProjectFileHash, GeneratorOpenConfigDisk, GeneratorConfigSections
     if (GeneratorOpenProjectPath = "")
     {
-        MsgBox, 48, LLARS Save Changes, Open an existing Creator project first. Use Create from Sequence for new projects.
+        MsgBox, 0x40030, LLARS Save Changes, Open an existing Creator project first. Use Create from Sequence for new projects.
         return
     }
     Gui, 1:Submit, NoHide
     if (Generator_ProjectFileHash(GeneratorOpenProjectSource) != GeneratorOpenProjectHash || Generator_ProjectFileHash(GeneratorOpenProjectConfig) != GeneratorOpenConfigHash || Generator_ProjectFileHash(GeneratorOpenProjectPath) != GeneratorOpenProjectFileHash)
     {
-        MsgBox, 16, LLARS Save Changes, Files changed since this project was opened. Save was cancelled. Reopen the project to safely import new Config.ini edits; external AHK changes are never overwritten.
+        MsgBox, 0x40010, LLARS Save Changes, Files changed since this project was opened. Save was cancelled. Reopen the project to safely import new Config.ini edits; external AHK changes are never overwritten.
         return
     }
     if (GeneratorRegisterSelector != GeneratorOpenProjectRegister)
     {
-        MsgBox, 48, LLARS Save Changes, Selector registration cannot be changed while editing an existing script. Restore its original selection in Script Details.
+        MsgBox, 0x40030, LLARS Save Changes, Selector registration cannot be changed while editing an existing script. Restore its original selection in Script Information.
         return
     }
     p := Generator_RunCreatorPreflight(false)
     Generator_DisplayCreatorPreflight(p)
     if (p.Errors)
     {
-        MsgBox, 48, LLARS Save Changes, % "Fix the " . p.Errors . " preflight error(s) before saving."
+        MsgBox, 0x40030, LLARS Save Changes, % "Fix the " . p.Errors . " preflight error(s) before saving."
         return
     }
     SplitPath, GeneratorOpenProjectSource, , dir, , stem
     if (stem != GeneratorScriptName)
     {
-        MsgBox, 16, LLARS Save Changes, Changing the script name of an existing project is not supported. Create a new project instead.
+        MsgBox, 0x40010, LLARS Save Changes, Changing the script name of an existing project is not supported. Create a new project instead.
         return
     }
     source := A_ScriptDir . "\RunCount\Basic Loop\Basic Loop Script Template.ahk"
@@ -1754,7 +1994,7 @@ Generator_SaveLoadedCreatorProject()
     fresh := Generator_InjectEditableBlock(scaffold, block, injectError)
     if (fresh = "")
     {
-        MsgBox, 16, LLARS Save Changes, %injectError%
+        MsgBox, 0x40010, LLARS Save Changes, %injectError%
         return
     }
     fresh := "; Creator: " . GeneratorScriptName . " | " . GeneratorCreatorCategory . " | " . GeneratorCreatorDifficulty . "`r`n; Description: " . GeneratorCreatorDescription . "`r`n" . fresh
@@ -1770,14 +2010,14 @@ Generator_SaveLoadedCreatorProject()
     bakProject := GeneratorOpenProjectPath . ".llars-backup"
     if FileExist(tmpAHK) || FileExist(tmpINI) || FileExist(tmpProject) || FileExist(bakAHK) || FileExist(bakINI) || FileExist(bakProject)
     {
-        MsgBox, 16, LLARS Save Changes, Pending or backup files already exist. Inspect them before saving.
+        MsgBox, 0x40010, LLARS Save Changes, Pending or backup files already exist. Inspect them before saving.
         return
     }
     FileAppend, %fresh%, %tmpAHK%, UTF-8
     if ErrorLevel
     {
         Generator_CleanupStagedCreatorSave(tmpAHK, tmpINI, tmpProject)
-        MsgBox, 16, LLARS Save Changes, AHK staging failed. Original files are unchanged.
+        MsgBox, 0x40010, LLARS Save Changes, AHK staging failed. Original files are unchanged.
         return
     }
     if (Generator_ConfigHasSections() || FileExist(GeneratorOpenProjectConfig))
@@ -1785,7 +2025,7 @@ Generator_SaveLoadedCreatorProject()
         if !Generator_BuildPreservedConfig(configText, copyOriginal, configError)
         {
             Generator_CleanupStagedCreatorSave(tmpAHK, tmpINI, tmpProject)
-            MsgBox, 16, LLARS Save Changes, %configError%
+            MsgBox, 0x40010, LLARS Save Changes, %configError%
             return
         }
         if (copyOriginal)
@@ -1795,7 +2035,7 @@ Generator_SaveLoadedCreatorProject()
         if ErrorLevel
         {
             Generator_CleanupStagedCreatorSave(tmpAHK, tmpINI, tmpProject)
-            MsgBox, 16, LLARS Save Changes, Config.ini staging failed. Existing files are untouched.
+            MsgBox, 0x40010, LLARS Save Changes, Config.ini staging failed. Existing files are untouched.
             return
         }
     }
@@ -1804,16 +2044,16 @@ Generator_SaveLoadedCreatorProject()
     if (scanError != "" || !Generator_CapabilityParity(expected, actual, parityError))
     {
         Generator_CleanupStagedCreatorSave(tmpAHK, tmpINI, tmpProject)
-        MsgBox, 16, LLARS Save Changes, Generated config failed capability validation. Original files are unchanged.
+        MsgBox, 0x40010, LLARS Save Changes, Generated config failed capability validation. Original files are unchanged.
         return
     }
     if !Generator_WriteCreatorProject(tmpProject, tmpAHK, tmpINI, projectError)
     {
         Generator_CleanupStagedCreatorSave(tmpAHK, tmpINI, tmpProject)
-        MsgBox, 16, LLARS Save Changes, %projectError%
+        MsgBox, 0x40010, LLARS Save Changes, %projectError%
         return
     }
-    MsgBox, 36, LLARS Save Changes, Save the Creator changes? The AHK will be updated, while existing Config.ini hotkeys and other user values will be preserved. Original files will be backed up until verification completes.
+    MsgBox, 0x40024, LLARS Save Changes, Save the Creator changes? The AHK will be updated, while existing Config.ini hotkeys and other user values will be preserved. Original files will be backed up until verification completes.
     IfMsgBox, No
     {
         Generator_CleanupStagedCreatorSave(tmpAHK, tmpINI, tmpProject)
@@ -1822,7 +2062,7 @@ Generator_SaveLoadedCreatorProject()
     if (Generator_ProjectFileHash(GeneratorOpenProjectSource) != GeneratorOpenProjectHash || Generator_ProjectFileHash(GeneratorOpenProjectConfig) != GeneratorOpenConfigHash || Generator_ProjectFileHash(GeneratorOpenProjectPath) != GeneratorOpenProjectFileHash)
     {
         Generator_CleanupStagedCreatorSave(tmpAHK, tmpINI, tmpProject)
-        MsgBox, 16, LLARS Save Changes, Files changed during review. Existing files were not overwritten.
+        MsgBox, 0x40010, LLARS Save Changes, Files changed during review. Existing files were not overwritten.
         return
     }
     FileCopy, %GeneratorOpenProjectSource%, %bakAHK%, 0
@@ -1893,10 +2133,10 @@ Generator_SaveLoadedCreatorProject()
                 rollbackOK := false
         }
         if rollbackOK
-            MsgBox, 16, LLARS Save Changes, % "Update failed. Original files were restored. " . registryError
+            MsgBox, 0x40010, LLARS Save Changes, % "Update failed. Original files were restored. " . registryError
         else
         {
-            MsgBox, 16, LLARS Save Changes, Rollback needs attention. Backup files have been retained beside the script. Do not run the edited files until originals are restored.
+            MsgBox, 0x40010, LLARS Save Changes, Rollback needs attention. Backup files have been retained beside the script. Do not run the edited files until originals are restored.
             return
         }
     }
@@ -1911,7 +2151,7 @@ Generator_SaveLoadedCreatorProject()
             GeneratorOpenConfigDisk := refreshedDisk
             Generator_RecordConfigBaseline()
         }
-        MsgBox, 64, LLARS Save Changes, Updated script and project saved successfully. Restart Selector if its displayed details changed.
+        MsgBox, 0x40040, LLARS Save Changes, Updated script and project saved successfully. Restart Selector if its displayed details changed.
     }
     FileDelete, %tmpAHK%
     FileDelete, %tmpINI%
@@ -1957,42 +2197,63 @@ Generator_ShowBeginnerGuide()
 {
     global GeneratorGuidePage, GeneratorGuideBody, GeneratorGuidePageLabel
     global GeneratorGuideBackButton, GeneratorGuideNextButton, GeneratorGuideCloseButton, GeneratorGuideTitle
+    global GeneratorGuideTask
     GeneratorGuidePage := 1
     Gui, Guide:Destroy
-    Gui, Guide:New, +OwnDialogs +LabelGeneratorGuide
-    LLARS_VisualPrepare("Guide")
-    LLARS_VisualAccent("Guide", 700)
-    Gui, Guide:Font, s12 Bold c24324A, Segoe UI
-    Gui, Guide:Add, Text, x20 y14 w660 h30 Center vGeneratorGuideTitle, % Generator_GuidePageHeading(1)
-    Gui, Guide:Font, s10 Norm c24324A, Segoe UI
-    ; Static Text deliberately avoids the automatic selection of a focused Edit control.
-    Gui, Guide:Add, Text, x24 y57 w652 h385 +Wrap vGeneratorGuideBody, % Generator_GuidePageText(1)
-    Gui, Guide:Add, Text, x25 y445 w175 h20 vGeneratorGuidePageLabel, % "Page 1 of " . Generator_GuidePageCount()
-    Gui, Guide:Font, s10 Bold c24324A, Segoe UI
-    Gui, Guide:Add, Button, x176 y467 w114 h34 vGeneratorGuideBackButton gGeneratorGuideBack Disabled, Previous
-    Gui, Guide:Add, Button, x298 y467 w114 h34 vGeneratorGuideNextButton gGeneratorGuideNext, Next
-    Gui, Guide:Add, Button, x420 y467 w114 h34 gGeneratorGuideClose Default vGeneratorGuideCloseButton, Close Guide
-    Gui, Guide:Show, w700 h516, LLARS Script Builder Help
+    Gui, Guide:New, +OwnDialogs +LabelGeneratorGuide +AlwaysOnTop +OwnerSequence
+    LLARS_VisualPrepare("Guide", 11)
+    LLARS_VisualBanner("Guide", 800, 102)
+    LLARS_VisualCard("Guide", 20, 115, 760, 511)
+    Gui, Guide:Font, s18 Bold cFFFFFF, Bahnschrift
+    Gui, Guide:Add, Text, x22 y16 w756 h35 Center BackgroundTrans, LEARN TO BUILD A SCRIPT
+    Gui, Guide:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, Guide:Add, Text, x24 y59 w752 h28 Center BackgroundTrans, One practical task at a time - try each task in your own Builder.
+    Gui, Guide:Font, s10 Bold c526885, Segoe UI
+    Gui, Guide:Add, Text, x39 y139 w720 h25 vGeneratorGuidePageLabel BackgroundTrans, % "TASK 1 OF " . Generator_GuidePageCount()
+    Gui, Guide:Font, s15 Bold c183352, Segoe UI
+    Gui, Guide:Add, Text, x39 y172 w720 h36 vGeneratorGuideTitle BackgroundTrans, % Generator_GuidePageHeading(1)
+    Gui, Guide:Font, s11 Norm c24324A, Segoe UI
+    Gui, Guide:Add, Text, x39 y224 w718 h214 +Wrap vGeneratorGuideBody BackgroundTrans, % Generator_GuidePageText(1)
+    Gui, Guide:Font, s11 Bold c183352, Segoe UI
+    Gui, Guide:Add, Text, x39 y458 w718 h67 +Wrap vGeneratorGuideTask BackgroundTrans, % Generator_GuidePageTask(1)
+    Gui, Guide:Font, s11 Bold c24324A, Segoe UI
+    Gui, Guide:Add, Button, x38 y563 w146 h43 vGeneratorGuideBackButton gGeneratorGuideBack Disabled, Previous
+    Gui, Guide:Add, Button, x196 y563 w147 h43 vGeneratorGuideNextButton gGeneratorGuideNext, Next Task
+    Gui, Guide:Add, Button, x354 y563 w222 h43 gGeneratorGuideDoThis, Show Me This Step
+    Gui, Guide:Add, Button, x589 y563 w174 h43 gGeneratorGuideClose Default vGeneratorGuideCloseButton, Close
+    Gui, Guide:Show, w800 h647, LLARS Creator Studio - Learn By Doing
     LLARS_VisualFinish("Guide")
     GuiControl, Guide:Focus, GeneratorGuideNextButton
 }
 
 Generator_GuidePageCount()
 {
-    return 5
+    return 11
 }
 
 Generator_GuidePageHeading(page)
 {
     if (page = 1)
-        return "1 of 5 - Start with your first steps"
+        return "Start with a working example"
     if (page = 2)
-        return "2 of 5 - Add and organize actions"
+        return "Make your first Click, Key, or Wait"
     if (page = 3)
-        return "3 of 5 - Fill in Setup Values"
+        return "Save a mouse position or key"
     if (page = 4)
-        return "4 of 5 - Review and create"
-    return "5 of 5 - Reopen and improve your script"
+        return "Make the script react to a color"
+    if (page = 5)
+        return "Repeat steps and make decisions"
+    if (page = 6)
+        return "Use the Banking Helper"
+    if (page = 7)
+        return "Set a safe, realistic delay"
+    if (page = 8)
+        return "Finish all required setup values"
+    if (page = 9)
+        return "Read the exact Run Order"
+    if (page = 10)
+        return "Validate, create, and review"
+    return "Reopen a saved Creator project safely"
 }
 
 Generator_UpdateGuidePage()
@@ -2000,7 +2261,8 @@ Generator_UpdateGuidePage()
     global GeneratorGuidePage
     GuiControl, Guide:Text, GeneratorGuideTitle, % Generator_GuidePageHeading(GeneratorGuidePage)
     GuiControl, Guide:Text, GeneratorGuideBody, % Generator_GuidePageText(GeneratorGuidePage)
-    GuiControl, Guide:Text, GeneratorGuidePageLabel, % "Page " . GeneratorGuidePage . " of " . Generator_GuidePageCount()
+    GuiControl, Guide:Text, GeneratorGuideTask, % Generator_GuidePageTask(GeneratorGuidePage)
+    GuiControl, Guide:Text, GeneratorGuidePageLabel, % "TASK " . GeneratorGuidePage . " OF " . Generator_GuidePageCount()
     if (GeneratorGuidePage = 1)
         GuiControl, Guide:Disable, GeneratorGuideBackButton
     else
@@ -2011,48 +2273,56 @@ Generator_UpdateGuidePage()
         GuiControl, Guide:Enable, GeneratorGuideNextButton
 }
 
-; You are already inside Guided Builder when this help is opened. Teach the
-; next useful action, not the steps that were required to open this window.
-; Keep each page small enough for static text at Windows DPI scaling.
+; Each page answers what to do, why it matters, and what the user should see.
+; Nothing here runs a script, writes source, or bypasses Creator validation.
 Generator_GuidePageText(page)
 {
     if (page = 1)
-    {
-        text := "You are already in Guided Builder. Nothing will click or type while you are building your script.`n`n"
-        text .= "An example is the easiest start: close this guide and click Start From Example at the top of Build Actions. Choose Basic Repeating (or another example that fits your task).`n`n"
-        text .= "The example fills in a starting list of steps. You can edit or remove them. You do not need to type any code.`n`n"
-        text .= "Want to build from scratch instead? Skip the example and choose a Step type and Do this, then click Set Up This Step."
-    }
-    else if (page = 2)
-    {
-        text := "On Build Actions, pick a Step type (such as Mouse, Keyboard, or Timing). Choose Do this and read What this step does and When your script runs.`n`n"
-        text .= "Click Set Up This Step. Answer the questions in the editor, then Save Step. For a key press, use Choose a Key from the List; for a click, choose a saved location.`n`n"
-        text .= "Your numbered list shows execution order, top to bottom. Double-click a step to edit it. Use Move Up and Move Down to reorder it. Click Run Order to read exactly when each wait and key press happens.`n`n"
-        text .= "Optional progress messages tell you what is happening; they do not perform the action themselves."
-    }
-    else if (page = 3)
-    {
-        text := "Some steps need values you set once and reuse: a mouse location, hotkey, color, or delay.`n`n"
-        text .= "Click Review & Save, then Edit Setup Values. Fill in the named entries required by your steps. A click location may use a small area so LLARS can vary the exact click point.`n`n"
-        text .= "Timing values are entered in seconds by default: 2 means 2 seconds. LLARS saves milliseconds in Config.ini automatically (2 seconds = 2000 ms). Read Run Order to see which action each wait delays.`n`n"
-        text .= "Only adding banking? Use Add Banking Steps on Build Actions. It uses the banking method already selected when you started."
-    }
-    else if (page = 4)
-    {
-        text := "Open Review & Save. Read the result under Check your script for missing information.`n`n"
-        text .= "If Errors are greater than zero, click Explain Issues. Fix the named step or Setup Value and check again. Warnings can be reviewed without blocking creation.`n`n"
-        text .= "Enter your Script name at the bottom. Click Script Details to add a description and category.`n`n"
-        text .= "For a script that uses another Windows program, choose Specific Application or Multiple Applications through Setup -> Window Targeting. The target program must be running before input actions. Legacy target app is retained for compatibility with older generated scripts.`n`n"
-        text .= "Click Read Run Order to see the actual steps, including every delay in seconds and whether Space comes BEFORE or AFTER a wait.`n`nWhen there are no blocking errors, click Create My Script. Review the destination and confirm."
-    }
-    else
-    {
-        text := "A script made here can be edited later. Open Guided Builder and choose Open Saved Script. Select a script that has its saved Creator project record.`n`n"
-        text .= "The steps and Setup Values will reappear. Make changes, review the errors again, and choose Save Changes.`n`n"
-        text .= "The generated script and setup previews on Review & Save are for checking the output, not for typing code. Edit steps or Setup Values instead.`n`n"
-        text .= "Hand-written scripts and scripts changed outside the Builder are protected from automatic rewriting."
-    }
-    return text
+        return "1. Open Starting Examples and pick a task similar to yours.`n`n2. Read its ready-made steps in Build My Steps. Double-click any step to change it.`n`n3. Keep the example until you understand the order. A blank script is also available from the opening screen."
+    if (page = 2)
+        return "1. Choose Click to use a saved mouse position, Press Key to use a keyboard key, or Wait to pause before the next step.`n`n2. Enter values in the Step editor. Fields marked * are required. The help panel explains each field.`n`n3. Save Step, then double-click it in the list to adjust it. Use Move Up/Down to change execution order."
+    if (page = 3)
+        return "1. A step that uses a saved position, hotkey or color refers to a named Setup Value, not a hard-coded coordinate.`n`n2. Open Setup Values and create or edit the matching entry. Check every name used by your steps.`n`n3. A setup value can be reused by several steps. Changing it can affect every step that references that name."
+    if (page = 4)
+        return "1. Choose a supported Color Detection or condition action from the action library; some actions appear under advanced choices.`n`n2. In Setup Values, save the target pixel location and the color you want to detect.`n`n3. Use an If/End Block around the actions that should happen when the color matches. Check the Run Order before saving."
+    if (page = 5)
+        return "1. Select Repeat or Decide to add Repeat N Times, Repeat Forever, Else, or End Block.`n`n2. Put the actions you want repeated inside the block, then add End Block.`n`n3. For conditions, put the yes-actions after If, use Else for no-actions if needed, and end with End Block. Always add a reasonable Wait in loops."
+    if (page = 6)
+        return "1. Banking Helper can add the standard LLARS banking sequence instead of making you build every banking action by hand.`n`n2. Choose a compatible banking method and review the inserted steps.`n`n3. Follow the required setup prompts. If editing an existing script, the saved banking workflow is protected against unsafe changes."
+    if (page = 7)
+        return "1. Add a Wait after the action you want to pause. New waits use names such as Wait 01 - After Click so they are easy to find in Config.ini.`n`n2. Open Setup Values and enter its minimum and maximum in SECONDS, not milliseconds.`n`n3. A Wait pauses at that exact position in the run order. It does not automatically detect a game event or confirm that an action succeeded."
+    if (page = 8)
+        return "1. Open Check & Save, then Setup Values. Use Add Missing Values for unresolved names.`n`n2. Edit mouse positions, colors, keys, and delays required by your steps.`n`n3. Return to Check & Save and choose Check Script Now. Use Help Me Fix It to open the appropriate editor for the first error. Do not create a script while required values are missing or invalid."
+    if (page = 9)
+        return "1. Open Run Order to see the exact sequence LLARS will generate.`n`n2. Confirm that clicks, waits, banking actions, repeats, If/Else and End Block are in the right places.`n`n3. Remember: one Wait only delays the next step; it does not make a condition true or guarantee a successful click."
+    if (page = 10)
+        return "1. Open Check & Save and choose Check Script Now. LLARS checks required fields and script structure, but cannot prove game actions will work.`n`n2. Read the enlarged plain-language step review. Use Help Me Fix It for the first blocker, then check again.`n`n3. Use Create My Script only after reviewing timing, target and order. Generated scripts can later send real input; test safely on a suitable screen."
+    return "1. From Creator Studio choose Open an Existing Creator Script, or use Edit Scripts in the Launcher.`n`n2. Pick the saved Creator project. LLARS checks the saved project and its matching source/config before allowing edits.`n`n3. Edit and save normally. A standalone hand-written .ahk file is not automatically converted into a Creator project."
+}
+
+Generator_GuidePageTask(page)
+{
+    if (page = 1)
+        return "TRY IT: Open Starting Examples and inspect the first step."
+    if (page = 2)
+        return "TRY IT: Start with the Click editor, save the action, then add Wait and Press Key."
+    if (page = 3)
+        return "TRY IT: Name a new mouse-position value in the Setup Value editor."
+    if (page = 4)
+        return "TRY IT: Enter the Pixel Matches condition, then set its named pixel and color."
+    if (page = 5)
+        return "TRY IT: Build a Repeat N Times block and finish it with End Block."
+    if (page = 6)
+        return "TRY IT: Open Banking Helper and review its suggested steps."
+    if (page = 7)
+        return "TRY IT: Add a Wait, then set its duration in Setup Values."
+    if (page = 8)
+        return "TRY IT: Resolve missing setup values, then run validation."
+    if (page = 9)
+        return "TRY IT: Inspect the generated Run Order without executing it."
+    if (page = 10)
+        return "TRY IT: Open Check & Save and use Help Me Fix It to reach the first required correction."
+    return "TRY IT: Reopen a saved Creator project and verify its steps."
 }
 
 ; The on-screen banking wording describes what users do; the internal values
@@ -2083,11 +2353,20 @@ Generator_ShowSequenceBuilder()
     global GeneratorSequenceIdentityButton
     global GeneratorSequenceBuildRunOrderButton, GeneratorSequenceReviewRunOrderButton
     global GeneratorSequenceTopDivider
+    global GeneratorWizardHint, GeneratorReviewPlainSummary, GeneratorReviewNextStep, GeneratorReviewStepCount
+    global GeneratorSequenceMoreButton, GeneratorSequenceTestButton, GeneratorCodePreviewButton
+    global GeneratorSequenceAddActionButton, GeneratorSequenceQuickClickButton, GeneratorSequenceQuickKeyButton
+    global GeneratorSequenceQuickWaitButton, GeneratorSequenceFlowButton
+    global GeneratorSequenceGoReviewButton, GeneratorSequenceLiveCodeButton, GeneratorReviewLiveCodeButton
+    global GeneratorSequenceBuildNavHwnd, GeneratorSequenceReviewNavHwnd
+    global GeneratorDockCode, GeneratorDockCodeHwnd, GeneratorDockTitle, GeneratorDockCard
+    global GeneratorDockVisible
 
     if !IsObject(GeneratorSequence)
         GeneratorSequence := []
     if (GeneratorSequenceHWND && WinExist("ahk_id " . GeneratorSequenceHWND))
     {
+        Gui, 1:Hide
         WinShow, % "ahk_id " . GeneratorSequenceHWND
         WinActivate, % "ahk_id " . GeneratorSequenceHWND
         return
@@ -2095,34 +2374,33 @@ Generator_ShowSequenceBuilder()
 
     GeneratorSequenceBankingMethod := Generator_BankingLabel(GeneratorSequenceFamily)
     GeneratorSequenceScriptName := GeneratorScriptName
-    Gui, Sequence:New, +OwnDialogs +Resize +MinSize1250x700 +HwndGeneratorSequenceHWND +LabelGeneratorSequence
+    Gui, Sequence:New, +OwnDialogs +Resize +MinSize1250x770 +HwndGeneratorSequenceHWND +LabelGeneratorSequence +AlwaysOnTop
     LLARS_VisualPrepare("Sequence")
-    LLARS_VisualAccent("Sequence", 1250)
-    LLARS_VisualCard("Sequence", 16, 8, 1218, 67)
-    ; Two-level header: brand and guidance left, banking and Help on one
-    ; VERTICALLY CENTERED axis inside the 67px header (y8..75).
-    Gui, Sequence:Font, s15 Bold c1B3553, Segoe UI
-    Gui, Sequence:Add, Text, x25 y9 w420 h26 BackgroundTrans, LLARS Guided Script Builder
-    Gui, Sequence:Font, s10 Bold c526885, Segoe UI
-    Gui, Sequence:Add, Text, x25 y36 w420 h22 BackgroundTrans, Choose banking type, then build and review.
-    Gui, Sequence:Font, s10 Bold c24324A, Segoe UI
+    LLARS_VisualAccent("Sequence", 1810)
+    LLARS_VisualBanner("Sequence", 1810, 78)
+    Gui, Sequence:Font, s17 Bold cFFFFFF, Bahnschrift
+    Gui, Sequence:Add, Text, x24 y9 w430 h31 BackgroundTrans, LLARS CREATOR STUDIO
+    Gui, Sequence:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, Sequence:Add, Text, x25 y42 w430 h22 BackgroundTrans, Build steps, check setup, then save.
+    Gui, Sequence:Font, s10 Bold cFFFFFF, Segoe UI
     Gui, Sequence:Add, Text, x463 y32 w102 h24 BackgroundTrans, Banking type
     Gui, Sequence:Font, s10 Norm c24324A, Segoe UI
     Gui, Sequence:Add, DropDownList, x570 y24 w300 vGeneratorSequenceBankingMethod gGeneratorSequenceFamilyChanged, Standard banking (Bank Preset)|Menu Entry Swapper (no preset)
     GuiControl, Sequence:ChooseString, GeneratorSequenceBankingMethod, %GeneratorSequenceBankingMethod%
     Gui, Sequence:Font, s10 Bold c24324A, Segoe UI
-    Gui, Sequence:Add, Button, x1000 y24 w216 h34 gGeneratorSequenceBeginnerHelp, Step-by-Step Help
+    Gui, Sequence:Add, Button, x884 y24 w175 h34 vGeneratorSequenceGoReviewButton gGeneratorSequenceReviewPage, Check & Save
+    Gui, Sequence:Add, Button, x1069 y24 w155 h34 gGeneratorSequenceBeginnerHelp, How It Works
 
-    Gui, Sequence:Font, s11 Bold c24324A, Segoe UI
-    Gui, Sequence:Add, Tab2, x20 y79 w1210 h534 vGeneratorSequencePage gGeneratorSequencePageChanged, Build Actions|Review && Save
+    Gui, Sequence:Font, s12 Bold c24324A, Segoe UI
+    Gui, Sequence:Add, Tab2, x20 y79 w1210 h602 vGeneratorSequencePage gGeneratorSequencePageChanged, BUILD|REVIEW
     Gui, Sequence:Tab, 1
     Gui, Sequence:Font, s11 Bold c24324A, Segoe UI
-    Gui, Sequence:Add, Button, x34 y116 w200 h33 gGeneratorSequenceStarterTemplates, Start From Example
-    Gui, Sequence:Add, Button, x245 y116 w200 h33 gGeneratorSequenceBankingWorkflow, Add Banking Steps
+    Gui, Sequence:Add, Button, x34 y116 w200 h33 gGeneratorSequenceStarterTemplates, Choose an Example
+    Gui, Sequence:Add, Button, x245 y116 w200 h33 gGeneratorSequenceBankingWorkflow, Banking Helper
     Gui, Sequence:Font, s10 Norm c24324A, Segoe UI
-    Gui, Sequence:Add, Text, x474 y122 w717 h23, Add an action, then arrange the run order below.
+    Gui, Sequence:Add, Text, x465 y119 w735 h37 +Wrap vGeneratorWizardHint BackgroundTrans, Start with an example or choose a step below. Nothing runs until you launch your saved script.
     Gui, Sequence:Font, s11 Bold c24324A, Segoe UI
-    Gui, Sequence:Add, Text, x34 y158 w1150 h25, 1. What would you like the script to do next?
+    Gui, Sequence:Add, Text, x34 y158 w1150 h25, Choose what your script should do next
     Gui, Sequence:Font, s11 Norm c24324A, Segoe UI
     Gui, Sequence:Add, Text, x54 y186 w105 h26, Step type
     Gui, Sequence:Add, DropDownList, x165 y182 w232 vGeneratorActionCategory gGeneratorSequenceCategoryChanged
@@ -2133,70 +2411,122 @@ Generator_ShowSequenceBuilder()
     Gui, Sequence:Add, Text, x54 y218 w740 h21, What this step does
     Gui, Sequence:Add, Text, x828 y218 w360 h21, When your script runs
     Gui, Sequence:Font, s10 Norm c24324A, Segoe UI
-    Gui, Sequence:Add, Edit, x54 y242 w753 h52 vGeneratorActionHelp ReadOnly +Wrap +VScroll, Choose a step to read what it does.
-    Gui, Sequence:Add, Edit, x828 y242 w366 h52 vGeneratorActionOutcome ReadOnly +Wrap +VScroll, You are planning your script; nothing runs while you edit.
+    Gui, Sequence:Add, Edit, x54 y242 w753 h82 vGeneratorActionHelp ReadOnly +Wrap +VScroll, Choose a step to read what it does.
+    Gui, Sequence:Add, Edit, x828 y242 w366 h82 vGeneratorActionOutcome ReadOnly +Wrap +VScroll, You are planning your script; nothing runs while you edit.
     Gui, Sequence:Font, s10 Bold c24324A, Segoe UI
-    Gui, Sequence:Add, Button, x54 y299 w173 h32 gGeneratorSequenceAddAction, Set Up This Step
-    Gui, Sequence:Add, Button, x238 y299 w146 h32 gGeneratorSequenceAddFlow, Repeat / Decide
-    Gui, Sequence:Add, Button, x394 y299 w174 h32 gGeneratorSequenceAddCustom vGeneratorSequenceCustomCode, Custom Code (Advanced)
-    Gui, Sequence:Add, Button, x579 y299 w134 h32 gGeneratorCreatorHelpOpen, More Details
-    Gui, Sequence:Add, Button, x724 y299 w154 h32 gGeneratorSequenceTestSelected, Test Step
+    Gui, Sequence:Add, Button, x54 y331 w181 h32 vGeneratorSequenceAddActionButton gGeneratorSequenceAddAction, Add This Step
+    Gui, Sequence:Add, Button, x245 y331 w120 h32 vGeneratorSequenceQuickClickButton gGeneratorSequenceQuickClick, Click
+    Gui, Sequence:Add, Button, x375 y331 w120 h32 vGeneratorSequenceQuickKeyButton gGeneratorSequenceQuickKey, Press Key
+    Gui, Sequence:Add, Button, x505 y331 w120 h32 vGeneratorSequenceQuickWaitButton gGeneratorSequenceQuickWait, Wait
+    Gui, Sequence:Add, Button, x636 y331 w170 h32 vGeneratorSequenceFlowButton gGeneratorSequenceAddFlow, Repeat or Decide
+    Gui, Sequence:Add, Button, x815 y331 w142 h32 vGeneratorSequenceMoreButton gGeneratorCreatorHelpOpen, More Details
+    Gui, Sequence:Add, Button, x966 y331 w112 h32 vGeneratorSequenceTestButton gGeneratorSequenceTestSelected, Test Step
+    Gui, Sequence:Add, Button, x1085 y331 w129 h32 gGeneratorSequenceAddCustom vGeneratorSequenceCustomCode, Advanced Code
+    Gui, Sequence:Add, Button, x1085 y331 w129 h32 vGeneratorSequenceLiveCodeButton gGeneratorDockToggle, Live Code
     Gui, Sequence:Font, s11 Bold c24324A, Segoe UI
-    Gui, Sequence:Add, Text, x34 y338 w1160 h26, 2. Arrange the steps in the order they will run (double-click one to edit it)
+    Gui, Sequence:Add, Text, x34 y370 w1160 h26, Your script, from first step to last - double-click any step to edit it
     Gui, Sequence:Font, s10 Norm c24324A, Segoe UI
-    Gui, Sequence:Add, ListView, x34 y366 w1180 h190 vGeneratorSequenceList Grid -Multi gGeneratorSequenceListEvent, #|Action|Details
+    Gui, Sequence:Add, ListView, x34 y398 w1180 h225 vGeneratorSequenceList Grid -Multi gGeneratorSequenceListEvent, #|Action|Setup / Target|Timing|Progress|Other details
     Gui, Sequence:Font, s10 Bold c24324A, Segoe UI
-    Gui, Sequence:Add, Button, x34 y568 w142 h31 vGeneratorSequenceEditButton gGeneratorSequenceEdit, Edit Step
-    Gui, Sequence:Add, Button, x184 y568 w142 h31 vGeneratorSequenceDuplicateButton gGeneratorSequenceDuplicate, Duplicate
-    Gui, Sequence:Add, Button, x334 y568 w142 h31 vGeneratorSequenceRemoveButton gGeneratorSequenceDelete, Remove
-    Gui, Sequence:Add, Button, x484 y568 w125 h31 vGeneratorSequenceUpButton gGeneratorSequenceMoveUp, Move Up
-    Gui, Sequence:Add, Button, x617 y568 w125 h31 vGeneratorSequenceDownButton gGeneratorSequenceMoveDown, Move Down
-    Gui, Sequence:Add, Button, x750 y568 w135 h31 vGeneratorSequenceClearButton gGeneratorSequenceClear, Remove All Steps
-    Gui, Sequence:Add, Button, x893 y568 w101 h31 vGeneratorSequenceBuildRunOrderButton gGeneratorSequenceRunOrder, Run Order
-    Gui, Sequence:Add, Button, x1003 y568 w211 h32 vGeneratorSequenceReviewButton gGeneratorSequenceReviewPage, Next: Check My Script
+    Gui, Sequence:Add, Button, x34 y635 w142 h31 vGeneratorSequenceEditButton gGeneratorSequenceEdit, Edit Step
+    Gui, Sequence:Add, Button, x184 y635 w142 h31 vGeneratorSequenceDuplicateButton gGeneratorSequenceDuplicate, Duplicate
+    Gui, Sequence:Add, Button, x334 y635 w142 h31 vGeneratorSequenceRemoveButton gGeneratorSequenceDelete, Remove
+    Gui, Sequence:Add, Button, x484 y635 w125 h31 vGeneratorSequenceUpButton gGeneratorSequenceMoveUp, Move Up
+    Gui, Sequence:Add, Button, x617 y635 w125 h31 vGeneratorSequenceDownButton gGeneratorSequenceMoveDown, Move Down
+    Gui, Sequence:Add, Button, x750 y635 w135 h31 vGeneratorSequenceClearButton gGeneratorSequenceClear, Remove All Steps
+    Gui, Sequence:Add, Button, x893 y635 w101 h31 vGeneratorSequenceBuildRunOrderButton gGeneratorSequenceRunOrder, Run Order
+    Gui, Sequence:Add, Button, x1003 y635 w211 h32 vGeneratorSequenceReviewButton gGeneratorSequenceReviewPage, Check & Save
 
-    GuiControl, Sequence:Hide, GeneratorSequenceCustomCode
+    Generator_LayoutActionToolbar(false)
     Gui, Sequence:Tab, 2
-    Gui, Sequence:Font, s11 Bold c24324A, Segoe UI
-    Gui, Sequence:Add, Text, x34 y120 w1120 h25, 3. Setup values your script will need
+    ; Match the main builder's navy/green hierarchy. These are three actionable
+    ; sections, not a raw code workspace; all controls remain in the existing tab.
+    Gui, Sequence:Font, s14 Bold c183352, Segoe UI
+    Gui, Sequence:Add, Text, x35 y121 w510 h31 BackgroundTrans, CHECK YOUR SCRIPT & SAVE
+    Gui, Sequence:Font, s11 Norm c526885, Segoe UI
+    Gui, Sequence:Add, Text, x560 y128 w634 h27 Right BackgroundTrans vGeneratorReviewStepCount, Review your steps, setup and safety checks before creating.
+    Gui, Sequence:Add, Text, x34 y157 w1180 h2 BackgroundADDE8A Disabled
+
+    Gui, Sequence:Font, s12 Bold c183352, Segoe UI
+    Gui, Sequence:Add, Text, x37 y168 w780 h27 BackgroundTrans, 1. SET UP THE VALUES YOUR STEPS USE
     Gui, Sequence:Font, s10 Norm c24324A, Segoe UI
-    Gui, Sequence:Add, Text, x55 y151 w833 h56 +Wrap vGeneratorSequenceCapabilitySummary, This updates automatically as you add steps and configure their values.
-    Gui, Sequence:Add, Button, x897 y153 w146 h33 gGeneratorSequenceConfigManager, Edit Setup Values
-    Gui, Sequence:Add, Button, x1050 y153 w147 h33 gGeneratorSequenceSetupPreview, What Do I Need?
-    Gui, Sequence:Font, s11 Bold c24324A, Segoe UI
-    Gui, Sequence:Add, Text, x34 y211 w1120 h25, 4. Check your script for missing information
+    Gui, Sequence:Add, Text, x54 y197 w800 h38 +Wrap BackgroundTrans vGeneratorSequenceCapabilitySummary, LLARS will list which setup values your steps need here.
+    Gui, Sequence:Font, s10 Bold c24324A, Segoe UI
+    Gui, Sequence:Add, Button, x867 y189 w158 h37 gGeneratorSequenceConfigManager, Edit Setup Values
+    Gui, Sequence:Add, Button, x1034 y189 w163 h37 gGeneratorSequenceSetupPreview, What Do I Need?
+    Gui, Sequence:Add, Text, x34 y236 w1180 h1 Disabled BackgroundDCE6ED
+
+    Gui, Sequence:Font, s12 Bold c183352, Segoe UI
+    Gui, Sequence:Add, Text, x37 y247 w760 h27 BackgroundTrans, 2. CHECK FOR MISSING VALUES OR ERRORS
     Gui, Sequence:Font, s10 Norm c24324A, Segoe UI
-    Gui, Sequence:Add, Text, x55 y243 w955 h25 vGeneratorPreflightSummary, This check updates as you change your steps.
-    Gui, Sequence:Add, Button, x876 y240 w160 h32 gGeneratorSequenceValidate, Validate Script
-    Gui, Sequence:Add, Button, x1048 y240 w149 h32 gGeneratorSequencePreflightDetails, Explain Issues
-    Gui, Sequence:Add, Edit, x55 y275 w1140 h38 vGeneratorPreflightDetails ReadOnly +Wrap
-    Gui, Sequence:Font, s11 Bold c24324A, Segoe UI
-    Gui, Sequence:Add, Text, x34 y324 w550 h24, Generated script (advanced preview)
-    Gui, Sequence:Add, Text, x634 y324 w570 h24, Generated setup file (advanced preview)
+    Gui, Sequence:Add, Text, x54 y277 w794 h24 +Wrap BackgroundTrans vGeneratorPreflightSummary, LLARS will check your script for problems.
+    Gui, Sequence:Font, s10 Bold c24324A, Segoe UI
+    Gui, Sequence:Add, Button, x867 y269 w158 h36 gGeneratorSequenceValidate, Check Script Now
+    Gui, Sequence:Add, Button, x1034 y269 w163 h36 gGeneratorSequenceFixFirst, Help Me Fix It
     Gui, Sequence:Font, s10 Norm c24324A, Segoe UI
-    Gui, Sequence:Add, Edit, x34 y353 w568 h196 vGeneratorSequencePreview ReadOnly +Wrap
-    Gui, Sequence:Add, Edit, x634 y353 w580 h196 vGeneratorConfigPreview ReadOnly +Wrap
-    Gui, Sequence:Add, Text, x34 y571 w642 h24 vGeneratorRuntimeEstimateSummary, An estimated duration appears here when LLARS can calculate one.
-    Gui, Sequence:Add, Button, x707 y568 w150 h31 vGeneratorSequenceReviewRunOrderButton gGeneratorSequenceRunOrder, Read Run Order
-    Gui, Sequence:Add, Button, x867 y568 w155 h31 vGeneratorSequenceRuntimeButton gGeneratorSequenceRuntimeDetails, Time Estimate
-    Gui, Sequence:Add, Button, x1034 y568 w180 h31 vGeneratorSequenceBackButton gGeneratorSequenceBuildPage, Back to My Steps
+    Gui, Sequence:Add, Edit, x54 y307 w1143 h43 vGeneratorPreflightDetails ReadOnly +Wrap +VScroll -Tabstop, Any missing values or safety warnings will appear here.
+    Gui, Sequence:Add, Text, x34 y354 w1180 h1 Disabled BackgroundDCE6ED
+
+    Gui, Sequence:Font, s12 Bold c183352, Segoe UI
+    Gui, Sequence:Add, Text, x37 y367 w732 h27 BackgroundTrans, 3. REVIEW WHAT YOUR SCRIPT WILL DO
+    Gui, Sequence:Font, s10 Norm c526885, Segoe UI
+    Gui, Sequence:Add, Text, x785 y370 w410 h24 Right BackgroundTrans, Read-only summary - edit steps in the first tab.
+    ; The source/config previews remain available for parity and optional View Code.
+    Gui, Sequence:Add, Edit, x54 y401 w448 h242 vGeneratorSequencePreview ReadOnly +Wrap Hidden
+    Gui, Sequence:Add, Edit, x518 y401 w446 h242 vGeneratorConfigPreview ReadOnly +Wrap Hidden
+    Gui, Sequence:Font, s12 Norm c24324A, Segoe UI
+    Gui, Sequence:Add, Edit, x54 y401 w910 h242 vGeneratorReviewPlainSummary ReadOnly +Wrap +VScroll -Tabstop, Your plain-language step summary appears here when you review your script.
+    Gui, Sequence:Font, s10 Bold c183352, Segoe UI
+    Gui, Sequence:Add, Text, x54 y653 w910 h23 +Wrap BackgroundTrans vGeneratorReviewNextStep, NEXT: Add a step, then check setup and validation.
+    Gui, Sequence:Font, s10 Norm c526885, Segoe UI
+    Gui, Sequence:Add, Text, x982 y654 w216 h22 BackgroundTrans vGeneratorRuntimeEstimateSummary, Time estimate appears here when one is available.
+    Gui, Sequence:Font, s10 Bold c24324A, Segoe UI
+    Gui, Sequence:Add, Button, x982 y401 w216 h38 vGeneratorSequenceReviewRunOrderButton gGeneratorSequenceRunOrder, Exact Run Order
+    Gui, Sequence:Add, Button, x982 y447 w216 h38 vGeneratorSequenceRuntimeButton gGeneratorSequenceRuntimeDetails, Time Estimate
+    Gui, Sequence:Add, Button, x982 y493 w216 h38 vGeneratorCodePreviewButton gGeneratorCodePreview, View Code / Config
+    Gui, Sequence:Add, Button, x982 y539 w216 h38 vGeneratorSequenceBackButton gGeneratorSequenceBuildPage, Back to Steps
+    Gui, Sequence:Add, Button, x982 y585 w216 h38 vGeneratorReviewLiveCodeButton gGeneratorDockToggle, Live Code
 
     ; Keep the saved-project picker and save-folder chooser on demand. A single
     ; compact footer makes room for more steps without enlarging the window.
     Gui, Sequence:Tab
     Gui, Sequence:Font, s10 Norm c24324A, Segoe UI
-    Gui, Sequence:Add, Text, x22 y619 w1206 h19 vGeneratorProjectStatus, New script: choose Start From Example, or add your first step above.
-    Gui, Sequence:Add, Text, x22 y642 w1206 h1 Disabled BackgroundE6ECF3 vGeneratorSequenceTopDivider
+    Gui, Sequence:Add, Text, x22 y687 w1206 h19 vGeneratorProjectStatus, New script: choose an example, or add your first step above.
+    Gui, Sequence:Add, Text, x22 y710 w1206 h1 Disabled BackgroundE6ECF3 vGeneratorSequenceTopDivider
     Gui, Sequence:Font, s10 Bold c24324A, Segoe UI
-    Gui, Sequence:Add, Text, x22 y656 w83 h25 vGeneratorSequenceScriptNameLabel, Script name
+    Gui, Sequence:Add, Text, x22 y724 w83 h25 vGeneratorSequenceScriptNameLabel, Script name
     Gui, Sequence:Font, s10 Norm c24324A, Segoe UI
-    Gui, Sequence:Add, Edit, x107 y650 w199 h29 vGeneratorSequenceScriptName hwndGeneratorSequenceScriptNameHwnd gGeneratorSequenceScriptNameChanged, %GeneratorSequenceScriptName%
+    Gui, Sequence:Add, Edit, x107 y718 w199 h29 vGeneratorSequenceScriptName hwndGeneratorSequenceScriptNameHwnd gGeneratorSequenceScriptNameChanged, %GeneratorSequenceScriptName%
     Gui, Sequence:Font, s10 Bold c24324A, Segoe UI
-    Gui, Sequence:Add, Button, x314 y649 w135 h34 vGeneratorSequenceIdentityButton gGeneratorSequenceIdentity, Script Details
-    Gui, Sequence:Add, Button, x457 y649 w168 h34 vGeneratorSequenceOpenButton gGeneratorSequenceOpenProject, Open Saved Script
-    Gui, Sequence:Add, Button, x633 y649 w142 h34 gGeneratorSequenceSaveProject vGeneratorSequenceSaveProject Disabled, Save Changes
-    Gui, Sequence:Add, Button, x783 y649 w286 h34 vGeneratorSequenceCreateButton gGeneratorSequenceCreate, Create My Script (Choose Folder)
-    Gui, Sequence:Add, Button, x1081 y649 w147 h34 vGeneratorSequenceCloseButton gGeneratorSequenceClose, Close
+    Gui, Sequence:Add, Button, x314 y717 w135 h34 vGeneratorSequenceIdentityButton gGeneratorSequenceIdentity, Script Information
+    Gui, Sequence:Add, Button, x457 y717 w168 h34 vGeneratorSequenceOpenButton gGeneratorSequenceOpenProject, Open Saved Script
+    Gui, Sequence:Add, Button, x633 y717 w142 h34 gGeneratorSequenceSaveProject vGeneratorSequenceSaveProject Disabled, Save Changes
+    Gui, Sequence:Add, Button, x783 y717 w286 h34 vGeneratorSequenceCreateButton gGeneratorSequenceCreate, Create My Script
+    Gui, Sequence:Add, Button, x1081 y717 w147 h34 vGeneratorSequenceCloseButton gGeneratorSequenceClose, Close
+
+    ; The only way to open/close the attached dock is the blue Live Code button
+    ; in Build My Steps. No duplicate Close button, hint, or floating preview.
+    ; The dock header lives in the existing mountain banner; the body is code.
+    ; Config.ini is intentionally NOT shown here (Check & Save > View Code).
+    ; The wider, wrapped dock requires vertical scrolling only; its title is
+    ; centered on exactly the same horizontal span as the code editor.
+    dockAsset := LLARS_VisualAsset("panel_429x592.png")
+    if (dockAsset = "")
+        dockAsset := LLARS_VisualAsset("panel.png")
+    if (dockAsset != "")
+        Gui, Sequence:Add, Picture, x1250 y88 w550 h674 vGeneratorDockCard, %dockAsset%
+    else
+        Gui, Sequence:Add, Text, x1250 y88 w550 h674 vGeneratorDockCard BackgroundFFFFFF
+    Gui, Sequence:Font, s14 Bold cFFFFFF, Segoe UI
+    Gui, Sequence:Add, Text, x1262 y31 w526 h33 vGeneratorDockTitle Center BackgroundTrans, LIVE AHK CODE
+    Gui, Sequence:Font, s11 Norm c24324A, Consolas
+    Gui, Sequence:Add, Edit, x1262 y102 w526 h650 vGeneratorDockCode +HwndGeneratorDockCodeHwnd ReadOnly +Wrap +VScroll -Tabstop
+
+    ; Two large route buttons replace the awkward thin native tab labels.
+    ; The underlying AHK Tab2 still owns and hides each page's controls.
+    Gui, Sequence:Font, s12 Bold c24324A, Segoe UI
+    Gui, Sequence:Add, Button, x22 y80 w590 h34 +HwndGeneratorSequenceBuildNavHwnd gGeneratorSequenceBuildPage, 1   BUILD MY STEPS
+    Gui, Sequence:Add, Button, x620 y80 w607 h34 +HwndGeneratorSequenceReviewNavHwnd gGeneratorSequenceReviewPage, 2   CHECK & SAVE
 
     if (GeneratorOpenProjectPath != "")
     {
@@ -2209,10 +2539,18 @@ Generator_ShowSequenceBuilder()
     Generator_RefreshActionLibrary(false)
     Generator_ReconcileConfigRequirements(false)
     Generator_RefreshSequence()
+    Generator_UpdateWizardCoach()
+    ; The launch choices and builder are successive steps, not two competing windows.
+    Gui, 1:Hide
     ; Grow the step list and previews when the builder is resized.
-    Gui, Sequence:Show, w1250 h700, LLARS Guided Script Builder
+    GeneratorDockVisible := false
+    ; Never reveal the pane accidentally when the main GUI is manually widened.
+    for _, control in ["GeneratorDockCard", "GeneratorDockTitle", "GeneratorDockCode"]
+        GuiControl, Sequence:Hide, %control%
+    Gui, Sequence:Show, w1250 h770, LLARS Guided Script Builder
     LLARS_VisualFinish("Sequence")
     LLARS_VisualWindow(GeneratorSequenceHWND)
+    Generator_UpdateBuilderNavigation(1)
     GuiControl, Sequence:Focus, GeneratorSequenceScriptName
     ; Focus the name, with no text highlighted and the caret at the end.
     SendMessage, 0xB1, -1, -1,, % "ahk_id " . GeneratorSequenceScriptNameHwnd
@@ -2221,26 +2559,403 @@ Generator_ShowSequenceBuilder()
 ; Keep action lists, preview panes, and their associated controls in sync.
 ; Move ALL separators with their corresponding footer controls; otherwise a
 ; resized Review tab visually draws a divider through its buttons.
+; UI-only guidance. The authoritative action catalog, project writer and
+; Creator preflight remain unchanged by this presentation layer.
+Generator_QuickAction(functionName)
+{
+    entry := LLARS_CreatorAPIGet(functionName)
+    if !IsObject(entry) || !entry.GeneratorSafe || entry.AdvancedOnly
+    {
+        MsgBox, 0x40030, LLARS Creator Studio, The selected action is not available. Choose an action from the catalog instead.
+        return
+    }
+    Generator_OpenActionEditor(0, functionName)
+}
+
+Generator_UpdateWizardCoach()
+{
+    global GeneratorSequence, GeneratorSequenceHWND, GeneratorWizardHint, GeneratorOpenProjectPath
+    if !(GeneratorSequenceHWND && WinExist("ahk_id " . GeneratorSequenceHWND))
+        return
+    count := IsObject(GeneratorSequence) ? GeneratorSequence.Length() : 0
+    if (count = 0)
+        hint := "YOUR NEXT STEP: Choose an example, or pick an action below and select Add This Step."
+    else if (count = 1)
+        hint := "1 step added. Add another action or select Check & Save when ready."
+    else
+        hint := count . " steps ready. Double-click a step to edit it, or move it into the right order."
+    if (GeneratorOpenProjectPath != "")
+        hint .= "  You are editing a saved project."
+    GuiControl, Sequence:, GeneratorWizardHint, %hint%
+    for _, button in ["GeneratorSequenceEditButton", "GeneratorSequenceDuplicateButton"
+        , "GeneratorSequenceRemoveButton", "GeneratorSequenceUpButton", "GeneratorSequenceDownButton"
+        , "GeneratorSequenceClearButton", "GeneratorSequenceBuildRunOrderButton"]
+    {
+        if (count = 0)
+            GuiControl, Sequence:Disable, %button%
+        else
+            GuiControl, Sequence:Enable, %button%
+    }
+}
+
+Generator_UpdateReviewSummary(report := "")
+{
+    global GeneratorSequence, GeneratorSequenceHWND, GeneratorScriptName
+    if !(GeneratorSequenceHWND && WinExist("ahk_id " . GeneratorSequenceHWND))
+        return
+    if !IsObject(report)
+        report := Generator_RunCreatorPreflight(false)
+    count := IsObject(GeneratorSequence) ? GeneratorSequence.Length() : 0
+    name := Trim(GeneratorScriptName)
+    if (name = "")
+        name := "(name not entered yet)"
+    result := "YOUR SCRIPT: " . name . "`r`n"
+    result .= count . " steps in execution order. Read down to see what LLARS will do.`r`n"
+    result .= "Each Wait pauses BEFORE the following action; a Wait does not check whether an action succeeded.`r`n"
+    result .= "---------------------------------------------------------------`r`n"
+    if (count = 0)
+        result .= "No steps yet. Go back and choose an example or add your first action.`r`n"
+    else
+    {
+        for index, node in GeneratorSequence
+        {
+            if (index > 50)
+            {
+                result .= "... plus " . (count - 50) . " more steps. Open Exact Run Order to see every action.`r`n"
+                break
+            }
+            description := Generator_ReviewHumanStep(node, index)
+            result .= index . ". " . description . "`r`n"
+        }
+    }
+    result .= "`r`nBEFORE USING YOUR SCRIPT: Check required setup, game focus, timing and step order; test on a safe screen first. LLARS can check your settings and structure, not guarantee success in the game."
+    GuiControl, Sequence:, GeneratorReviewPlainSummary, %result%
+    GuiControl, Sequence:, GeneratorReviewStepCount, % count . (count = 1 ? " step" : " steps") . "  |  " . report.Errors . " errors  |  " . report.Warnings . " warnings"
+    if (count = 0)
+        next := "NEXT: Return to Build My Steps and add your first action."
+    else if (report.Errors)
+        next := "FIX FIRST: " . Generator_ReviewFirstFix(report)
+    else if (report.Warnings)
+        next := "NEXT: Review the warnings; save only when the steps look right."
+    else
+        next := "SETUP CHECK PASSED: Review step order, save, then safely test before trusting the script."
+    GuiControl, Sequence:, GeneratorReviewNextStep, %next%
+}
+
+; Human-facing wording is derived from the real catalog and actual saved
+; timing ranges. This describes the planned sequence, not a live game test.
+; A wait's number in the execution review is its order among waits,
+; not the overall script line. Existing saved Config.ini names remain stable.
+Generator_ExecutionWaitOrdinal(stepIndex)
+{
+    global GeneratorSequence
+    ordinal := 0
+    for index, item in GeneratorSequence
+    {
+        if (index > stepIndex)
+            break
+        if Generator_IsConfiguredWait(item)
+            ordinal++
+    }
+    return ordinal
+}
+
+; Display hotkey actions in execution order, like named waits. The
+; configured section (e.g. Bank Preset) remains untouched for compatibility.
+Generator_ExecutionHotkeyOrdinal(stepIndex)
+{
+    global GeneratorSequence
+    ordinal := 0
+    for index, item in GeneratorSequence
+    {
+        if (index > stepIndex)
+            break
+        if (IsObject(item) && item.HasKey("Function") && item.Function = "LLARS_PressHotkey")
+            ordinal++
+    }
+    return ordinal
+}
+
+Generator_ReviewHumanStep(node, index)
+{
+    if (node.Kind = "custom")
+        return "ADVANCED CODE - cannot be fully checked by the no-code validator. Review before running."
+    if (node.Kind = "flow")
+        return Generator_RunOrderActionLabel(node) . (node.FlowType = "repeat_n" ? " (" . node.Count . " times)" : "")
+    if (Generator_IsConfiguredWait(node))
+    {
+        name := node.Values.HasKey("section") ? node.Values.section : "(missing delay name)"
+        ordinal := Generator_ExecutionWaitOrdinal(index)
+        return "Wait #" . ordinal . ": " . Generator_TimingRangeLabel(name) . " [" . name . "] BEFORE: " . Generator_RunOrderNextAction(index)
+    }
+    return Generator_RunOrderActionLabel(node)
+}
+
+; Help the user reach the appropriate existing editor for the FIRST actual
+; blocking issue. Never silently "fix" source or generate an unverified script.
+Generator_ReviewOpenFirstFix()
+{
+    global GeneratorSequenceScriptName
+    report := Generator_RunCreatorPreflight(true)
+    Generator_DisplayCreatorPreflight(report)
+    Generator_UpdateReviewSummary(report)
+    if (!report.Errors)
+    {
+        MsgBox, 0x40040, LLARS Creator Check, No blocking errors remain. Read any warnings and review your step order before saving. Real in-game testing is still necessary.
+        return
+    }
+    first := ""
+    for _, issue in report.Issues
+    {
+        if (issue.Severity = "Error")
+        {
+            first := issue
+            break
+        }
+    }
+    if !IsObject(first)
+        return
+    code := first.Code
+    if (code = "IDENTITY")
+    {
+        ; Destination/name issues belong in the visible script-name field, not
+        ; Script Information. Keep the blocker readable and show the right control.
+        Generator_SelectBuilderPage(2)
+        GuiControl, Sequence:, GeneratorReviewNextStep, % "FIX THIS FIRST: " . first.Text
+        GuiControl, Sequence:Focus, GeneratorSequenceScriptName
+    }
+    else if (code = "SCRIPT_METADATA" || code = "SELECTOR_REGISTRY")
+        Generator_ShowScriptDetails()
+    else if (code = "EXTERNAL_SOURCE")
+        Generator_OpenExistingCreatorProject()
+    else if (code = "CONFIG" || code = "CONFIG_NAME" || code = "CAPABILITY_SCAN")
+        Generator_ShowConfigManager()
+    else if (InStr(code, "BANK"))
+    {
+        Generator_SelectBuilderPage(1)
+        Generator_ShowBankingWorkflow()
+    }
+    else if (code = "EMPTY_SEQUENCE" || code = "MISSING_TIMING")
+    {
+        Generator_SelectBuilderPage(1)
+        if (code = "MISSING_TIMING")
+            Generator_QuickAction("LLARS_Sleep")
+        else
+            Generator_ShowStarterTemplates()
+    }
+    else if (InStr(code, "API") || InStr(code, "ACTION") || InStr(code, "BLOCK")
+          || InStr(code, "LOOP") || code = "ELSE" || code = "END_BLOCK"
+          || code = "UNKNOWN_FLOW" || code = "RESULT_VARIABLE"
+          || code = "EMPTY_CUSTOM" || code = "UNCLOSED_BLOCK")
+    {
+        Generator_SelectBuilderPage(1)
+        ; When the validator identifies a numbered item, open that actual
+        ; action/flow editor. Merely focusing the list was not enough for beginners.
+        if RegExMatch(first.Text, "i)\b(?:item|step)\s+(\d+)", match)
+        {
+            index := match1 + 0
+            Gui, Sequence:Default
+            GuiControl, Sequence:Focus, GeneratorSequenceList
+            LV_Modify(0, "-Select")
+            LV_Modify(index, "Select Focus Vis")
+            if (code = "UNKNOWN_API" || code = "UNKNOWN_ACTION" || code = "ACTION_MODEL")
+                MsgBox, 0x40030, LLARS Creator Check, % first.Text . "`n`nThis saved action cannot be edited with the current no-code catalog. Remove the highlighted step and add a supported replacement. Your other steps are unchanged."
+            else
+                Generator_EditSelectedSequence()
+        }
+        else
+        {
+            GuiControl, Sequence:Focus, GeneratorSequenceList
+            MsgBox, 0x40040, LLARS Creator Check, % first.Text . "`n`nSelect the affected step, then choose Edit Step to correct it."
+        }
+    }
+    else
+        Generator_ShowPreflightDetails()
+}
+
+Generator_ReviewFirstFix(report)
+{
+    for _, issue in report.Issues
+    {
+        if (issue.Severity != "Error")
+            continue
+        if (issue.Code = "IDENTITY" || issue.Code = "SCRIPT_METADATA")
+            return "Enter a name at the bottom; open Script Information if more details are missing."
+        if (issue.Code = "CONFIG" || InStr(issue.Code, "TIMING") || InStr(issue.Code, "CAPABILITY"))
+            return "Choose Edit Setup Values and complete the missing named values."
+        if (InStr(issue.Code, "BLOCK") || InStr(issue.Code, "ACTION") || issue.Code = "EMPTY_SEQUENCE")
+            return "Choose Build My Steps and fix the indicated action or block."
+        if (InStr(issue.Code, "BANK"))
+            return "Review Banking Helper and confirm the chosen banking type."
+        return "Read the first error in section 2, make that correction, then Check Script Now."
+    }
+    return "Review the issues above and check again."
+}
+
+; The optional attached drawer is part of the main Builder window. Its width
+; changes only on explicit user action; the original editing panel stays put.
+Generator_LayoutActionToolbar(showAdvanced := false)
+{
+    ; The nine-button advanced row is measured to fit from x54 through x1214.
+    ; Never place Custom Code or Test Step over the persistent Live Code button.
+    if (showAdvanced)
+    {
+        positions := {GeneratorSequenceAddActionButton:[54,156]
+            , GeneratorSequenceQuickClickButton:[217,105]
+            , GeneratorSequenceQuickKeyButton:[329,116]
+            , GeneratorSequenceQuickWaitButton:[452,93]
+            , GeneratorSequenceFlowButton:[552,158]
+            , GeneratorSequenceMoreButton:[717,120]
+            , GeneratorSequenceTestButton:[844,94]
+            , GeneratorSequenceCustomCode:[945,133]
+            , GeneratorSequenceLiveCodeButton:[1085,129]}
+    }
+    else
+    {
+        positions := {GeneratorSequenceAddActionButton:[54,181]
+            , GeneratorSequenceQuickClickButton:[245,120]
+            , GeneratorSequenceQuickKeyButton:[375,120]
+            , GeneratorSequenceQuickWaitButton:[505,120]
+            , GeneratorSequenceFlowButton:[636,170]
+            , GeneratorSequenceMoreButton:[815,142]
+            , GeneratorSequenceLiveCodeButton:[1085,129]}
+    }
+    for name, pos in positions
+        GuiControl, Sequence:Move, %name%, % "x" . pos[1] . " w" . pos[2]
+    for _, name in ["GeneratorSequenceCustomCode", "GeneratorSequenceTestButton"]
+    {
+        if (showAdvanced)
+            GuiControl, Sequence:Show, %name%
+        else
+            GuiControl, Sequence:Hide, %name%
+    }
+    GuiControl, Sequence:Show, GeneratorSequenceLiveCodeButton
+}
+
+Generator_ToggleCodeDock()
+{
+    global GeneratorDockVisible
+    Generator_SetCodeDock(!GeneratorDockVisible)
+}
+
+Generator_SetCodeDock(show)
+{
+    global GeneratorSequenceHWND, GeneratorDockVisible, GeneratorSequenceLiveCodeButton, GeneratorReviewLiveCodeButton
+    global GeneratorDockCodeHwnd
+    if !(GeneratorSequenceHWND && WinExist("ahk_id " . GeneratorSequenceHWND))
+        return
+    ; The attached code dock is available on BOTH Builder pages.
+    ; Do not close it during tab navigation or while showing validation.
+    if (!!show = !!GeneratorDockVisible)
+        return
+    GeneratorDockVisible := !!show
+    for _, control in ["GeneratorDockCard", "GeneratorDockTitle", "GeneratorDockCode"]
+    {
+        if (GeneratorDockVisible)
+            GuiControl, Sequence:Show, %control%
+        else
+            GuiControl, Sequence:Hide, %control%
+    }
+    ; The right dock is clipped by the normal 1,250-wide window when closed.
+    ; Expand the SAME HWND, so the user can continue editing without another GUI.
+    width := GeneratorDockVisible ? 1810 : 1250
+    Gui, Sequence:Show, % "w" . width . " NoActivate", LLARS Guided Script Builder
+    ; Keep the expanded right edge in the monitor work area when possible.
+    SysGet, creatorWork, MonitorWorkArea
+    WinGetPos, px, py, pw, ph, % "ahk_id " . GeneratorSequenceHWND
+    if (GeneratorDockVisible && px + pw > creatorWorkRight)
+    {
+        targetX := creatorWorkRight - pw
+        if (targetX < creatorWorkLeft)
+            targetX := creatorWorkLeft
+        WinMove, % "ahk_id " . GeneratorSequenceHWND,, %targetX%, %py%
+    }
+    ; When screen space is limited, the window is still one movable workspace;
+    ; there is never an unrelated floating code window covering the Builder.
+    if (GeneratorDockVisible)
+    {
+        GuiControl, Sequence:, GeneratorSequenceLiveCodeButton, Hide Live Code
+        GuiControl, Sequence:, GeneratorReviewLiveCodeButton, Hide Live Code
+        Generator_RefreshDockCode()
+        SendMessage, 0xB1, 0, 0,, % "ahk_id " . GeneratorDockCodeHwnd
+        GuiControl, Sequence:Focus, % (Generator_CurrentBuilderPage() = 2 ? "GeneratorReviewLiveCodeButton" : "GeneratorSequenceLiveCodeButton")
+    }
+    else
+    {
+        GuiControl, Sequence:, GeneratorSequenceLiveCodeButton, Live Code
+        GuiControl, Sequence:, GeneratorReviewLiveCodeButton, Live Code
+    }
+}
+
+Generator_RefreshDockCode()
+{
+    global GeneratorDockVisible, GeneratorSequenceHWND, GeneratorDockCodeHwnd
+    if (!GeneratorDockVisible || !GeneratorSequenceHWND)
+        return
+    GuiControlGet, code, Sequence:, GeneratorSequencePreview
+    GuiControl, Sequence:, GeneratorDockCode, %code%
+}
+
+Generator_ShowCodePreview()
+{
+    global GeneratorCodePreviewHWND, GeneratorCodeSourceHwnd, GeneratorCodeConfigHwnd
+    global GeneratorLiveCodeAHK, GeneratorLiveCodeConfig, GeneratorLiveCodeCloseButton
+    if (GeneratorCodePreviewHWND && WinExist("ahk_id " . GeneratorCodePreviewHWND))
+    {
+        WinActivate, % "ahk_id " . GeneratorCodePreviewHWND
+        return
+    }
+    GuiControlGet, sourceText, Sequence:, GeneratorSequencePreview
+    GuiControlGet, configText, Sequence:, GeneratorConfigPreview
+    Gui, Preview:Destroy
+    Gui, Preview:New, +OwnDialogs +LabelGeneratorPreview +AlwaysOnTop +OwnerSequence +HwndGeneratorCodePreviewHWND
+    LLARS_VisualPrepare("Preview", 11)
+    LLARS_VisualBanner("Preview", 1050, 88)
+    LLARS_VisualCard("Preview", 16, 102, 1018, 536)
+    Gui, Preview:Font, s17 Bold cFFFFFF, Bahnschrift
+    Gui, Preview:Add, Text, x26 y20 w990 h32 Center BackgroundTrans, LIVE CODE PREVIEW
+    Gui, Preview:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, Preview:Add, Text, x24 y57 w1000 h25 Center BackgroundTrans, Read-only. Changes appear here when steps or setup values change. No code is executed.
+    Gui, Preview:Font, s11 Bold c24324A, Segoe UI
+    Gui, Preview:Add, Text, x30 y118 w465 h27 BackgroundTrans, Generated script
+    Gui, Preview:Add, Text, x550 y118 w465 h27 BackgroundTrans, Generated setup (Config.ini)
+    Gui, Preview:Font, s10 Norm c24324A, Consolas
+    Gui, Preview:Add, Edit, x30 y150 w484 h401 vGeneratorLiveCodeAHK +HwndGeneratorCodeSourceHwnd ReadOnly +HScroll +VScroll, %sourceText%
+    Gui, Preview:Add, Edit, x534 y150 w484 h401 vGeneratorLiveCodeConfig +HwndGeneratorCodeConfigHwnd ReadOnly +HScroll +VScroll, %configText%
+    Gui, Preview:Font, s11 Bold c24324A, Segoe UI
+    Gui, Preview:Add, Button, x855 y591 w165 h38 vGeneratorLiveCodeCloseButton gGeneratorPreviewClose, Close
+    Gui, Preview:Show, w1050 h647, LLARS Creator - Live Code Preview
+    LLARS_VisualFinish("Preview")
+    ; Windows often selects all text in the first Edit on first show. Avoid
+    ; that distraction on BOTH read-only views and put focus on Close.
+    SendMessage, 0xB1, 0, 0,, % "ahk_id " . GeneratorCodeSourceHwnd
+    SendMessage, 0xB1, 0, 0,, % "ahk_id " . GeneratorCodeConfigHwnd
+    GuiControl, Preview:Focus, GeneratorLiveCodeCloseButton
+}
+
 Generator_ResizeBuilder(height)
 {
-    extra := height - 700
+    extra := height - 770
     if (extra < 0)
         extra := 0
-    GuiControl, Sequence:Move, GeneratorSequencePage, % "h" . (534 + extra)
-    GuiControl, Sequence:Move, GeneratorSequenceList, % "h" . (190 + extra)
-    GuiControl, Sequence:Move, GeneratorSequencePreview, % "h" . (196 + extra)
-    GuiControl, Sequence:Move, GeneratorConfigPreview, % "h" . (196 + extra)
-    for control, y in {GeneratorSequenceEditButton:568, GeneratorSequenceDuplicateButton:568
-        , GeneratorSequenceRemoveButton:568, GeneratorSequenceUpButton:568
-        , GeneratorSequenceDownButton:568, GeneratorSequenceClearButton:568
-        , GeneratorSequenceBuildRunOrderButton:568, GeneratorSequenceReviewButton:568
-        , GeneratorRuntimeEstimateSummary:571, GeneratorSequenceReviewRunOrderButton:568
-        , GeneratorSequenceRuntimeButton:568, GeneratorSequenceBackButton:568
-        , GeneratorSequenceOpenButton:649, GeneratorSequenceSaveProject:649
-        , GeneratorSequenceCreateButton:649, GeneratorSequenceCloseButton:649
-        , GeneratorSequenceScriptNameLabel:656, GeneratorSequenceScriptName:650
-        , GeneratorSequenceIdentityButton:649
-        , GeneratorSequenceTopDivider:642, GeneratorProjectStatus:619}
+    GuiControl, Sequence:Move, GeneratorSequencePage, % "h" . (602 + extra)
+    GuiControl, Sequence:Move, GeneratorSequenceList, % "h" . (225 + extra)
+    GuiControl, Sequence:Move, GeneratorSequencePreview, % "h" . (242 + extra)
+    GuiControl, Sequence:Move, GeneratorConfigPreview, % "h" . (242 + extra)
+    GuiControl, Sequence:Move, GeneratorReviewPlainSummary, % "h" . (242 + extra)
+    GuiControl, Sequence:Move, GeneratorDockCode, % "h" . (650 + extra)
+    GuiControl, Sequence:Move, GeneratorDockCard, % "h" . (674 + extra)
+    for control, y in {GeneratorSequenceEditButton:635, GeneratorSequenceDuplicateButton:635
+        , GeneratorSequenceRemoveButton:635, GeneratorSequenceUpButton:635
+        , GeneratorSequenceDownButton:635, GeneratorSequenceClearButton:635
+        , GeneratorSequenceBuildRunOrderButton:635, GeneratorSequenceReviewButton:635
+        , GeneratorReviewNextStep:653, GeneratorRuntimeEstimateSummary:654, GeneratorSequenceReviewRunOrderButton:401
+        , GeneratorSequenceRuntimeButton:447, GeneratorCodePreviewButton:493, GeneratorSequenceBackButton:539
+        , GeneratorSequenceOpenButton:717, GeneratorSequenceSaveProject:717
+        , GeneratorSequenceCreateButton:717, GeneratorSequenceCloseButton:717
+        , GeneratorSequenceScriptNameLabel:724, GeneratorSequenceScriptName:718
+        , GeneratorSequenceIdentityButton:717
+        , GeneratorSequenceTopDivider:710, GeneratorProjectStatus:687}
         GuiControl, Sequence:Move, %control%, % "y" . (y + extra)
 }
 
@@ -2278,7 +2993,7 @@ Generator_ApplyUserBankingChoice(family)
         if (IsObject(node) && node.HasKey("BankingWorkflow"))
         {
             Generator_RevertBankingChoice()
-            MsgBox, 48, LLARS Banking Type, This script already contains banking steps. Use Add Banking Steps, then Change Banking Method, to convert those steps safely.
+            MsgBox, 0x40030, LLARS Banking Type, This script already contains banking steps. Use Add Banking Steps, then Change Banking Method, to convert those steps safely.
             return false
         }
     }
@@ -2304,7 +3019,7 @@ Generator_SetSequenceFamily(family)
     if (GeneratorOpenProjectPath != "" && family != GeneratorSequenceFamily)
     {
         GuiControl, Sequence:ChooseString, GeneratorSequenceBankingMethod, % Generator_BankingLabel(GeneratorSequenceFamily)
-        MsgBox, 48, LLARS Guided Script Builder, The banking method cannot be changed while editing an existing script. Create a new script for the other method.
+        MsgBox, 0x40030, LLARS Guided Script Builder, The banking method cannot be changed while editing an existing script. Create a new script for the other method.
         return false
     }
 	if (family != "Normal" && family != "MES")
@@ -2430,7 +3145,7 @@ Generator_ShowBankingWorkflow()
 		return
 	}
 	GeneratorBankingChoice := GeneratorSequenceFamily = "MES" ? "Menu Entry Swapper" : "Standard (Bank Preset)"
-	Gui, Banking:New, +OwnDialogs +HwndGeneratorBankingHWND +LabelGeneratorBanking
+	Gui, Banking:New, +OwnDialogs +HwndGeneratorBankingHWND +LabelGeneratorBanking +AlwaysOnTop +OwnerSequence
 	LLARS_VisualPrepare("Banking")
 	LLARS_VisualAccent("Banking", 576)
 	Gui, Banking:Font, s11 Bold c24324A, Segoe UI
@@ -2505,7 +3220,7 @@ Generator_ApplyBankingWorkflow(convert := false)
 	steps := Generator_BuildBankingSequence(mode, error)
 	if !IsObject(steps)
 	{
-		MsgBox, 16, LLARS Banking, %error%
+		MsgBox, 0x40010, LLARS Banking, %error%
 		return
 	}
 	oldFamily := GeneratorSequenceFamily
@@ -2516,15 +3231,15 @@ Generator_ApplyBankingWorkflow(convert := false)
 	{
 		if !Generator_BankingWorkflowRange(currentMode, start, count) || !Generator_BankingIsUnmodified(currentMode, start, count)
 		{
-			MsgBox, 48, LLARS Banking, Only a complete, unmodified Generator-created banking workflow can be converted. Edited steps must be handled manually.
+			MsgBox, 0x40030, LLARS Banking, Only a complete, unmodified Generator-created banking workflow can be converted. Edited steps must be handled manually.
 			return
 		}
 		if (currentMode = mode)
 		{
-			MsgBox, 64, LLARS Banking, This workflow already uses that banking method.
+			MsgBox, 0x40040, LLARS Banking, This workflow already uses that banking method.
 			return
 		}
-		MsgBox, 36, LLARS Banking, % "Convert the " . currentMode . " banking steps to " . mode . "?`n`nUnused Generator-owned Bank Preset and Preset Wait configuration will be removed if converting to MES. Other actions are preserved."
+		MsgBox, 0x40024, LLARS Banking, % "Convert the " . currentMode . " banking steps to " . mode . "?`n`nUnused Generator-owned Bank Preset and Preset Wait configuration will be removed if converting to MES. Other actions are preserved."
 		IfMsgBox, No
 			return
 		updated := []
@@ -2542,10 +3257,10 @@ Generator_ApplyBankingWorkflow(convert := false)
 		for _, node in GeneratorSequence
 			if IsObject(node) && node.HasKey("BankingWorkflow")
 			{
-				MsgBox, 48, LLARS Banking, A managed banking workflow already exists. Use Convert Workflow rather than adding another one.
+				MsgBox, 0x40030, LLARS Banking, A managed banking workflow already exists. Use Convert Workflow rather than adding another one.
 				return
 			}
-		MsgBox, 36, LLARS Banking, % "Append " . mode . " banking steps to this Sequence Builder project and select the corresponding output family?"
+		MsgBox, 0x40024, LLARS Banking, % "Append " . mode . " banking steps to this Sequence Builder project and select the corresponding output family?"
 		IfMsgBox, No
 			return
 		updated := []
@@ -2577,7 +3292,7 @@ Generator_ApplyBankingWorkflow(convert := false)
 		GeneratorConfigSections := oldSections
 		GeneratorConfigRequirements := oldRequirements
 		Generator_SetSequenceFamily(oldFamily)
-		MsgBox, 48, LLARS Banking, % "Cannot apply workflow; original work preserved.`n`n" . Generator_PreflightFormat(report, 8)
+		MsgBox, 0x40030, LLARS Banking, % "Cannot apply workflow; original work preserved.`n`n" . Generator_PreflightFormat(report, 8)
 		return
 	}
 	Generator_RefreshSequence()
@@ -2656,18 +3371,23 @@ Generator_ShowStarterTemplates()
 		GeneratorStarterLookup[entry.DisplayName] := index
 		names .= (names = "" ? "" : "|") . entry.DisplayName
 	}
-	Gui, Starter:New, +OwnDialogs +HwndGeneratorStarterHWND +LabelGeneratorStarter
-	LLARS_VisualPrepare("Starter")
-	LLARS_VisualAccent("Starter", 680)
-	Gui, Starter:Font, s12 Bold c24324A, Segoe UI
-	Gui, Starter:Add, Text, x20 y15 w660 h28 Center, Choose a Starting Example
-	Gui, Starter:Font, s10 Norm c24324A, Segoe UI
-	Gui, Starter:Add, Text, x20 y51 w645 h52 +Wrap, Choose an example close to what you want to automate. You can change, reorder or remove every step after loading it.
-	Gui, Starter:Add, DropDownList, x20 y112 w640 vGeneratorStarterChoice gGeneratorStarterChoiceChanged Choose1, %names%
-	Gui, Starter:Add, Edit, x20 y151 w640 h280 vGeneratorStarterPreview ReadOnly +Wrap
-	Gui, Starter:Add, Button, x180 y448 w155 h33 gGeneratorStarterLoad, Use This Example
-	Gui, Starter:Add, Button, x360 y448 w155 h33 gGeneratorStarterCancel, Cancel
-	Gui, Starter:Show, w680 h499, LLARS Starting Examples
+	Gui, Starter:New, +OwnDialogs +HwndGeneratorStarterHWND +LabelGeneratorStarter +AlwaysOnTop +OwnerSequence
+    LLARS_VisualPrepare("Starter", 11)
+    LLARS_VisualBanner("Starter", 720, 94)
+    LLARS_VisualCard("Starter", 18, 105, 684, 433)
+    Gui, Starter:Font, s17 Bold cFFFFFF, Bahnschrift
+    Gui, Starter:Add, Text, x20 y20 w680 h35 Center BackgroundTrans, PICK A STARTING EXAMPLE
+    Gui, Starter:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, Starter:Add, Text, x30 y59 w660 h25 Center BackgroundTrans, Every action can be changed or removed later.
+    Gui, Starter:Font, s11 Bold c24324A, Segoe UI
+    Gui, Starter:Add, Text, x33 y120 w650 h25 BackgroundTrans, What do you want to automate?
+    Gui, Starter:Font, s11 Norm c24324A, Segoe UI
+    Gui, Starter:Add, DropDownList, x33 y151 w653 vGeneratorStarterChoice gGeneratorStarterChoiceChanged Choose1, %names%
+    Gui, Starter:Add, Edit, x33 y195 w653 h290 vGeneratorStarterPreview ReadOnly +Wrap +VScroll
+    Gui, Starter:Font, s11 Bold c24324A, Segoe UI
+    Gui, Starter:Add, Button, x33 y497 w311 h38 gGeneratorStarterLoad, Use This Example
+    Gui, Starter:Add, Button, x357 y497 w329 h38 gGeneratorStarterCancel, Cancel
+    Gui, Starter:Show, w720 h553, LLARS - Starting Examples
 	LLARS_VisualFinish("Starter")
 	Gui, Starter:Submit, NoHide
 	Generator_UpdateStarterPreview()
@@ -2705,12 +3425,42 @@ Generator_UpdateStarterPreview()
 		text .= index . ". " . label . "`r`n"
 	}
 	text .= "`r`n" . template.Notes
-	text .= "`r`n`r`nNext: edit these steps, fill in any required Setup Values, then check Review & Save before running."
+	text .= "`r`n`r`nNext: edit these steps, fill in any required Setup Values, then check Check & Save before running."
 	GuiControl, Starter:, GeneratorStarterPreview, %text%
 }
 
 ; Resolve the source-of-truth parameter schema for each starter action.
 ; Never accept an unknown/unsafe API or unknown parameter from template data.
+; A Wait's Config.ini section should identify both its step number and
+; the action before it, instead of sharing vague [Action Delay] sections.
+; Names are stable within the example and remain editable later.
+Generator_StarterWaitName(index, sequence)
+{
+    previous := "Start"
+    position := sequence.Length()
+    while (position > 0)
+    {
+        node := sequence[position]
+        if (node.Kind != "flow" && node.HasKey("Function"))
+        {
+            entry := LLARS_CreatorAPIGet(node.Function)
+            if (IsObject(entry) && entry.PreviewKind != "status" && node.Function != "LLARS_Sleep")
+            {
+                previous := entry.DisplayName
+                break
+            }
+        }
+        position--
+    }
+    previous := RegExReplace(previous, "[^A-Za-z0-9 ]", "")
+    previous := SubStr(Trim(previous), 1, 26)
+    waitOrdinal := 1
+    for _, prior in sequence
+        if (Generator_IsConfiguredWait(prior))
+            waitOrdinal++
+    return "Wait " . Format("{:02}", waitOrdinal) . " - After " . previous
+}
+
 Generator_BuildStarterSequence(template, ByRef error)
 {
 	error := ""
@@ -2743,6 +3493,8 @@ Generator_BuildStarterSequence(template, ByRef error)
 		for _, param in entry.Parameters
 		{
 			value := spec.Values.HasKey(param.Name) ? spec.Values[param.Name] : Generator_SuggestParamValue(param)
+			if (spec.Function = "LLARS_Sleep" && param.Type = "config_timing_range")
+				value := Generator_StarterWaitName(index, sequence)
 			if ((param.Required && Trim(value) = "") || !Generator_ValidateParamValue(param, value, paramError))
 			{
 				error := "Invalid template parameter at item " . index . ": " . param.Name
@@ -2798,19 +3550,19 @@ Generator_LoadSelectedStarter()
 	candidate := Generator_BuildStarterSequence(template, templateError)
 	if !IsObject(candidate)
 	{
-		MsgBox, 16, LLARS Creator Templates, % "Cannot load this template: " . templateError
+		MsgBox, 0x40010, LLARS Creator Templates, % "Cannot load this template: " . templateError
 		return
 	}
 	if (GeneratorSequence.Length() > 0 || Generator_ConfigHasSections())
 	{
-		MsgBox, 36, LLARS Creator Templates, Replace the current Sequence Builder actions AND project-owned Config.ini sections with this starter template?`n`nChoose No to preserve your existing work.
+		MsgBox, 0x40024, LLARS Creator Templates, Replace the current Sequence Builder actions AND project-owned Config.ini sections with this starter template?`n`nChoose No to preserve your existing work.
 		IfMsgBox, No
 			return
 	}
     if ((template.BankingMode = "Normal" || template.BankingMode = "MES") && template.BankingMode != GeneratorSequenceFamily)
     {
         label := Generator_BankingLabel(template.BankingMode)
-        MsgBox, 36, LLARS Banking Type, % "This example uses " . label . ".`n`nSwitch your banking type to match it? No keeps your current script unchanged."
+        MsgBox, 0x40024, LLARS Banking Type, % "This example uses " . label . ".`n`nSwitch your banking type to match it? No keeps your current script unchanged."
         IfMsgBox, No
             return
     }
@@ -2843,16 +3595,35 @@ Generator_LoadSelectedStarter()
 		GeneratorConfigSections := oldSections
 		GeneratorConfigRequirements := oldRequirements
 		Generator_SetSequenceFamily(oldFamily)
-		MsgBox, 16, LLARS Creator Templates, % "This template failed Creator Preflight and was not loaded:`n`n" . Generator_PreflightFormat(result, 10)
+		MsgBox, 0x40010, LLARS Creator Templates, % "This template failed Creator Preflight and was not loaded:`n`n" . Generator_PreflightFormat(result, 10)
 		return
 	}
 	if (GeneratorConfigHWND && WinExist("ahk_id " . GeneratorConfigHWND))
 		Generator_RefreshConfigManager()
 	Generator_RefreshSequence()
-	GuiControl, Sequence:Choose, GeneratorSequencePage, 1
+	Generator_SelectBuilderPage(1)
 	Gui, Starter:Destroy
 	GeneratorStarterHWND := 0
-	MsgBox, 64, LLARS Creator Templates, % template.DisplayName . " loaded. Double-click the actions to edit them. Use Setup Values to configure required settings, then Review & Save to check for errors."
+    GuiControl, Sequence:, GeneratorWizardHint, % "Example loaded: " . template.DisplayName . ". Double-click a step to change it, or choose Check & Save."
+}
+
+Generator_DisplayActionCategory(category)
+{
+    ; Presentation only. Keep actual catalog category and saved Creator APIs stable.
+    if (category = "Conditions")
+        return "Pixel Checks"
+    if (category = "Timing")
+        return "Waits & Timers"
+    return category
+}
+
+Generator_DisplayActionName(entry)
+{
+    if (entry.Name = "LLARS_Sleep")
+        return "Wait - Named Delay"
+    if (entry.Name = "LLARS_RandomSleep")
+        return "Optional Random Break"
+    return entry.DisplayName
 }
 
 Generator_RefreshActionLibrary(showAdvanced := false)
@@ -2866,7 +3637,7 @@ Generator_RefreshActionLibrary(showAdvanced := false)
 	for _, entry in actions
 	{
 		GeneratorActionCatalog[entry.Name] := entry
-		categoryMap[entry.Category] := true
+        categoryMap[Generator_DisplayActionCategory(entry.Category)] := true
 	}
 
 	categoryList := ""
@@ -2891,13 +3662,14 @@ Generator_RefreshActionChoices(category)
 	global GeneratorActionCatalog, GeneratorActionLookup, GeneratorActionChoice
 
 	displayList := ""
-	for name, entry in GeneratorActionCatalog
-	{
-		if (entry.Category != category)
-			continue
-		GeneratorActionLookup[category . "|" . entry.DisplayName] := name
-		displayList .= (displayList = "" ? "" : "|") . entry.DisplayName
-	}
+    for name, entry in GeneratorActionCatalog
+    {
+        if (Generator_DisplayActionCategory(entry.Category) != category)
+            continue
+        displayName := Generator_DisplayActionName(entry)
+        GeneratorActionLookup[category . "|" . displayName] := name
+        displayList .= (displayList = "" ? "" : "|") . displayName
+    }
 	Sort, displayList, D|
 	previousAction := GeneratorActionChoice
 	GuiControl, Sequence:, GeneratorActionChoice, % "|" . displayList
@@ -2913,59 +3685,117 @@ Generator_RefreshActionChoices(category)
 
 Generator_UpdateActionHelp(category, displayName)
 {
-	global GeneratorActionLookup, GeneratorActionCatalog
-	key := category . "|" . displayName
-	if !GeneratorActionLookup.HasKey(key)
-	{
-		GuiControl, Sequence:, GeneratorActionHelp, Choose a step to see its explanation.
-		GuiControl, Sequence:, GeneratorActionOutcome, Nothing runs while you are choosing steps.
-		return
-	}
-	name := GeneratorActionLookup[key]
-	entry := GeneratorActionCatalog[name]
+    global GeneratorActionLookup, GeneratorActionCatalog
+    key := category . "|" . displayName
+    if !GeneratorActionLookup.HasKey(key)
+    {
+        GuiControl, Sequence:, GeneratorActionHelp, Choose a step to see its explanation.
+        GuiControl, Sequence:, GeneratorActionOutcome, Nothing runs while you are choosing steps.
+        return
+    }
+    entry := GeneratorActionCatalog[GeneratorActionLookup[key]]
+    ; Display the SELECTED function's own authoritative description first.
+    ; The old generic mouse/action category wording hid the useful explanation.
     help := Generator_BeginnerActionPurpose(entry)
-    if (entry.Purpose != "")
-        help .= "`r`n`r`nMore detail: " . entry.Purpose
-	if (IsObject(entry.ConfigDependencies) && entry.ConfigDependencies.Length())
-	{
-		dependencies := ""
-		for _, dependency in entry.ConfigDependencies
-			dependencies .= (dependencies = "" ? "" : ", ") . dependency
-		help .= "`r`nSaved values needed: " . dependencies
-	}
-	GuiControl, Sequence:, GeneratorActionHelp, %help%
-	outcome := Generator_ActionOutcomeText(entry)
-	GuiControl, Sequence:, GeneratorActionOutcome, %outcome%
+    if (IsObject(entry.ConfigDependencies) && entry.ConfigDependencies.Length())
+    {
+        dependencies := ""
+        for _, dependency in entry.ConfigDependencies
+            dependencies .= (dependencies = "" ? "" : ", ") . dependency
+        help .= "`r`nSetup values: " . dependencies . " (Edit Setup Values)"
+    }
+    GuiControl, Sequence:, GeneratorActionHelp, %help%
+    GuiControl, Sequence:, GeneratorActionOutcome, % Generator_ActionOutcomeText(entry)
 }
 
-; Beginner-facing behavior comes from catalog properties, not a duplicate API list.
+; The action catalog is the source of truth for EVERY basic and advanced
+; option. Extra text below is limited to clarifying actual runtime semantics
+; verified in the framework; it is not a second catalog of action signatures.
 Generator_BeginnerActionPurpose(entry)
 {
-    if (entry.PreviewKind = "status")
-        return "Shows what the script is currently doing. These words are displayed to you; they do not click or open anything."
-    if (entry.Category = "Timing")
-        return "Adds a pause between steps. You can adjust saved delays in Edit Setup Values."
-    if (entry.PerformsInput)
-        return "Performs a mouse or keyboard action. When you set up this step, you can also choose a progress message shown just before it runs."
-    if (entry.Category = "Conditions")
-        return "Checks something during the script. You can use the result to decide what steps happen next."
-    if (entry.Category = "Status")
-        return "Shows a message or records information. This does not make your character perform an action."
-    return "Adds this action to your script. Open its editor to see which values it needs."
+    purpose := Trim(entry.Purpose)
+    if (entry.Name = "LLARS_RedClickRetry")
+        return "The RED X is a small mark RuneScape briefly draws where you click in the game world. LLARS checks for that mark to tell whether the game visibly registered this click. Red Click Retry clicks your saved position; if no red X is seen, it reports false but does NOT stop the whole script. It does not automatically try again: add a condition or recovery step for that. A red X does NOT prove the right object was clicked or the action finished."
+    if (entry.Name = "LLARS_RedClickRetryPoint")
+        return "Click a position found while the script is running, then look for RuneScape's small RED X where the game-world click happened. That mark indicates the game visibly registered the click, not that the intended action succeeded. If the X is missing, report false without stopping the script; add your own recovery steps if you want another attempt."
+    if (entry.Name = "LLARS_RedClick")
+        return "Click a saved position in the RuneScape game world and look for the small RED X the game draws at the click point. LLARS uses that X to verify the game visibly registered the click (not to prove the right object or completed action). If the X is missing, strict Red Click stops the run. Choose Red Click Retry if you want to handle that failure yourself."
+    if (entry.Name = "LLARS_Click")
+        return "Move to and click a saved RuneScape location (or a random point in a saved rectangle), using LLARS's safe mouse-input path. Choose the location in Setup Values first. This sends a click when the script runs, but does not verify that the desired in-game action succeeded."
+    if (entry.Name = "LLARS_PressKey")
+        return "Press one keyboard key, such as Space, when this step runs. The key is sent through LLARS's safe game-input path. This does not wait for the game to react; add Wait or a separate check when needed."
+    if (entry.Name = "LLARS_PressHotkey")
+        return "Press a saved hotkey from Setup Values (for example, the key assigned to a bank preset). The step sends the configured key when it runs, but cannot guarantee that the game opened the intended menu or performed the action."
+    if (entry.Name = "LLARS_PixelMatches")
+        return "Read the color of one saved screen pixel and compare it with a saved target color. Returns true only when that color matches. Use it inside an If/Else block to decide which steps run; it does not automatically click or wait for a match."
+    if (entry.Name = "LLARS_SetStatus")
+        return "Show a short status/activity message in the LLARS interface, such as 'Banking' or 'Fishing'. This helps you see what the script is doing; it does not click, press keys or control the game."
+    if (entry.Name = "LLARS_RedClickPoint")
+        return "Click a position located while the script runs, and require RuneScape's small red game-world click X to appear there. That X shows a registered click, not a finished action. If the mark is not detected, the strict path stops the run."
+    if (entry.Name = "LLARS_Sleep")
+        return "WAIT - NAMED DELAY (normally every time this step is reached). Set a minimum and maximum duration for THIS wait in Edit Setup Values. While the run is active and this saved wait is enabled, LLARS pauses for a random time inside that range, then moves to the next step. This is a delay, NOT a check that a click or game action succeeded. If the saved value is missing or disabled, the API can return without waiting."
+    if (entry.Name = "LLARS_RandomSleep")
+        return "OPTIONAL RANDOM BREAK (may be skipped). Unlike a named Wait, this uses LLARS's shared Random Sleep setting, not a separate timer for this step. When that setting is enabled, LLARS rolls its configured chance; only a successful roll produces a random break from the shared range. A skipped roll means NO pause here. It does not confirm that the previous action worked. Use Wait - Named Delay for a predictable step-specific delay."
+    if (entry.Name = "LLARS_TimerInterval")
+        return "GET TIMER INTERVAL: calculate and return one random duration from a named timer setting. This step does NOT pause the script or schedule a callback. Use it only when another action needs the returned interval."
+    if (entry.Name = "LLARS_TimerOnce")
+        return "SCHEDULE ONCE: ask LLARS to run a named callback later, after one randomized timer interval. It does NOT pause the current steps. A callback is an advanced function; configure one before using this action."
+    if (entry.Name = "LLARS_TimerRepeat")
+        return "SCHEDULE REPEATEDLY: start a callback timer that chooses a new randomized delay after each callback. Your main steps do not pause here. This requires a valid callback and an explicit way to stop the timer."
+    if (entry.Name = "LLARS_TimerStop")
+        return "STOP A TIMER: cancel one previously started Creator timer using its handle. This does not wait or stop your entire script."
+    if (entry.Name = "LLARS_TimerStopAll")
+        return "STOP ALL CREATOR TIMERS: cancel timers created through the Creator API. This does not close LLARS or stop every script action."
+    if (entry.Name = "LLARS_PixelColor")
+        return "READ PIXEL COLOR: look at one saved game-screen point and return its current RGB color (or blank if unreadable). This only READS a color; it does not compare against a target, click, or automatically choose a branch."
+    if (entry.Name = "LLARS_PixelMatches")
+        return "DOES A PIXEL MATCH? Read one saved pixel and compare it with one saved RGB color. Returns true when they match, false otherwise. Use that result in an If/Else decision; checking a pixel does not click or wait."
+    if (entry.Name = "LLARS_PixelMatchesAny")
+        return "WHICH COLOR MATCHES? Read one saved pixel once and compare it against several saved color options. It returns the NAME of a matching color section, or blank if none match. It does not return a simple true/false or click anything."
+    if (entry.Name = "LLARS_PixelChangedFrom")
+        return "DID A PIXEL CHANGE? Compare one saved pixel with a baseline RGB color. Returns true when the color differs and also writes the current color into an output variable. This needs a baseline and a receiving variable; it does not wait for a future change."
+    if (entry.Name = "LLARS_PixelMatchesWithinTolerance")
+        return "PIXEL MATCH WITH TOLERANCE: compare one saved pixel to a target RGB color, allowing a specified difference in each red, green and blue channel. Returns true or false; it does not act on the result automatically."
+    if (entry.Name = "LLARS_PixelChangedFromRuneScapePrintWindow")
+        return "BACKGROUND PIXEL CHANGE CHECK: try reading a pixel from RuneScape's off-screen window capture and compare it with a baseline color. A usable capture is not proof that the frame is fresh; GPU rendering may return stale frames. This checks a color, not a completed game action."
+    if (entry.Name = "LLARS_PixelMatchesWithinTolerancePrintWindow")
+        return "BACKGROUND PIXEL TOLERANCE CHECK: try matching a saved RuneScape pixel and RGB color using PrintWindow capture and per-channel tolerance. Off-screen frames can be unavailable or stale while covered. This does not click or prove an in-game action completed."
+    if (purpose != "")
+        return purpose
+    return "Select More Details to inspect this function's required values and behavior before adding it."
 }
 
-; A plain-language, read-only consequence preview. It does not run an action.
+; This tells beginners whether a choice performs input, evaluates a condition,
+; or simply reads/records data. The selection handler refreshes both panes.
 Generator_ActionOutcomeText(entry)
 {
-	if (entry.PreviewKind = "status")
-		return "Sample status display (not live gameplay):`nActivity: Bank`nStatus: Working"
-	if entry.PerformsInput
-		return "Sends mouse/keyboard input when the script runs. No input is sent by this preview."
-	if (entry.ReturnValue != "void")
-		return "Checks a value when your script runs. For a yes/no check, add the steps to run when it matches and finish with End Block."
-	if (entry.Category = "Status")
-		return "Updates LLARS messages or diagnostics. It does not perform the described task."
-	return "This happens when your script reaches the step. Nothing runs while you are editing."
+    if (entry.Name = "LLARS_RedClickRetry" || entry.Name = "LLARS_RedClickRetryPoint")
+        return "At runtime: attempt a verified click. Success = true; missing red X = false (run remains active). No input is sent while editing."
+    if (entry.Name = "LLARS_RedClick" || entry.Name = "LLARS_RedClickPoint")
+        return "At runtime: click and require a verified red X. A missing confirmation is a stop/failure, not a successful click."
+    if (entry.PreviewKind = "status")
+        return "Updates the displayed LLARS status. It does not click, move or press a key."
+    if (entry.Name = "LLARS_Sleep")
+        return "At runtime: wait here using this step's named min/max delay (when valid and enabled), THEN proceed. The preview does not wait."
+    if (entry.Name = "LLARS_RandomSleep")
+        return "At runtime: use the shared Random Sleep chance. The break may be skipped entirely; it does not use this step's own timer."
+    if (entry.RuntimeTiming = "configured_section")
+        return "At runtime: pause BEFORE the following step, using this wait's saved minimum/maximum. The preview does not wait."
+    if (entry.Category = "Conditions")
+    {
+        if (entry.ReturnValue = "boolean")
+            return "At runtime: compare/read this pixel and return true or false. Use If/Else to decide what happens next; no input is sent by this test."
+        if (entry.Name = "LLARS_PixelMatchesAny")
+            return "At runtime: return a matching saved color section name, or blank. This is NOT a true/false result and does not click."
+        return "At runtime: return pixel/color information, not necessarily true/false. See More Details for its output fields. No input is sent by this check."
+    }
+    if (entry.PerformsInput)
+        return "At runtime: send the specified mouse or keyboard input subject to LLARS safety/focus checks. No input is sent during editing."
+    if (entry.Category = "Configuration")
+        return "At runtime: read, update or check the named Config.ini setting as described on the left. This preview does not change it."
+    if (entry.ReturnValue != "void")
+        return "At runtime: calculate or return a result. If it is a yes/no result, it can be used in a condition. Nothing runs here."
+    return "At runtime: perform the selected operation described on the left. Nothing executes in Creator Studio."
 }
 
 ; Read-only Creator API browser: data, examples and parameter help come from
@@ -2973,8 +3803,9 @@ Generator_ActionOutcomeText(entry)
 Generator_ShowCreatorHelp(selectedFunction := "")
 {
 	global GeneratorCreatorHelpList, GeneratorCreatorHelpDetails
-    global GeneratorCreatorHelpHWND, GeneratorCreatorHelpSearch, GeneratorCreatorHelpAdvanced
+    global GeneratorCreatorHelpHWND, GeneratorCreatorHelpSearch, GeneratorCreatorHelpAdvanced, GeneratorActionEditorHWND
     global GeneratorCreatorHelpTechnical, GeneratorCreatorHelpSelection
+    global GeneratorCreatorHelpListHwnd, GeneratorCreatorHelpDetailsHwnd, GeneratorCreatorHelpRich, GeneratorCreatorHelpPendingRow
     if (GeneratorCreatorHelpHWND && WinExist("ahk_id " . GeneratorCreatorHelpHWND))
     {
         GeneratorCreatorHelpSelection := selectedFunction
@@ -2992,23 +3823,45 @@ Generator_ShowCreatorHelp(selectedFunction := "")
         if IsObject(entry) && entry.Classification != "Creator Public"
             GeneratorCreatorHelpAdvanced := 1
     }
-    Gui, APIHelp:New, +OwnDialogs +HwndGeneratorCreatorHelpHWND +LabelGeneratorCreatorHelp
-    LLARS_VisualPrepare("APIHelp")
-    LLARS_VisualAccent("APIHelp", 1025)
-    Gui, APIHelp:Font, s11 Bold c24324A, Segoe UI
-    Gui, APIHelp:Add, Text, x18 y12 w980 h26 Center, Detailed Action Reference
+    Gui, APIHelp:New, +OwnDialogs +HwndGeneratorCreatorHelpHWND +LabelGeneratorCreatorHelp +AlwaysOnTop
+    ; The reference must stay above the dialog which opened it.
+    if (GeneratorActionEditorHWND && WinExist("ahk_id " . GeneratorActionEditorHWND))
+        Gui, APIHelp:+OwnerActionEdit
+    else
+        Gui, APIHelp:+OwnerSequence
+    LLARS_VisualPrepare("APIHelp", 11)
+    Gui, APIHelp:Color, FFFFFF, FFFFFF
+    LLARS_VisualBanner("APIHelp", 1150, 91)
+    LLARS_VisualCard("APIHelp", 16, 104, 1118, 638)
+    Gui, APIHelp:Font, s17 Bold cFFFFFF, Bahnschrift
+    Gui, APIHelp:Add, Text, x18 y18 w1114 h34 Center BackgroundTrans, ACTION REFERENCE
+    Gui, APIHelp:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, APIHelp:Add, Text, x18 y57 w1114 h25 Center BackgroundTrans, Extra details for advanced Creator actions.
     Gui, APIHelp:Font, s10 Norm c24324A, Segoe UI
-    Gui, APIHelp:Add, Text, x18 y52 w62 h22, Search
-    Gui, APIHelp:Add, Edit, x80 y48 w325 h25 vGeneratorCreatorHelpSearch gGeneratorCreatorHelpFilter
-    Gui, APIHelp:Add, CheckBox, % "x421 y50 w215 h24 vGeneratorCreatorHelpAdvanced gGeneratorCreatorHelpFilter Checked" . GeneratorCreatorHelpAdvanced, Include advanced actions
-    Gui, APIHelp:Add, CheckBox, x662 y50 w230 h24 vGeneratorCreatorHelpTechnical gGeneratorCreatorHelpFilter, Show technical signatures
-    Gui, APIHelp:Add, ListView, x18 y90 w405 h485 vGeneratorCreatorHelpList Grid -Multi gGeneratorCreatorHelpSelected, Function|Category|Access
-    Gui, APIHelp:Add, Edit, x438 y90 w567 h485 vGeneratorCreatorHelpDetails ReadOnly -Wrap HScroll
-    Gui, APIHelp:Add, Text, x18 y588 w845 h35, Search purpose, name, category and parameter names. Advanced reference: some functions require manual code. The ordinary Builder offers only supported actions.
-    Gui, APIHelp:Add, Button, x885 y585 w120 h30 gGeneratorCreatorHelpClose, Close
+    Gui, APIHelp:Add, Text, x30 y130 w65 h25 BackgroundTrans, Search
+    Gui, APIHelp:Add, Edit, x98 y124 w345 h31 vGeneratorCreatorHelpSearch gGeneratorCreatorHelpFilter
+    Gui, APIHelp:Add, CheckBox, % "x460 y128 w240 h26 BackgroundTrans vGeneratorCreatorHelpAdvanced gGeneratorCreatorHelpFilter Checked" . GeneratorCreatorHelpAdvanced, Include advanced actions
+    Gui, APIHelp:Add, CheckBox, x722 y128 w282 h26 BackgroundTrans vGeneratorCreatorHelpTechnical gGeneratorCreatorHelpFilter, Show technical signatures
+    Gui, APIHelp:Add, ListView, x30 y176 w485 h545 +0x8 Grid -Multi vGeneratorCreatorHelpList hwndGeneratorCreatorHelpListHwnd gGeneratorCreatorHelpSelected, Function|Category|Access
+    Gui, APIHelp:Font, s11 Norm c24324A, Segoe UI
+    richModule := DllCall("GetModuleHandleW", "WStr", "Msftedit.dll", "Ptr")
+    if (!richModule)
+        richModule := DllCall("LoadLibraryW", "WStr", "Msftedit.dll", "Ptr")
+    GeneratorCreatorHelpRich := !!richModule
+    if (GeneratorCreatorHelpRich)
+    {
+        Gui, APIHelp:Add, Custom, ClassRICHEDIT50W x531 y176 w587 h545 +0x844 +VScroll -HScroll hwndGeneratorCreatorHelpDetailsHwnd vGeneratorCreatorHelpDetails
+        ; EM_SETBKGNDCOLOR: keep the reference white, consistent with its card.
+        DllCall("SendMessageW", "Ptr", GeneratorCreatorHelpDetailsHwnd, "UInt", 0x443, "Ptr", 0, "Ptr", 0xFFFFFF)
+    }
+    else
+        Gui, APIHelp:Add, Edit, x531 y176 w587 h545 ReadOnly +Wrap +VScroll -HScroll BackgroundFFFFFF hwndGeneratorCreatorHelpDetailsHwnd vGeneratorCreatorHelpDetails
+    Gui, APIHelp:Add, Text, x30 y751 w900 h45 +Wrap BackgroundTrans, Select a function once to read its explanation. Advanced actions may require manual AutoHotkey; the regular Builder supports safe no-code actions.
+    Gui, APIHelp:Add, Button, x980 y755 w138 h39 gGeneratorCreatorHelpClose, Close
     Generator_RefreshCreatorHelp()
-    Gui, APIHelp:Show, w1025 h632, LLARS Creator API Help
+    Gui, APIHelp:Show, w1150 h810, LLARS - Action Reference
     LLARS_VisualFinish("APIHelp")
+    SetTimer, GeneratorCreatorHelpSelectionPoll, 120
 }
 
 Generator_RefreshCreatorHelp()
@@ -3037,9 +3890,9 @@ Generator_RefreshCreatorHelp()
         if (name = GeneratorCreatorHelpSelection)
             selectedRow := row
     }
-    LV_ModifyCol(1, 230)
-    LV_ModifyCol(2, 90)
-    LV_ModifyCol(3, 110)
+    LV_ModifyCol(1, 235)
+    LV_ModifyCol(2, 116)
+    LV_ModifyCol(3, 126)
     if (!selectedRow && LV_GetCount() > 0)
         selectedRow := 1
     if (selectedRow)
@@ -3047,24 +3900,61 @@ Generator_RefreshCreatorHelp()
     Generator_UpdateCreatorHelpSelection()
 }
 
-Generator_UpdateCreatorHelpSelection()
+Generator_UpdateCreatorHelpSelection(clickedRow := 0)
 {
-    global GeneratorCreatorHelpSelection, GeneratorCreatorHelpTechnical
+    global GeneratorCreatorHelpSelection, GeneratorCreatorHelpTechnical, GeneratorCreatorHelpList
     Gui, APIHelp:Default
-    row := LV_GetNext(0, "F")
+    Gui, APIHelp:ListView, GeneratorCreatorHelpList
+    row := clickedRow > 0 && clickedRow <= LV_GetCount() ? clickedRow : LV_GetNext()
     if (!row)
-        row := LV_GetNext()
+        row := LV_GetNext(0, "F")
     if (!row)
     {
         GeneratorCreatorHelpSelection := ""
-        GuiControl, APIHelp:, GeneratorCreatorHelpDetails, No matching Creator APIs.
+        Generator_ReferenceSetText("No matching Creator APIs.")
         return
     }
     LV_GetText(functionName, row, 1)
     GeneratorCreatorHelpSelection := functionName
     entry := LLARS_CreatorAPIGet(functionName)
     help := LLARS_CreatorHelpText(entry, GeneratorCreatorHelpTechnical)
-    GuiControl, APIHelp:, GeneratorCreatorHelpDetails, %help%
+    Generator_ReferenceSetText(help)
+}
+
+Generator_ReferenceSetText(help)
+{
+    global GeneratorCreatorHelpRich, GeneratorCreatorHelpDetailsHwnd
+    if !GeneratorCreatorHelpDetailsHwnd
+        return
+    if (GeneratorCreatorHelpRich)
+        DllCall("SetWindowTextW", "Ptr", GeneratorCreatorHelpDetailsHwnd, "WStr", help)
+    else
+        GuiControl, APIHelp:, GeneratorCreatorHelpDetails, %help%
+    DllCall("SendMessageW", "Ptr", GeneratorCreatorHelpDetailsHwnd, "UInt", 0xB1, "Ptr", 0, "Ptr", 0)
+    DllCall("SendMessageW", "Ptr", GeneratorCreatorHelpDetailsHwnd, "UInt", 0x115, "Ptr", 6, "Ptr", 0)
+}
+
+; Settle ListView selection after the click notification, rather than reading
+; the previously highlighted item while Windows is still changing focus.
+Generator_ReferenceRefreshFromNativeSelection()
+{
+    global GeneratorCreatorHelpListHwnd, GeneratorCreatorHelpSelection
+    if !GeneratorCreatorHelpListHwnd
+        return
+    ; LVM_GETNEXTITEM returns a signed 32-bit row (-1 when none).
+    ; Do not use a pointer-sized return here on 64-bit AHK.
+    selected := DllCall("SendMessageW", "Ptr", GeneratorCreatorHelpListHwnd, "UInt", 0x100C, "Ptr", -1, "Ptr", 2, "Int")
+    if (selected < 0)
+        selected := DllCall("SendMessageW", "Ptr", GeneratorCreatorHelpListHwnd, "UInt", 0x100C, "Ptr", -1, "Ptr", 1, "Int")
+    if (selected >= 0)
+    {
+        Gui, APIHelp:Default
+        Gui, APIHelp:ListView, GeneratorCreatorHelpList
+        row := selected + 1
+        LV_GetText(selectedName, row, 1)
+        if (selectedName != "" && selectedName != GeneratorCreatorHelpSelection)
+            Generator_UpdateCreatorHelpSelection(row)
+    }
 }
 
 Generator_ActionMode(entry)
@@ -3155,18 +4045,19 @@ Generator_ActionKeyCategoryChanged()
 Generator_ActionCustomKey()
 {
     global GeneratorEditingKeyParamIndex, GeneratorEditingKeyOriginal, GeneratorActionKeyCategory, GeneratorKeyPickerHWND
+    Gui, ActionEdit:+OwnDialogs
     InputBox, chosen, Other keyboard key, Enter one key name from AutoHotkey v1 KeyList (for example vkBA or sc029). No Ctrl+key combinations here.,, 510, 185
     if ErrorLevel
         return
     chosen := Trim(chosen)
     if (chosen = "" || RegExMatch(chosen, "[{}^!+#]"))
     {
-        MsgBox, 48, LLARS Keyboard Step, Enter one valid key, not a combination or Send syntax. Use a saved Hotkey for combinations.
+        MsgBox, 0x40030, LLARS Keyboard Step, Enter one valid key, not a combination or Send syntax. Use a saved Hotkey for combinations.
         return
     }
     if !(GetKeyVK(chosen) || GetKeySC(chosen))
     {
-        MsgBox, 48, LLARS Keyboard Step, Windows/AutoHotkey does not recognize that key name. Check the AutoHotkey v1 key list.
+        MsgBox, 0x40030, LLARS Keyboard Step, Windows/AutoHotkey does not recognize that key name. Check the AutoHotkey v1 key list.
         return
     }
     GeneratorEditingKeyOriginal := chosen
@@ -3222,24 +4113,27 @@ Generator_ShowKeyPicker()
     }
     GeneratorKeyPickerSearch := ""
     GeneratorKeyPickerCategory := "All keys"
-    Gui, KeyPick:New, +OwnDialogs +HwndGeneratorKeyPickerHWND +LabelGeneratorKeyPicker
-    LLARS_VisualPrepare("KeyPick")
-    LLARS_VisualAccent("KeyPick", 800)
-    Gui, KeyPick:Font, s13 Bold c24324A, Segoe UI
-    Gui, KeyPick:Add, Text, x20 y14 w760 h28, Choose the keyboard key to press
-    Gui, KeyPick:Font, s10 Norm c24324A, Segoe UI
-    Gui, KeyPick:Add, Text, x20 y49 w760 h45 +Wrap, Search by key name (for example Space, Enter, A, F5 or Volume). Double-click a result, or select one and choose Use This Key.
-    Gui, KeyPick:Add, Text, x20 y103 w75 h25, Search keys
-    Gui, KeyPick:Add, Edit, x100 y100 w356 h30 vGeneratorKeyPickerSearch gGeneratorKeyPickerFilterChanged
-    Gui, KeyPick:Add, Text, x471 y103 w55 h25, Show
-    Gui, KeyPick:Add, DropDownList, x528 y100 w250 vGeneratorKeyPickerCategory gGeneratorKeyPickerFilterChanged Choose1, All keys|Everyday keys|Letters (A-Z)|Numbers (0-9)|Navigation|Function keys (F1-F24)|Number pad|Modifiers and locks|Media and browser|Other supported keys
-    Gui, KeyPick:Add, ListView, x20 y145 w758 h340 vGeneratorKeyPickerList gGeneratorKeyPickerListEvent Grid -Multi, Key to press|Group|AHK v1 key name
-    Gui, KeyPick:Add, Text, x20 y495 w758 h38 +Wrap vGeneratorKeyPickerDeliveryHint, Select a key to check its generated command and scan-code compatibility. For combinations use Press Hotkey; for clicks use Mouse.
-    Gui, KeyPick:Font, s10 Bold c24324A, Segoe UI
-    Gui, KeyPick:Add, Button, x20 y542 w190 h38 gGeneratorKeyPickerUse Default, Use This Key
-    Gui, KeyPick:Add, Button, x226 y542 w195 h38 vGeneratorKeyPickerAdvancedButton gGeneratorKeyPickerAdvanced, Unusual Key (Advanced)
-    Gui, KeyPick:Add, Button, x640 y542 w138 h38 gGeneratorKeyPickerCancel, Cancel
-    Gui, KeyPick:Show, w800 h595, LLARS - Choose Keyboard Key
+    Gui, KeyPick:New, +OwnDialogs +HwndGeneratorKeyPickerHWND +LabelGeneratorKeyPicker +AlwaysOnTop +OwnerActionEdit
+    LLARS_VisualPrepare("KeyPick", 11)
+    LLARS_VisualBanner("KeyPick", 800, 91)
+    LLARS_VisualCard("KeyPick", 17, 104, 766, 533)
+    Gui, KeyPick:Font, s17 Bold cFFFFFF, Bahnschrift
+    Gui, KeyPick:Add, Text, x20 y18 w760 h35 Center BackgroundTrans, CHOOSE A KEY
+    Gui, KeyPick:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, KeyPick:Add, Text, x22 y58 w756 h25 Center BackgroundTrans, Select a key by name. No AutoHotkey code is needed.
+    Gui, KeyPick:Font, s11 Norm c24324A, Segoe UI
+    Gui, KeyPick:Add, Text, x30 y118 w740 h39 +Wrap BackgroundTrans, Type a name (Space, Enter, F5) or browse the categories. Double-click a key to select it.
+    Gui, KeyPick:Add, Text, x30 y164 w74 h27 BackgroundTrans, Search
+    Gui, KeyPick:Add, Edit, x112 y160 w339 h31 vGeneratorKeyPickerSearch gGeneratorKeyPickerFilterChanged
+    Gui, KeyPick:Add, Text, x468 y164 w55 h27 BackgroundTrans, Show
+    Gui, KeyPick:Add, DropDownList, x525 y160 w244 vGeneratorKeyPickerCategory gGeneratorKeyPickerFilterChanged Choose1, All keys|Everyday keys|Letters (A-Z)|Numbers (0-9)|Navigation|Function keys (F1-F24)|Number pad|Modifiers and locks|Media and browser|Other supported keys
+    Gui, KeyPick:Add, ListView, x30 y201 w739 h303 vGeneratorKeyPickerList gGeneratorKeyPickerListEvent Grid -Multi, Key to press|Group|AHK v1 key name
+    Gui, KeyPick:Add, Text, x30 y517 w738 h46 +Wrap vGeneratorKeyPickerDeliveryHint BackgroundTrans, Select a key to see how LLARS sends it. Use Press Hotkey for combinations; use Click for mouse input.
+    Gui, KeyPick:Font, s11 Bold c24324A, Segoe UI
+    Gui, KeyPick:Add, Button, x30 y578 w240 h42 gGeneratorKeyPickerUse Default, Use This Key
+    Gui, KeyPick:Add, Button, x282 y578 w247 h42 vGeneratorKeyPickerAdvancedButton gGeneratorKeyPickerAdvanced, Unusual Key (Advanced)
+    Gui, KeyPick:Add, Button, x570 y578 w199 h42 gGeneratorKeyPickerCancel, Cancel
+    Gui, KeyPick:Show, w800 h640, LLARS - Choose Keyboard Key
     LLARS_VisualFinish("KeyPick")
     if !GeneratorSequenceAdvanced
         GuiControl, KeyPick:Hide, GeneratorKeyPickerAdvancedButton
@@ -3300,7 +4194,7 @@ Generator_UseKeyPickerSelection()
     row := LV_GetNext(0)
     if !row
     {
-        MsgBox, 48, LLARS Keyboard Step, Choose a key from the list first.
+        MsgBox, 0x40030, LLARS Keyboard Step, Choose a key from the list first.
         return
     }
     LV_GetText(key, row, 3)
@@ -3351,87 +4245,109 @@ Generator_BeginnerFieldAdvice(param)
 
 Generator_ActionFieldGuide(entry)
 {
-    text := "Fill in the fields to tell LLARS exactly what to do. A * means required.`r`n"
+    text := "WHAT THIS STEP DOES`r`n" . entry.Purpose . "`r`n`r`n"
     if (!entry.Parameters.Length())
-        return "There are no fields to fill in. Save Step to add this action to your list."
+        return text . "No inputs needed. Save Step to add this action. It will run at its position in your list."
     for _, param in entry.Parameters
     {
-        text .= "`r`n" . Generator_BeginnerFieldLabel(param) . (param.Required ? " *" : " (optional)") . "`r`n"
-        text .= Generator_BeginnerFieldAdvice(param) . "`r`n"
+        text .= Generator_BeginnerFieldLabel(param) . (param.Required ? "  [REQUIRED]" : "  [OPTIONAL]") . "`r`n"
+        text .= Generator_BeginnerFieldAdvice(param) . "`r`n`r`n"
     }
-    text .= "`r`nNeed a new saved value? Save the step, then open Edit Setup Values."
+    text .= "NEXT`r`nSaved positions, colors, keys and delays live in Check & Save > Setup Values. If a value is missing, complete it there before creating the script."
     return text
 }
 
 Generator_OpenActionEditor(editIndex, functionName)
 {
-	global GeneratorActionNegate, GeneratorActionResultVariable
-	global GeneratorActionParam1, GeneratorActionParam2, GeneratorActionParam3, GeneratorActionParam4
-	global GeneratorActionParam5, GeneratorActionParam6, GeneratorActionParam7, GeneratorActionParam8
-	global GeneratorActionEditorHWND, GeneratorEditingIndex, GeneratorEditingFunction, GeneratorEditingMode
-	global GeneratorEditingParameterCount, GeneratorSequence, GeneratorActionEditorStatusPreview
+    global GeneratorActionNegate, GeneratorActionResultVariable
+    global GeneratorActionParam1, GeneratorActionParam2, GeneratorActionParam3, GeneratorActionParam4
+    global GeneratorActionParam5, GeneratorActionParam6, GeneratorActionParam7, GeneratorActionParam8
+    global GeneratorActionEditorHWND, GeneratorEditingIndex, GeneratorEditingFunction, GeneratorEditingMode
+    global GeneratorEditingParameterCount, GeneratorSequence, GeneratorActionEditorStatusPreview
     global GeneratorActionKeyCategory, GeneratorEditingKeyParamIndex, GeneratorEditingKeyOriginal
     global GeneratorStepShowProgress, GeneratorStepProgressStatus, GeneratorStepProgressActivity, GeneratorStepPreview
+    global GeneratorActionEditorTabs, GeneratorActionEditorSaveButton
 
-	entry := LLARS_CreatorAPIGet(functionName)
-	if !IsObject(entry) || !entry.GeneratorSafe
-	{
-		MsgBox, 16, LLARS Sequence Builder, The selected Creator action is not available to the Generator.
-		return
-	}
-	if (entry.Parameters.Length() > 8)
-	{
-		MsgBox, 16, LLARS Sequence Builder, This Creator action has more parameters than the current action editor can safely display.
-		return
-	}
+    entry := LLARS_CreatorAPIGet(functionName)
+    if !IsObject(entry) || !entry.GeneratorSafe
+    {
+        MsgBox, 0x40010, LLARS Creator Studio, The selected action is not available to the no-code Builder.
+        return
+    }
+    if (entry.Parameters.Length() > 8)
+    {
+        MsgBox, 0x40010, LLARS Creator Studio, This action has too many fields for the guided editor.
+        return
+    }
+    GeneratorEditingIndex := editIndex
+    GeneratorEditingFunction := functionName
+    GeneratorEditingMode := Generator_ActionMode(entry)
+    GeneratorEditingParameterCount := entry.Parameters.Length()
+    oldNode := ""
+    if (editIndex > 0 && IsObject(GeneratorSequence) && editIndex <= GeneratorSequence.Length())
+        oldNode := GeneratorSequence[editIndex]
 
-	GeneratorEditingIndex := editIndex
-	GeneratorEditingFunction := functionName
-	GeneratorEditingMode := Generator_ActionMode(entry)
-	GeneratorEditingParameterCount := entry.Parameters.Length()
-	oldNode := ""
-	if (editIndex > 0 && IsObject(GeneratorSequence) && editIndex <= GeneratorSequence.Length())
-		oldNode := GeneratorSequence[editIndex]
+    Gui, ActionEdit:New, +OwnDialogs +HwndGeneratorActionEditorHWND +LabelGeneratorActionEditor +AlwaysOnTop +OwnerSequence
+    LLARS_VisualPrepare("ActionEdit", 11)
+    LLARS_VisualBanner("ActionEdit", 1000, 106)
+    LLARS_VisualCard("ActionEdit", 17, 118, 965, 518)
+    Gui, ActionEdit:Font, s18 Bold cFFFFFF, Bahnschrift
+    Gui, ActionEdit:Add, Text, x20 y14 w960 h35 Center BackgroundTrans, % entry.DisplayName
+    Gui, ActionEdit:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, ActionEdit:Add, Text, x35 y54 w930 h46 +Wrap Center BackgroundTrans, % entry.Purpose
 
-	Gui, ActionEdit:New, +OwnDialogs +HwndGeneratorActionEditorHWND +LabelGeneratorActionEditor
-	LLARS_VisualPrepare("ActionEdit")
-	LLARS_VisualAccent("ActionEdit", 880)
-	Gui, ActionEdit:Font, s11 Bold c24324A, Segoe UI
-	Gui, ActionEdit:Add, Text, x15 y12 w845 h28 Center, % entry.DisplayName
-	Gui, ActionEdit:Font, s10 Norm c24324A, Segoe UI
-	Gui, ActionEdit:Add, Text, x20 y47 w540 h65 +Wrap, % entry.Purpose
+    hasMore := entry.Parameters.Length() > 4
+    progressTab := hasMore ? 3 : 2
+    tabLabels := hasMore ? "1. Step values|2. More values|3. Progress" : "1. Step values|2. Progress"
+    if (entry.PreviewKind = "status")
+        tabLabels := StrReplace(tabLabels, "Progress", "Preview")
+    Gui, ActionEdit:Font, s11 Bold c24324A, Segoe UI
+    Gui, ActionEdit:Add, Tab2, x30 y143 w618 h431 vGeneratorActionEditorTabs, %tabLabels%
 
     GeneratorEditingKeyParamIndex := 0
     GeneratorEditingKeyOriginal := ""
-    y := 115
+    Gui, ActionEdit:Tab, 1
+    Gui, ActionEdit:Font, s11 Norm c24324A, Segoe UI
+    if (entry.Parameters.Length() = 0)
+        Gui, ActionEdit:Add, Text, x54 y212 w552 h65 +Wrap, No values are needed for this step. Use the Progress tab to decide whether to show a status message, then choose Save Step.
+    row := 0
     for index, param in entry.Parameters
-	{
-		label := Generator_BeginnerFieldLabel(param)
-		if param.Required
-			label .= " *"
-		initial := Generator_SuggestParamValue(param)
-		if IsObject(oldNode) && IsObject(oldNode.Values) && oldNode.Values.HasKey(param.Name)
-			initial := oldNode.Values[param.Name]
-		if (entry.PreviewKind = "status")
-		{
-			if (param.Name = "status")
-				label := "Status * (what is happening)"
-			else if (param.Name = "activity")
-				label := "Activity (task or target)"
-		}
+    {
+        if (index = 5)
+        {
+            Gui, ActionEdit:Tab, 2
+            row := 0
+        }
+        label := Generator_BeginnerFieldLabel(param)
+        if param.Required
+            label .= " *"
+        initial := Generator_SuggestParamValue(param)
+        if (!IsObject(oldNode) && entry.Name = "LLARS_PressHotkey" && param.Type = "config_hotkey")
+            initial := Generator_SuggestUniqueHotkeyName()
+        if IsObject(oldNode) && IsObject(oldNode.Values) && oldNode.Values.HasKey(param.Name)
+            initial := oldNode.Values[param.Name]
+        if (entry.PreviewKind = "status")
+        {
+            if (param.Name = "status")
+                label := "Status (what is happening) *"
+            else if (param.Name = "activity")
+                label := "Activity (task or target)"
+        }
+        rowY := 205 + row * 75
+        Gui, ActionEdit:Font, s11 Bold c24324A, Segoe UI
         if (param.Type = "key_name")
         {
             GeneratorEditingKeyParamIndex := index
             GeneratorEditingKeyOriginal := initial
             label := "Key to press *"
         }
-        Gui, ActionEdit:Add, Text, % "x20 y" . y . " w223 h34 +Wrap", %label%
-        editOptions := "x246 y" . (y - 3) . " w314 h29 vGeneratorActionParam" . index
-		if (entry.PreviewKind = "status")
-			editOptions .= " gGeneratorActionEditorPreviewChanged"
+        Gui, ActionEdit:Add, Text, % "x52 y" . (rowY - 30) . " w558 h28 BackgroundTrans", %label%
+        Gui, ActionEdit:Font, s11 Norm c24324A, Segoe UI
+        editOptions := "x52 y" . rowY . " w548 h33 vGeneratorActionParam" . index
+        if (entry.PreviewKind = "status")
+            editOptions .= " gGeneratorActionEditorPreviewChanged"
         if (param.Type = "boolean")
         {
-            ; A yes/no selector is clearer than asking beginners to type AHK booleans.
             displayValue := (initial = "true" || initial = "1") ? "Yes" : "No"
             Gui, ActionEdit:Add, DropDownList, %editOptions%, Yes|No
             GuiControl, ActionEdit:ChooseString, % "GeneratorActionParam" . index, %displayValue%
@@ -3443,32 +4359,32 @@ Generator_OpenActionEditor(editIndex, functionName)
         }
         else if (param.Type = "key_name")
         {
-            ; Only the chosen key is shown here. The full scrollable AHK v1 list
-            ; is in Choose a Key, rather than nested dropdowns with one item.
-            Gui, ActionEdit:Add, Edit, %editOptions% ReadOnly, %initial%
-            Gui, ActionEdit:Add, Button, % "x246 y" . (y + 32) . " w314 h34 gGeneratorActionChooseKey", Choose a Key from the List...
-            y += 43
+            ; Keep the key chooser on the same row so four fields never overlap.
+            keyOptions := StrReplace(editOptions, " w548 ", " w357 ")
+            Gui, ActionEdit:Add, Edit, %keyOptions% ReadOnly, %initial%
+            Gui, ActionEdit:Add, Button, % "x420 y" . rowY . " w180 h33 gGeneratorActionChooseKey", Choose a Key...
         }
         else
             Gui, ActionEdit:Add, Edit, %editOptions%, %initial%
-        y += 39
-	}
+        row++
+    }
+    extraTab := hasMore ? 2 : 1
+    Gui, ActionEdit:Tab, %extraTab%
+    extraY := 205 + (hasMore ? (entry.Parameters.Length()-4) : entry.Parameters.Length()) * 75
+    if (GeneratorEditingMode = "condition")
+    {
+        negate := (IsObject(oldNode) && oldNode.HasKey("Negate") && oldNode.Negate) ? 1 : 0
+        Gui, ActionEdit:Add, CheckBox, % "x52 y" . extraY . " w548 h32 vGeneratorActionNegate Checked" . negate, Run when the condition is NOT matched
+    }
+    else if (GeneratorEditingMode = "value")
+    {
+        resultVar := (IsObject(oldNode) && oldNode.HasKey("ResultVariable")) ? oldNode.ResultVariable : "result"
+        Gui, ActionEdit:Add, Text, % "x52 y" . extraY . " w548 h26", Advanced result name *
+        Gui, ActionEdit:Add, Edit, % "x52 y" . (extraY + 28) . " w548 h33 vGeneratorActionResultVariable", %resultVar%
+    }
 
-	if (GeneratorEditingMode = "condition")
-	{
-		negate := (IsObject(oldNode) && oldNode.HasKey("Negate") && oldNode.Negate) ? 1 : 0
-		Gui, ActionEdit:Add, CheckBox, % "x20 y" . y . " w300 h24 vGeneratorActionNegate Checked" . negate, Run when NOT matched
-		Gui, ActionEdit:Add, Text, % "x330 y" . y . " w230 h34", Finish the yes-steps with End Block; use Else for no-steps.
-		y += 42
-	}
-	else if (GeneratorEditingMode = "value")
-	{
-		resultVar := (IsObject(oldNode) && oldNode.HasKey("ResultVariable")) ? oldNode.ResultVariable : "result"
-		Gui, ActionEdit:Add, Text, % "x20 y" . y . " w180 h22", Advanced result name *
-		Gui, ActionEdit:Add, Edit, % "x210 y" . (y - 3) . " w350 h25 vGeneratorActionResultVariable", %resultVar%
-		y += 34
-	}
-
+    Gui, ActionEdit:Tab, %progressTab%
+    Gui, ActionEdit:Font, s11 Norm c24324A, Segoe UI
     if (entry.PreviewKind != "status")
     {
         defaultShow := entry.PerformsInput ? 1 : 0
@@ -3480,52 +4396,42 @@ Generator_OpenActionEditor(editIndex, functionName)
             defaultStatus := oldNode.ProgressStatus
         if IsObject(oldNode) && oldNode.HasKey("ProgressActivity")
             defaultActivity := oldNode.ProgressActivity
-        Gui, ActionEdit:Font, s10 Bold c24324A, Segoe UI
-        Gui, ActionEdit:Add, Text, % "x20 y" . y . " w540 h25", Progress shown before this step (optional)
-        y += 29
+        Gui, ActionEdit:Add, CheckBox, % "x53 y205 w547 h36 vGeneratorStepShowProgress gGeneratorActionEditorProgressChanged Checked" . defaultShow, Show a status message before this step
+        Gui, ActionEdit:Add, Text, x53 y258 w540 h26 BackgroundTrans, What is happening?
+        Gui, ActionEdit:Add, Edit, % "x53 y284 w547 h34 vGeneratorStepProgressStatus gGeneratorActionEditorProgressChanged", %defaultStatus%
+        Gui, ActionEdit:Add, Text, x53 y331 w540 h26 BackgroundTrans, Task or target (optional)
+        Gui, ActionEdit:Add, Edit, % "x53 y358 w547 h34 vGeneratorStepProgressActivity gGeneratorActionEditorProgressChanged", %defaultActivity%
+        Gui, ActionEdit:Font, s10 Bold c183352, Segoe UI
+        Gui, ActionEdit:Add, Text, x53 y408 w547 h24 BackgroundTrans, Preview (display only)
         Gui, ActionEdit:Font, s10 Norm c24324A, Segoe UI
-        Gui, ActionEdit:Add, CheckBox, % "x20 y" . y . " w540 h28 vGeneratorStepShowProgress gGeneratorActionEditorProgressChanged Checked" . defaultShow, Show a status message when this step runs
-        y += 32
-        Gui, ActionEdit:Add, Text, % "x20 y" . y . " w170 h25", What is happening?
-        Gui, ActionEdit:Add, Edit, % "x195 y" . (y - 3) . " w365 h28 vGeneratorStepProgressStatus gGeneratorActionEditorProgressChanged", %defaultStatus%
-        y += 35
-        Gui, ActionEdit:Add, Text, % "x20 y" . y . " w170 h25", Task or target (optional)
-        Gui, ActionEdit:Add, Edit, % "x195 y" . (y - 3) . " w365 h28 vGeneratorStepProgressActivity gGeneratorActionEditorProgressChanged", %defaultActivity%
-        y += 40
-        Gui, ActionEdit:Add, Edit, % "x20 y" . y . " w540 h47 vGeneratorStepPreview ReadOnly +Wrap -VScroll"
-        y += 52
+        Gui, ActionEdit:Add, Text, x53 y440 w545 h106 +Wrap vGeneratorStepPreview BackgroundTrans
     }
-    if (entry.PreviewKind = "status")
+    else
     {
-        Gui, ActionEdit:Font, s10 Bold c24324A, Segoe UI
-		Gui, ActionEdit:Add, Text, % "x20 y" . y . " w540 h23", Status display preview (updates as you type)
-		y += 24
-		Gui, ActionEdit:Font, s10 Norm c24324A, Segoe UI
-		Gui, ActionEdit:Add, Edit, % "x20 y" . y . " w540 h88 vGeneratorActionEditorStatusPreview ReadOnly +Wrap -VScroll"
-		y += 93
-	}
-	Gui, ActionEdit:Add, Edit, % "x20 y" . y . " w540 h47 ReadOnly +Wrap", Step saved as an editable action. No code is needed here.
-	y += 53
-	Gui, ActionEdit:Font, s10 Bold c24324A, Segoe UI
-	Gui, ActionEdit:Add, Button, % "x155 y" . y . " w120 h32 gGeneratorActionEditorSave", Save Step
-	Gui, ActionEdit:Add, Button, % "x305 y" . y . " w120 h32 gGeneratorActionEditorCancel", Cancel
-	Gui, ActionEdit:Add, Button, % "x435 y" . y . " w125 h32 gGeneratorActionEditorHelp", More Details
-	y += 48
-	Gui, ActionEdit:Font, s10 Bold c24324A, Segoe UI
-    Gui, ActionEdit:Add, Text, x585 y54 w270 h25, What should I enter?
-    Gui, ActionEdit:Font, s10 Norm c24324A, Segoe UI
+        Gui, ActionEdit:Add, Text, x53 y208 w545 h44 +Wrap, This action shows a status message. The preview updates as you edit values on the first tab.
+        Gui, ActionEdit:Add, Text, x53 y278 w544 h220 +Wrap vGeneratorActionEditorStatusPreview BackgroundTrans
+    }
+    Gui, ActionEdit:Tab
+
+    Gui, ActionEdit:Font, s13 Bold c183352, Segoe UI
+    Gui, ActionEdit:Add, Text, x673 y143 w285 h32 BackgroundTrans, FIELD-BY-FIELD HELP
+    Gui, ActionEdit:Font, s11 Norm c24324A, Segoe UI
     guide := Generator_ActionFieldGuide(entry)
-    dialogHeight := y
-    if (dialogHeight < 350)
-        dialogHeight := 350
-    guideHeight := dialogHeight - 116
-    Gui, ActionEdit:Add, Edit, % "x585 y84 w275 h" . guideHeight . " ReadOnly +Wrap +VScroll", %guide%
-    Gui, ActionEdit:Show, % "w880 h" . dialogHeight, LLARS - Edit Step
+    Gui, ActionEdit:Add, Edit, % "x673 y184 w288 h361 ReadOnly +Wrap +VScroll", %guide%
+    Gui, ActionEdit:Font, s10 Norm c526885, Segoe UI
+    Gui, ActionEdit:Add, Text, x674 y553 w285 h39 +Wrap BackgroundTrans, A * marks required information. No script runs while editing.
+    Gui, ActionEdit:Font, s11 Bold c24324A, Segoe UI
+    Gui, ActionEdit:Add, Button, x32 y590 w274 h40 vGeneratorActionEditorSaveButton gGeneratorActionEditorSave Default, Save Step
+    Gui, ActionEdit:Add, Button, x318 y590 w273 h40 gGeneratorActionEditorCancel, Cancel
+    Gui, ActionEdit:Add, Button, x603 y590 w357 h40 gGeneratorActionEditorHelp, More Details
+    Gui, ActionEdit:Show, w1000 h653, LLARS Creator Studio - Edit Step
     LLARS_VisualFinish("ActionEdit")
     if (entry.PreviewKind = "status")
         Generator_UpdateStatusEditorPreview()
     else
         Generator_UpdateStepProgressPreview()
+    ; Keep previews and read-only help from becoming selected when a step opens.
+    GuiControl, ActionEdit:Focus, GeneratorActionEditorSaveButton
 }
 
 Generator_UpdateStepProgressPreview()
@@ -3591,12 +4497,12 @@ Generator_SaveActionEditor()
             value := (value = "Yes") ? "true" : "false"
         if (param.Required && value = "")
 		{
-			MsgBox, 48, LLARS Action Editor, % param.Name . " is required."
+			MsgBox, 0x40030, LLARS Action Editor, % param.Name . " is required."
 			return
 		}
 		if !Generator_ValidateParamValue(param, value, paramError)
 		{
-			MsgBox, 48, LLARS Action Editor, %paramError%
+			MsgBox, 0x40030, LLARS Action Editor, %paramError%
 			return
 		}
 		values[param.Name] := value
@@ -3609,7 +4515,7 @@ Generator_SaveActionEditor()
 		resultVariable := Trim(GeneratorActionResultVariable)
 		if !RegExMatch(resultVariable, "^[A-Za-z_][A-Za-z0-9_]*$")
 		{
-			MsgBox, 48, LLARS Action Editor, Result variable must be a valid AutoHotkey variable name.
+			MsgBox, 0x40030, LLARS Action Editor, Result variable must be a valid AutoHotkey variable name.
 			return
 		}
 		node := {Kind:"value", Function:GeneratorEditingFunction, Values:values, ResultVariable:resultVariable}
@@ -3625,7 +4531,7 @@ Generator_SaveActionEditor()
         node.ProgressActivity := Trim(GeneratorStepProgressActivity)
         if (node.ShowProgress && node.ProgressStatus = "")
         {
-            MsgBox, 48, LLARS Action Editor, Please enter the message to show before this step, or uncheck Show a status message.
+            MsgBox, 0x40030, LLARS Action Editor, Please enter the message to show before this step, or uncheck Show a status message.
             return
         }
     }
@@ -3681,9 +4587,36 @@ Generator_GetActionParamValue(index)
 Generator_SuggestUniqueTimingName()
 {
     global GeneratorSequence, GeneratorConfigSections
+    waitOrdinal := 1
+    lastAction := "Start"
+    if IsObject(GeneratorSequence)
+    {
+        for _, node in GeneratorSequence
+        {
+            if Generator_IsConfiguredWait(node)
+                waitOrdinal++
+        }
+        position := GeneratorSequence.Length()
+        while (position > 0)
+        {
+            prior := GeneratorSequence[position]
+            if (prior.Kind != "flow" && prior.HasKey("Function"))
+            {
+                entry := LLARS_CreatorAPIGet(prior.Function)
+                if (IsObject(entry) && entry.PreviewKind != "status" && !Generator_IsConfiguredWait(prior))
+                {
+                    lastAction := SubStr(Trim(RegExReplace(entry.DisplayName, "[^A-Za-z0-9 ]", "")), 1, 26)
+                    break
+                }
+            }
+            position--
+        }
+    }
+    ; Count waits, NOT all script steps. Never reuse a section in the
+    ; current project; older manually named waits are never overwritten.
     Loop, 1000
     {
-        candidate := "Wait Before Next Action " . A_Index
+        candidate := "Wait " . Format("{:02}", waitOrdinal + A_Index - 1) . " - After " . lastAction
         key := Generator_NormalizeConfigName(candidate)
         if (IsObject(GeneratorConfigSections) && GeneratorConfigSections.HasKey(key))
             continue
@@ -3705,6 +4638,44 @@ Generator_SuggestUniqueTimingName()
             return candidate
     }
     return "Wait Before Next Action (rename me)"
+}
+
+; New manual hotkey steps must not share the same generic [Example]
+; Config.ini section. Preserve named bank presets and existing saved projects.
+Generator_SuggestUniqueHotkeyName()
+{
+    global GeneratorSequence, GeneratorConfigSections
+    nextOrdinal := 1
+    if IsObject(GeneratorSequence)
+    {
+        for _, item in GeneratorSequence
+            if (IsObject(item) && item.HasKey("Function") && item.Function = "LLARS_PressHotkey")
+                nextOrdinal++
+    }
+    Loop, 1000
+    {
+        candidate := "Hotkey " . Format("{:02}", nextOrdinal + A_Index - 1)
+        key := Generator_NormalizeConfigName(candidate)
+        if (IsObject(GeneratorConfigSections) && GeneratorConfigSections.HasKey(key))
+            continue
+        used := false
+        if IsObject(GeneratorSequence)
+        {
+            for _, item in GeneratorSequence
+            {
+                if (!IsObject(item) || !item.HasKey("Values") || !IsObject(item.Values))
+                    continue
+                if (item.Values.HasKey("section") && Generator_NormalizeConfigName(item.Values.section) = key)
+                {
+                    used := true
+                    break
+                }
+            }
+        }
+        if !used
+            return candidate
+    }
+    return "New Hotkey (rename me)"
 }
 
 Generator_SuggestParamValue(param)
@@ -3843,23 +4814,26 @@ Generator_OpenFlowEditor(editIndex)
 		flowCount := node.HasKey("Count") ? node.Count : "3"
 	}
 
-	Gui, FlowEdit:New, +OwnDialogs +HwndGeneratorFlowEditorHWND +LabelGeneratorFlowEditor
-	LLARS_VisualPrepare("FlowEdit")
-	LLARS_VisualAccent("FlowEdit", 420)
-	Gui, FlowEdit:Font, s11 Bold c24324A, Segoe UI
-	Gui, FlowEdit:Add, Text, x15 y12 w390 h28 Center, Repeat Steps or Make a Decision
-	Gui, FlowEdit:Font, s10 Norm c24324A, Segoe UI
-	Gui, FlowEdit:Add, Text, x25 y58 w105 h22, Choose a rule
-	Gui, FlowEdit:Add, DropDownList, x135 y54 w245 vGeneratorFlowType gGeneratorFlowTypeChanged, Repeat N Times|Repeat Forever|Else|End Block|Break|Continue
-	Gui, FlowEdit:Add, Text, x25 y96 w105 h22 vGeneratorFlowCountLabel, How many times?
-	Gui, FlowEdit:Add, Edit, x135 y92 w245 h25 vGeneratorFlowCount, %flowCount%
-	Gui, FlowEdit:Add, Text, x25 y130 w355 h60 +Wrap vGeneratorFlowExplanation, Choose a rule to see where it belongs in your list of steps.
-	Gui, FlowEdit:Font, s10 Bold c24324A, Segoe UI
-	Gui, FlowEdit:Add, Button, x82 y194 w110 h30 gGeneratorFlowEditorSave, Add Rule
-	Gui, FlowEdit:Add, Button, x215 y194 w110 h30 gGeneratorFlowEditorCancel, Cancel
-	GuiControl, FlowEdit:ChooseString, GeneratorFlowType, %flowType%
-	Generator_UpdateFlowCountVisibility(flowType)
-	Gui, FlowEdit:Show, w420 h240, LLARS Flow Control
+	Gui, FlowEdit:New, +OwnDialogs +HwndGeneratorFlowEditorHWND +LabelGeneratorFlowEditor +AlwaysOnTop +OwnerSequence
+    LLARS_VisualPrepare("FlowEdit", 11)
+    LLARS_VisualBanner("FlowEdit", 490, 91)
+    LLARS_VisualCard("FlowEdit", 17, 105, 456, 239)
+    Gui, FlowEdit:Font, s16 Bold cFFFFFF, Bahnschrift
+    Gui, FlowEdit:Add, Text, x16 y19 w458 h33 Center BackgroundTrans, REPEAT OR DECIDE
+    Gui, FlowEdit:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, FlowEdit:Add, Text, x22 y57 w446 h24 Center BackgroundTrans, Choose how your script repeats or branches.
+    Gui, FlowEdit:Font, s11 Norm c24324A, Segoe UI
+    Gui, FlowEdit:Add, Text, x32 y129 w124 h25 BackgroundTrans, Rule
+    Gui, FlowEdit:Add, DropDownList, x168 y123 w284 vGeneratorFlowType gGeneratorFlowTypeChanged, Repeat N Times|Repeat Forever|Else|End Block|Break|Continue
+    Gui, FlowEdit:Add, Text, x32 y178 w124 h26 vGeneratorFlowCountLabel BackgroundTrans, Number of times
+    Gui, FlowEdit:Add, Edit, x168 y174 w284 h31 vGeneratorFlowCount, %flowCount%
+    Gui, FlowEdit:Add, Text, x32 y218 w420 h77 +Wrap vGeneratorFlowExplanation BackgroundTrans, Choose a rule to see where it belongs in your list of steps.
+    Gui, FlowEdit:Font, s11 Bold c24324A, Segoe UI
+    Gui, FlowEdit:Add, Button, x32 y298 w205 h38 gGeneratorFlowEditorSave, Save Rule
+    Gui, FlowEdit:Add, Button, x248 y298 w204 h38 gGeneratorFlowEditorCancel, Cancel
+    GuiControl, FlowEdit:ChooseString, GeneratorFlowType, %flowType%
+    Generator_UpdateFlowCountVisibility(flowType)
+    Gui, FlowEdit:Show, w490 h358, LLARS - Repeat or Decide
 	LLARS_VisualFinish("FlowEdit")
 }
 
@@ -3908,7 +4882,7 @@ Generator_SaveFlowEditor()
 		count := Trim(GeneratorFlowCount)
 		if !RegExMatch(count, "^\d+$") || count < 1
 		{
-			MsgBox, 48, LLARS Flow Control, Repeat count must be a whole number greater than zero.
+			MsgBox, 0x40030, LLARS Flow Control, Repeat count must be a whole number greater than zero.
 			return
 		}
 		node := {Kind:"flow", FlowType:flowKey, Count:count}
@@ -3968,7 +4942,7 @@ Generator_OpenCustomEditor(editIndex)
 	if (editIndex > 0 && editIndex <= GeneratorSequence.Length())
 		code := GeneratorSequence[editIndex].Code
 
-	Gui, CustomEdit:New, +OwnDialogs +HwndGeneratorCustomEditorHWND +LabelGeneratorCustomEditor
+	Gui, CustomEdit:New, +OwnDialogs +HwndGeneratorCustomEditorHWND +LabelGeneratorCustomEditor +AlwaysOnTop +OwnerSequence
 	LLARS_VisualPrepare("CustomEdit")
 	LLARS_VisualAccent("CustomEdit", 600)
 	Gui, CustomEdit:Font, s11 Bold c24324A, Segoe UI
@@ -3990,7 +4964,7 @@ Generator_SaveCustomEditor()
 	code := Trim(GeneratorCustomCode, " `t`r`n")
 	if (code = "")
 	{
-		MsgBox, 48, LLARS Custom AHK, Enter AutoHotkey code or cancel this block.
+		MsgBox, 0x40030, LLARS Custom AHK, Enter AutoHotkey code or cancel this block.
 		return
 	}
 	node := {Kind:"custom", Code:code}
@@ -4010,7 +4984,7 @@ Generator_EditSelectedSequence()
 	index := LV_GetNext()
 	if !index
 	{
-		MsgBox, 48, LLARS Sequence Builder, Select a sequence item first.
+		MsgBox, 0x40030, LLARS Sequence Builder, Select a sequence item first.
 		return
 	}
 	node := GeneratorSequence[index]
@@ -4029,12 +5003,12 @@ Generator_DeleteSelectedSequence()
 	index := LV_GetNext()
 	if !index
 	{
-		MsgBox, 48, LLARS Sequence Builder, Select a sequence item first.
+		MsgBox, 0x40030, LLARS Sequence Builder, Select a sequence item first.
 		return
 	}
     if (IsObject(GeneratorSequence[index]) && GeneratorSequence[index].HasKey("BankingWorkflow"))
     {
-        MsgBox, 48, LLARS Banking Steps, This is part of a linked banking workflow. Edit its values instead of removing one banking step. To change the banking method, use Add Banking Steps then Change Banking Method.
+        MsgBox, 0x40030, LLARS Banking Steps, This is part of a linked banking workflow. Edit its values instead of removing one banking step. To change the banking method, use Add Banking Steps then Change Banking Method.
         return
     }
     GeneratorSequence.RemoveAt(index)
@@ -4047,21 +5021,45 @@ Generator_DeleteSelectedSequence()
 
 Generator_DuplicateSelectedSequence()
 {
-	global GeneratorSequence
+	global GeneratorSequence, GeneratorConfigSections
 	Gui, Sequence:Default
 	index := LV_GetNext()
 	if !index
 	{
-		MsgBox, 48, LLARS Sequence Builder, Select a sequence item first.
+		MsgBox, 0x40030, LLARS Sequence Builder, Select a sequence item first.
 		return
 	}
     if (IsObject(GeneratorSequence[index]) && GeneratorSequence[index].HasKey("BankingWorkflow"))
     {
-        MsgBox, 48, LLARS Banking Steps, Banking steps work together. Duplicate other actions outside the linked banking workflow instead.
+        MsgBox, 0x40030, LLARS Banking Steps, Banking steps work together. Duplicate other actions outside the linked banking workflow instead.
         return
     }
     copy := Generator_CloneSequenceNode(GeneratorSequence[index])
+    if (copy.HasKey("Function") && copy.Function = "LLARS_PressHotkey"
+        && copy.HasKey("Values") && IsObject(copy.Values) && copy.Values.HasKey("section"))
+    {
+        ; A duplicated manual hotkey must be independently configurable.
+        ; Preserve the old source section and banking special-case guards.
+        originalKey := Generator_NormalizeConfigName(copy.Values.section)
+        newName := Generator_SuggestUniqueHotkeyName()
+        newKey := Generator_NormalizeConfigName(newName)
+        copy.Values.section := newName
+        if (GeneratorConfigSections.HasKey(originalKey) && !GeneratorConfigSections[originalKey].ReadOnly)
+        {
+            clonedConfig := Generator_CloneSequenceNode(GeneratorConfigSections[originalKey])
+            clonedConfig.Name := newName
+            clonedConfig.ReadOnly := false
+            clonedConfig.Source := "generated"
+            clonedConfig.RawText := ""
+        }
+        else
+            clonedConfig := Generator_CreateDefaultConfigSection(newName, "hotkey")
+        if IsObject(clonedConfig)
+            GeneratorConfigSections[newKey] := clonedConfig
+    }
     GeneratorSequence.InsertAt(index + 1, copy)
+    if (copy.HasKey("Function") && copy.Function = "LLARS_PressHotkey")
+        Generator_ReconcileConfigRequirements(false)
 	Generator_RefreshSequence(index + 1)
 }
 
@@ -4090,7 +5088,7 @@ Generator_MoveSelectedSequence(delta)
 	index := LV_GetNext()
 	if !index
 	{
-		MsgBox, 48, LLARS Sequence Builder, Select a sequence item first.
+		MsgBox, 0x40030, LLARS Sequence Builder, Select a sequence item first.
 		return
 	}
     target := index + delta
@@ -4099,7 +5097,7 @@ Generator_MoveSelectedSequence(delta)
     if ((IsObject(GeneratorSequence[index]) && GeneratorSequence[index].HasKey("BankingWorkflow"))
         || (IsObject(GeneratorSequence[target]) && GeneratorSequence[target].HasKey("BankingWorkflow")))
     {
-        MsgBox, 48, LLARS Banking Steps, The banking steps must stay together. Edit their values in place, or add new actions before or after the banking group.
+        MsgBox, 0x40030, LLARS Banking Steps, The banking steps must stay together. Edit their values in place, or add new actions before or after the banking group.
         return
     }
     temp := GeneratorSequence[index]
@@ -4115,72 +5113,145 @@ Generator_RefreshSequence(selectIndex := 0)
 	LV_Delete()
 	for index, node in GeneratorSequence
 	{
-		Generator_SequenceRow(node, actionText, detailText)
-		LV_Add("", index, actionText, detailText)
+		Generator_SequenceRow(node, actionText, targetText, timingText, progressText, detailText, index)
+		LV_Add("", index, actionText, targetText, timingText, progressText, detailText)
 	}
-	LV_ModifyCol(1, 48)
-	LV_ModifyCol(2, 265)
-	LV_ModifyCol(3, 855)
+    ; Display one useful fact per column; detailed editing stays on double-click.
+	LV_ModifyCol(1, 45)
+	LV_ModifyCol(2, 205)
+	LV_ModifyCol(3, 248)
+	LV_ModifyCol(4, 150)
+	LV_ModifyCol(5, 302)
+	LV_ModifyCol(6, 220)
 	if (selectIndex > 0 && selectIndex <= GeneratorSequence.Length())
 		LV_Modify(selectIndex, "Select Focus Vis")
-	Generator_UpdatePreview()
+    Generator_UpdatePreview()
+    Generator_UpdateWizardCoach()
 }
 
-Generator_SequenceRow(node, ByRef actionText, ByRef detailText)
+; Present existing action data across glanceable columns. This is display-only:
+; the saved Creator project, Config.ini and emitted code are never rewritten.
+Generator_SequenceRow(node, ByRef actionText, ByRef targetText, ByRef timingText, ByRef progressText, ByRef detailText, stepIndex := 0)
 {
-	actionText := ""
-	detailText := ""
-	if (node.Kind = "flow")
-	{
-		actionText := Generator_FlowTypeLabel(node.FlowType)
-		if (node.FlowType = "repeat_n")
-			detailText := node.Count . " times"
-		return
-	}
-	if (node.Kind = "custom")
-	{
-		actionText := "Custom AHK"
-		codeLines := StrSplit(node.Code, "`n", "`r")
-		firstLine := codeLines.Length() ? codeLines[1] : ""
-		detailText := StrLen(firstLine) > 54 ? SubStr(firstLine, 1, 51) . "..." : firstLine
-		return
-	}
-
-	entry := LLARS_CreatorAPIGet(node.Function)
-	if !IsObject(entry)
-	{
-		actionText := node.Function
-		detailText := "Unknown Creator action"
-		return
-	}
-	if (node.Kind = "condition")
-		actionText := "If " . (node.Negate ? "NOT " : "") . entry.DisplayName
-	else if (node.Kind = "value")
-		actionText := entry.DisplayName . " -> " . node.ResultVariable
-	else
-		actionText := entry.DisplayName
-
-	parts := []
-	for _, param in entry.Parameters
-	{
-		if !node.Values.HasKey(param.Name)
-			continue
-		value := node.Values[param.Name]
-		if (value = "" || param.Name = "scope")
-			continue
-		parts.Push(param.Name . "=" . value)
-		if (parts.Length() >= 2)
-			break
-	}
-    for index, part in parts
-        detailText .= (index = 1 ? "" : ", ") . part
-    if (entry.RuntimeTiming = "configured_section" && node.Values.HasKey("section"))
+    actionText := "", targetText := "", timingText := "", progressText := "", detailText := ""
+    if !IsObject(node)
     {
-        actionText := "Wait / Pause"
-        detailText := Generator_TimingRangeLabel(node.Values.section) . " | Saved as [" . node.Values.section . "]"
+        actionText := "Invalid step"
+        detailText := "Edit or remove this step"
+        return
     }
-    if (node.HasKey("ShowProgress") && node.ShowProgress && node.HasKey("ProgressStatus"))
-        detailText .= (detailText = "" ? "" : " | ") . "Shows: " . node.ProgressStatus
+    if (node.Kind = "flow")
+    {
+        actionText := Generator_FlowTypeLabel(node.FlowType)
+        if (node.FlowType = "repeat_n")
+            targetText := node.Count . " repetitions"
+        else if (node.FlowType = "repeat_forever")
+            targetText := "Until stopped"
+        detailText := "Flow control"
+        return
+    }
+    if (node.Kind = "custom")
+    {
+        actionText := "Custom AHK"
+        targetText := "Manual code"
+        codeLines := StrSplit(node.Code, "`n", "`r")
+        firstLine := codeLines.Length() ? Trim(codeLines[1]) : ""
+        detailText := StrLen(firstLine) > 53 ? SubStr(firstLine, 1, 50) . "..." : firstLine
+        return
+    }
+    entry := LLARS_CreatorAPIGet(node.Function)
+    if !IsObject(entry)
+    {
+        actionText := node.HasKey("Function") ? node.Function : "Unknown action"
+        detailText := "Unrecognized - review before saving"
+        return
+    }
+    if (node.Kind = "condition")
+        actionText := "If " . (node.Negate ? "NOT " : "") . entry.DisplayName
+    else if (node.Kind = "value")
+        actionText := entry.DisplayName . " -> " . node.ResultVariable
+    else
+        actionText := entry.DisplayName
+
+    values := node.HasKey("Values") && IsObject(node.Values) ? node.Values : {}
+    if (values.HasKey("section") && values.section != "")
+        targetText := values.section
+    else if (values.HasKey("keyName") && values.keyName != "")
+        targetText := values.keyName
+    else if (values.HasKey("x") && values.HasKey("y"))
+        targetText := "X " . values.x . ", Y " . values.y
+    else if (values.HasKey("colorSection") && values.colorSection != "")
+        targetText := values.colorSection
+    else if (values.HasKey("actionName") && values.actionName != "")
+        targetText := values.actionName
+
+    if (node.Function = "LLARS_PressHotkey")
+        actionText := stepIndex ? "Hotkey #" . Generator_ExecutionHotkeyOrdinal(stepIndex) : "Press Hotkey"
+
+    if (entry.RuntimeTiming = "configured_section")
+    {
+        actionText := stepIndex ? "Wait #" . Generator_ExecutionWaitOrdinal(stepIndex) : "Wait / Pause"
+        timingText := targetText != "" ? Generator_TimingRangeLabel(targetText) : "Set up a delay"
+    }
+    else if (entry.RuntimeTiming = "shared_random_sleep")
+    {
+        targetText := "Shared LLARS settings"
+        timingText := "Optional random break"
+    }
+    else if (entry.Category = "Timing" && values.HasKey("section") && values.section != "")
+        timingText := Generator_TimingRangeLabel(values.section)
+
+    if (node.Function = "LLARS_SetStatus")
+    {
+        progressText := values.HasKey("status") ? values.status : ""
+        if (values.HasKey("activity") && values.activity != "")
+            progressText .= (progressText = "" ? "" : " / ") . values.activity
+    }
+    else if (node.HasKey("ShowProgress") && node.ShowProgress && node.HasKey("ProgressStatus"))
+    {
+        progressText := node.ProgressStatus
+        ; The target already has its own column. Avoid repeating long wait
+        ; and hotkey section names in Progress, where they truncate badly.
+        if (node.HasKey("ProgressActivity") && node.ProgressActivity != ""
+            && node.ProgressActivity != targetText)
+            progressText .= (progressText = "" ? "" : " / ") . node.ProgressActivity
+    }
+
+    other := []
+    for _, param in entry.Parameters
+    {
+        name := param.Name
+        if !values.HasKey(name)
+            continue
+        value := values[name]
+        if (value = "" || name = "scope" || name = "section" || name = "keyName"
+            || name = "x" || name = "y" || name = "colorSection" || name = "actionName"
+            || (node.Function = "LLARS_SetStatus" && (name = "status" || name = "activity")))
+            continue
+        if (entry.RuntimeTiming = "configured_section" && name = "final")
+        {
+            if (value = "true" || value = "Yes" || value = "1")
+                other.Push("Final countdown wait")
+            continue
+        }
+        if (name = "button")
+            other.Push(value . " button")
+        else
+            other.Push(name . ": " . value)
+    }
+    for index, item in other
+    {
+        if (index > 2)
+        {
+            detailText .= (detailText = "" ? "" : "; ") . "more in Edit Step"
+            break
+        }
+        detailText .= (detailText = "" ? "" : "; ") . item
+    }
+    if (detailText = "" && node.Kind = "condition")
+        detailText := "Branch condition"
+    else if (detailText = "" && node.Kind = "value")
+        detailText := "Stores returned value"
 }
 
 ; Explain execution order without requiring users to read AHK code or
@@ -4320,34 +5391,49 @@ Generator_RunOrderText()
 
 Generator_ShowRunOrder()
 {
+    global GeneratorRunOrderEditHwnd, GeneratorRunOrderCloseButton
     explanation := Generator_RunOrderText()
     Gui, RunOrder:Destroy
-    Gui, RunOrder:New, +OwnDialogs +Resize +MinSize700x420
-    LLARS_VisualPrepare("RunOrder")
-    LLARS_VisualAccent("RunOrder", 895)
-    Gui, RunOrder:Font, s12 Bold c24324A, Segoe UI
-    Gui, RunOrder:Add, Text, x20 y15 w855 h30, Your Script - What Happens, in Order
-    Gui, RunOrder:Font, s10 Norm c24324A, Segoe UI
-    Gui, RunOrder:Add, Edit, x20 y52 w855 h460 ReadOnly +Wrap +VScroll, %explanation%
-    Gui, RunOrder:Add, Button, x380 y522 w135 h32 gGeneratorRunOrderClose, Close
-    Gui, RunOrder:Show, w895 h567, LLARS - Run Order & Waits
+    Gui, RunOrder:New, +OwnDialogs +Resize +MinSize700x480 +AlwaysOnTop +OwnerSequence
+    LLARS_VisualPrepare("RunOrder", 11)
+    LLARS_VisualBanner("RunOrder", 910, 91)
+    LLARS_VisualCard("RunOrder", 17, 106, 876, 517)
+    Gui, RunOrder:Font, s17 Bold cFFFFFF, Bahnschrift
+    Gui, RunOrder:Add, Text, x25 y18 w860 h33 Center BackgroundTrans, WHAT YOUR SCRIPT DOES
+    Gui, RunOrder:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, RunOrder:Add, Text, x25 y56 w860 h26 Center BackgroundTrans, Follow the steps in order. Waits delay the next action.
+    Gui, RunOrder:Font, s11 Norm c24324A, Segoe UI
+    Gui, RunOrder:Add, Edit, x30 y127 w850 h433 +HwndGeneratorRunOrderEditHwnd ReadOnly +Wrap +VScroll, %explanation%
+    Gui, RunOrder:Font, s11 Bold c24324A, Segoe UI
+    Gui, RunOrder:Add, Button, x700 y571 w180 h39 vGeneratorRunOrderCloseButton gGeneratorRunOrderClose, Close
+    Gui, RunOrder:Show, w910 h628, LLARS - Run Order
     LLARS_VisualFinish("RunOrder")
+    ; Do not select the entire run order when this read-only editor opens.
+    SendMessage, 0xB1, 0, 0,, % "ahk_id " . GeneratorRunOrderEditHwnd
+    GuiControl, RunOrder:Focus, GeneratorRunOrderCloseButton
 }
 
 Generator_UpdatePreview()
 {
-	global GeneratorSequence
+	global GeneratorSequence, GeneratorCodePreviewHWND
 	preview := Generator_BuildEditableBlock()
 	if !Generator_ValidateSequenceStructure(structureError)
 		preview := "; Generator warning: " . structureError . "`r`n`r`n" . preview
 	else if !Generator_SequenceHasTiming()
 		preview := "; Generator warning: RunCount output needs at least one Timing action.`r`n`r`n" . preview
 	GuiControl, Sequence:, GeneratorSequencePreview, %preview%
+    Generator_RefreshDockCode()
 
 	configPreview := Generator_BuildConfigPreview()
 	if !Generator_ValidateConfigRequirements(configError)
 		configPreview := "# Generator warning: " . configError . "`r`n`r`n" . configPreview
 	GuiControl, Sequence:, GeneratorConfigPreview, %configPreview%
+    ; The optional read-only code view is live while the user edits.
+    if (GeneratorCodePreviewHWND && WinExist("ahk_id " . GeneratorCodePreviewHWND))
+    {
+        GuiControl, Preview:, GeneratorLiveCodeAHK, %preview%
+        GuiControl, Preview:, GeneratorLiveCodeConfig, %configPreview%
+    }
 	Generator_RefreshSetupRequirements()
 	Generator_RefreshCreatorPreflight()
 	runtime := Generator_BuildRuntimeModel()
@@ -4767,7 +5853,7 @@ Generator_ReconcileConfigRequirements(promptChanges := false)
 			message .= req.Name . "  -  " . displayType . "`n"
 		}
 		message .= "`nCreate these required sections now?"
-		MsgBox, 36, LLARS Config Generator, %message%
+		MsgBox, 0x40024, LLARS Config Generator, %message%
 		IfMsgBox, Yes
 		{
 			for _, key in missing
@@ -4808,7 +5894,7 @@ Generator_ReconcileConfigRequirements(promptChanges := false)
 		for _, key in orphanKeys
 			message .= GeneratorConfigSections[key].Name . "`n"
 		message .= "`nRemove them from the generated Config.ini? Choosing No keeps them as unreferenced sections."
-		MsgBox, 36, LLARS Config Generator, %message%
+		MsgBox, 0x40024, LLARS Config Generator, %message%
 		IfMsgBox, Yes
 		{
 			for _, key in orphanKeys
@@ -4841,9 +5927,9 @@ Generator_CreateMissingConfigSections()
 	Generator_RefreshConfigManager()
 	Generator_UpdatePreview()
 	if (created = 0)
-		MsgBox, 64, LLARS Config Generator, No missing generated Config.ini sections were found.
+		MsgBox, 0x40040, LLARS Config Generator, No missing generated Config.ini sections were found.
 	else
-		MsgBox, 64, LLARS Config Generator, %created% required Config.ini section(s) created.
+		MsgBox, 0x40040, LLARS Config Generator, %created% required Config.ini section(s) created.
 }
 
 Generator_ConfigDisplayType(configType)
@@ -4858,7 +5944,7 @@ Generator_ConfigDisplayType(configType)
 
 Generator_ShowConfigManager()
 {
-	global GeneratorConfigList
+	global GeneratorConfigList, GeneratorConfigUsedByDetail
 	global GeneratorConfigHWND
 	if (GeneratorConfigHWND && WinExist("ahk_id " . GeneratorConfigHWND))
 	{
@@ -4867,24 +5953,32 @@ Generator_ShowConfigManager()
 		return
 	}
 
-	Gui, ConfigMgr:New, +OwnDialogs +HwndGeneratorConfigHWND +LabelGeneratorConfig
-	LLARS_VisualPrepare("ConfigMgr")
-	LLARS_VisualAccent("ConfigMgr", 780)
-	Gui, ConfigMgr:Font, s12 Bold c24324A, Segoe UI
-	Gui, ConfigMgr:Add, Text, x10 y10 w760 h28 Center, Setup Values for My Script
-	Gui, ConfigMgr:Font, s10 Norm c24324A, Segoe UI
-	Gui, ConfigMgr:Add, Text, x20 y46 w740 h42, Edit saved locations, keys and waits here. Enter wait times in SECONDS (for example 2 = 2 seconds); Config.ini stores milliseconds automatically. Imported extra sections stay read-only.
-	Gui, ConfigMgr:Add, ListView, x20 y96 w740 h310 vGeneratorConfigList Grid -Multi, Section|Type|Source|State|References
-	Gui, ConfigMgr:Add, Button, x20 y422 w105 h30 gGeneratorConfigAdd, Add Value
-	Gui, ConfigMgr:Add, Button, x135 y422 w80 h30 gGeneratorConfigEdit, Edit
-	Gui, ConfigMgr:Add, Button, x225 y422 w80 h30 gGeneratorConfigRename, Rename
-	Gui, ConfigMgr:Add, Button, x315 y422 w80 h30 gGeneratorConfigRemove, Remove
-	Gui, ConfigMgr:Add, Button, x405 y422 w115 h30 gGeneratorConfigCreateMissing, Add Missing Values
-	Gui, ConfigMgr:Add, Button, x530 y422 w145 h30 gGeneratorConfigImport, Import Existing File
-	Gui, ConfigMgr:Add, Button, x685 y422 w75 h30 gGeneratorConfigClose, Close
-	Gui, ConfigMgr:Add, Text, x20 y468 w740 h42 Center, Renaming a saved value updates steps created here. Code that you write manually will not be changed.
-	Generator_RefreshConfigManager()
-	Gui, ConfigMgr:Show, w780 h526, LLARS Config.ini Manager
+	Gui, ConfigMgr:New, +OwnDialogs +HwndGeneratorConfigHWND +LabelGeneratorConfig +AlwaysOnTop +OwnerSequence
+    LLARS_VisualPrepare("ConfigMgr", 11)
+    LLARS_VisualBanner("ConfigMgr", 820, 92)
+    LLARS_VisualCard("ConfigMgr", 16, 105, 788, 579)
+    Gui, ConfigMgr:Font, s17 Bold cFFFFFF, Bahnschrift
+    Gui, ConfigMgr:Add, Text, x24 y17 w772 h34 Center BackgroundTrans, SAVED SETUP VALUES
+    Gui, ConfigMgr:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, ConfigMgr:Add, Text, x24 y56 w772 h24 Center BackgroundTrans, Locations, colors, hotkeys and waits needed by your script.
+    Gui, ConfigMgr:Font, s11 Norm c24324A, Segoe UI
+    Gui, ConfigMgr:Add, Text, x30 y119 w758 h52 +Wrap BackgroundTrans, Select a value to edit it. For waits, enter SECONDS (2 means 2 seconds). LLARS stores milliseconds for you. Missing values can be added using Add Missing Values.
+    Gui, ConfigMgr:Add, ListView, x30 y175 w758 h278 vGeneratorConfigList Grid -Multi gGeneratorConfigSelected, Name|Kind|Source|Status|Used by steps
+    Gui, ConfigMgr:Font, s10 Bold c24324A, Segoe UI
+    ; Keep destructive actions and the Close action at consistent sizes.
+    ; Two balanced action rows avoid seven uneven, cramped buttons.
+    Gui, ConfigMgr:Add, Button, x30 y473 w176 h40 gGeneratorConfigAdd, Add Value
+    Gui, ConfigMgr:Add, Button, x224 y473 w176 h40 gGeneratorConfigEdit, Edit Value
+    Gui, ConfigMgr:Add, Button, x418 y473 w176 h40 gGeneratorConfigRename, Rename
+    Gui, ConfigMgr:Add, Button, x612 y473 w176 h40 gGeneratorConfigRemove, Remove
+    Gui, ConfigMgr:Add, Button, x30 y524 w240 h40 gGeneratorConfigCreateMissing, Add Missing Values
+    Gui, ConfigMgr:Add, Button, x289 y524 w240 h40 gGeneratorConfigImport, Import Config
+    Gui, ConfigMgr:Add, Button, x548 y524 w240 h40 gGeneratorConfigClose, Close
+    Gui, ConfigMgr:Font, s10 Norm c24324A, Segoe UI
+    Gui, ConfigMgr:Add, Text, x30 y581 w750 h24 BackgroundTrans, Used by — select a value to see its steps and parameters
+    Gui, ConfigMgr:Add, Text, x30 y608 w750 h48 +Wrap BackgroundTrans vGeneratorConfigUsedByDetail, Select a value to see its consuming steps.
+    Generator_RefreshConfigManager()
+    Gui, ConfigMgr:Show, w820 h700, LLARS - Setup Values
 	LLARS_VisualFinish("ConfigMgr")
 }
 
@@ -4905,9 +5999,13 @@ Generator_RefreshConfigManager()
 		typeText := Generator_ConfigDisplayType(section.Type)
 		sourceText := section.ReadOnly ? "Imported (read-only)" : (section.Source = "generated" ? "Generated" : "Creator")
 		stateText := section.Required ? "Required" : (section.Orphan ? "Unreferenced" : "Extra")
-		refText := ""
+		refText := "Not used by a step"
 		if GeneratorConfigRequirements.HasKey(key)
-			refText := GeneratorConfigRequirements[key].RefCount . " action reference(s)"
+		{
+			refs := GeneratorConfigRequirements[key].References
+			if (refs != "")
+				refText := StrReplace(refs, "`n", " | ")
+		}
 		LV_Add("", section.Name, typeText, sourceText, stateText, refText)
 	}
 	LV_ModifyCol(1, 180)
@@ -4915,6 +6013,7 @@ Generator_RefreshConfigManager()
 	LV_ModifyCol(3, 140)
 	LV_ModifyCol(4, 100)
 	LV_ModifyCol(5, 180)
+	GuiControl, ConfigMgr:, GeneratorConfigUsedByDetail, Select a value to see its consuming steps.
 }
 
 Generator_SortedConfigKeys()
@@ -4925,6 +6024,28 @@ Generator_SortedConfigKeys()
 		list .= (list = "" ? "" : "`n") . key
 	Sort, list
 	return list
+}
+
+GeneratorConfigSelected:
+if (A_GuiEvent = "I" && InStr(ErrorLevel, "S", false))
+    Generator_ConfigShowUses()
+else if (A_GuiEvent = "Normal")
+    Generator_ConfigShowUses()
+else if (A_GuiEvent = "DoubleClick")
+    Generator_EditSelectedConfig()
+return
+
+Generator_ConfigShowUses()
+{
+    global GeneratorConfigRequirements
+    key := Generator_ConfigSelectedKey()
+    if (key = "")
+        text := "Select a value to see its consuming steps."
+    else if (GeneratorConfigRequirements.HasKey(key) && GeneratorConfigRequirements[key].References != "")
+        text := StrReplace(GeneratorConfigRequirements[key].References, "`n", " | ")
+    else
+        text := "Not used by a current Creator step."
+    GuiControl, ConfigMgr:, GeneratorConfigUsedByDetail, %text%
 }
 
 Generator_ConfigSelectedKey()
@@ -4945,13 +6066,13 @@ Generator_EditSelectedConfig()
 	key := Generator_ConfigSelectedKey()
 	if (key = "")
 	{
-		MsgBox, 48, LLARS Config Generator, Select a saved Setup Value in the list first.
+		MsgBox, 0x40030, LLARS Config Generator, Select a saved Setup Value in the list first.
 		return
 	}
 	section := GeneratorConfigSections[key]
 	if section.ReadOnly
 	{
-		MsgBox, 48, LLARS Config Generator, This value was imported from another file and is protected. Choose Add Value to create a new editable value instead.
+		MsgBox, 0x40030, LLARS Config Generator, This value was imported from another file and is protected. Choose Add Value to create a new editable value instead.
 		return
 	}
 	Generator_OpenConfigEditor(key)
@@ -4963,28 +6084,29 @@ Generator_RenameSelectedConfig()
 	key := Generator_ConfigSelectedKey()
 	if (key = "")
 	{
-		MsgBox, 48, LLARS Config Generator, Select a saved Setup Value in the list first.
+		MsgBox, 0x40030, LLARS Config Generator, Select a saved Setup Value in the list first.
 		return
 	}
 	section := GeneratorConfigSections[key]
 	if section.ReadOnly
 	{
-		MsgBox, 48, LLARS Config Generator, Imported existing sections are read-only and cannot be renamed by the Generator.
+		MsgBox, 0x40030, LLARS Config Generator, Imported existing sections are read-only and cannot be renamed by the Generator.
 		return
 	}
+	Gui, ConfigMgr:+OwnDialogs
 	InputBox, newName, Rename Config.ini Section, Enter the new section name. Every Generator-managed action reference will be updated., , 430, 155, , , , , % section.Name
 	if ErrorLevel
 		return
 	newName := Trim(newName)
 	if !Generator_ValidateConfigSectionName(newName, nameError)
 	{
-		MsgBox, 48, LLARS Config Generator, %nameError%
+		MsgBox, 0x40030, LLARS Config Generator, %nameError%
 		return
 	}
 	newKey := Generator_NormalizeConfigName(newName)
 	if (newKey != key && GeneratorConfigSections.HasKey(newKey))
 	{
-		MsgBox, 48, LLARS Config Generator, A section with that name already exists. Reuse the existing section or choose another name.
+		MsgBox, 0x40030, LLARS Config Generator, A section with that name already exists. Reuse the existing section or choose another name.
 		return
 	}
 	Generator_RenameConfigSection(key, newName)
@@ -5050,7 +6172,7 @@ Generator_RenameConfigSection(oldKey, newName)
 	Generator_RefreshConfigManager()
 	Generator_RefreshSequence()
 	if customWarning
-		MsgBox, 48, LLARS Config Generator, The managed references were renamed. A Custom AHK block also contains the old section text; review that raw code manually because the Generator will not rewrite arbitrary AHK.
+		MsgBox, 0x40030, LLARS Config Generator, The managed references were renamed. A Custom AHK block also contains the old section text; review that raw code manually because the Generator will not rewrite arbitrary AHK.
 	return true
 }
 
@@ -5060,21 +6182,21 @@ Generator_RemoveSelectedConfig()
 	key := Generator_ConfigSelectedKey()
 	if (key = "")
 	{
-		MsgBox, 48, LLARS Config Generator, Select a saved Setup Value in the list first.
+		MsgBox, 0x40030, LLARS Config Generator, Select a saved Setup Value in the list first.
 		return
 	}
 	section := GeneratorConfigSections[key]
 	if section.ReadOnly
 	{
-		MsgBox, 48, LLARS Config Generator, Imported existing sections are read-only in this phase.
+		MsgBox, 0x40030, LLARS Config Generator, Imported existing sections are read-only in this phase.
 		return
 	}
 	if section.Required
 	{
-		MsgBox, 48, LLARS Config Generator, This section is still referenced by the generated action sequence. Rename it or remove/change those action references first.
+		MsgBox, 0x40030, LLARS Config Generator, This section is still referenced by the generated action sequence. Rename it or remove/change those action references first.
 		return
 	}
-	MsgBox, 52, LLARS Config Generator, % "Remove [" . section.Name . "] from the generated Config.ini?"
+	MsgBox, 0x40034, LLARS Config Generator, % "Remove [" . section.Name . "] from the generated Config.ini?"
 	IfMsgBox, No
 		return
 	GeneratorConfigSections.Delete(key)
@@ -5141,43 +6263,47 @@ Generator_OpenConfigEditor(configKey := "")
 	definition := LLARS_CreatorConfigGet(configType, mode)
 	typeDisplay := IsObject(definition) ? definition.DisplayName : "Coordinate"
 
-	Gui, ConfigEdit:New, +OwnDialogs +HwndGeneratorConfigEditorHWND +LabelGeneratorConfigEditor
-	LLARS_VisualPrepare("ConfigEdit")
-	LLARS_VisualAccent("ConfigEdit", 550)
-	Gui, ConfigEdit:Font, s11 Bold c24324A, Segoe UI
-	Gui, ConfigEdit:Add, Text, x15 y12 w520 h28 Center, Edit a Saved Setup Value
-	Gui, ConfigEdit:Font, s10 Norm c24324A, Segoe UI
-	Gui, ConfigEdit:Add, Text, x20 y54 w130 h22, Value name
+	Gui, ConfigEdit:New, +OwnDialogs +HwndGeneratorConfigEditorHWND +LabelGeneratorConfigEditor +AlwaysOnTop +OwnerConfigMgr
+    LLARS_VisualPrepare("ConfigEdit", 11)
+    Gui, ConfigEdit:Color, F2F6FA, FFFFFF
+    LLARS_VisualBanner("ConfigEdit", 550, 89)
+    LLARS_VisualCard("ConfigEdit", 14, 102, 522, 536)
+    Gui, ConfigEdit:Font, s16 Bold cFFFFFF, Bahnschrift
+    Gui, ConfigEdit:Add, Text, x15 y16 w520 h33 Center BackgroundTrans, EDIT A SETUP VALUE
+    Gui, ConfigEdit:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, ConfigEdit:Add, Text, x20 y55 w510 h25 Center BackgroundTrans, Fill in what LLARS needs to perform this step.
+    Gui, ConfigEdit:Font, s11 Norm c24324A, Segoe UI
+	Gui, ConfigEdit:Add, Text, x20 y129 w130 h22 BackgroundTrans, Value name
 	nameOptions := IsObject(section) ? "ReadOnly" : ""
-	Gui, ConfigEdit:Add, Edit, % "x160 y50 w360 h25 vGeneratorConfigSectionName " . nameOptions, %sectionName%
-	Gui, ConfigEdit:Add, Text, x20 y90 w130 h22, Value type
+	Gui, ConfigEdit:Add, Edit, % "x160 y125 w360 h25 vGeneratorConfigSectionName " . nameOptions, %sectionName%
+	Gui, ConfigEdit:Add, Text, x20 y165 w130 h22 BackgroundTrans, Value type
 	typeOptions := IsObject(section) ? "Disabled" : ""
-	Gui, ConfigEdit:Add, DropDownList, % "x160 y86 w360 vGeneratorConfigTypeChoice gGeneratorConfigEditorTypeChanged " . typeOptions, %typeList%
+	Gui, ConfigEdit:Add, DropDownList, % "x160 y161 w360 vGeneratorConfigTypeChoice gGeneratorConfigEditorTypeChanged " . typeOptions, %typeList%
 	GuiControl, ConfigEdit:ChooseString, GeneratorConfigTypeChoice, %typeDisplay%
-	Gui, ConfigEdit:Add, Text, x20 y126 w130 h22 vGeneratorConfigModeLabel, Location kind
-	Gui, ConfigEdit:Add, DropDownList, x160 y122 w360 vGeneratorConfigModeChoice gGeneratorConfigEditorModeChanged, Point|Area
+	Gui, ConfigEdit:Add, Text, x20 y201 w130 h22 vGeneratorConfigModeLabel BackgroundTrans, Location kind
+	Gui, ConfigEdit:Add, DropDownList, x160 y197 w360 vGeneratorConfigModeChoice gGeneratorConfigEditorModeChanged, Point|Area
 	GuiControl, ConfigEdit:ChooseString, GeneratorConfigModeChoice, %mode%
-	Gui, ConfigEdit:Add, Text, x20 y162 w130 h22, Description
-	Gui, ConfigEdit:Add, Edit, x160 y158 w360 h42 vGeneratorConfigDescription, %description%
+	Gui, ConfigEdit:Add, Text, x20 y237 w130 h22 BackgroundTrans, Description
+	Gui, ConfigEdit:Add, Edit, x160 y233 w360 h42 vGeneratorConfigDescription, %description%
 
 	Loop, 4
 	{
-		y := 218 + ((A_Index - 1) * 36)
-		Gui, ConfigEdit:Add, Text, % "x20 y" . y . " w130 h22 vGeneratorConfigFieldLabel" . A_Index,
+		y := 293 + ((A_Index - 1) * 36)
+		Gui, ConfigEdit:Add, Text, % "x20 y" . y . " w130 h22 BackgroundTrans vGeneratorConfigFieldLabel" . A_Index,
 		Gui, ConfigEdit:Add, Edit, % "x160 y" . (y - 4) . " w360 h25 vGeneratorConfigField" . A_Index,
 	}
-	Gui, ConfigEdit:Add, Text, x20 y365 w130 h24 vGeneratorConfigUnitsLabel, Time units
-    Gui, ConfigEdit:Add, DropDownList, x160 y361 w360 vGeneratorConfigUnitsChoice gGeneratorConfigUnitsChanged, Seconds (recommended)|Milliseconds (advanced)
+	Gui, ConfigEdit:Add, Text, x20 y440 w130 h24 vGeneratorConfigUnitsLabel BackgroundTrans, Time units
+    Gui, ConfigEdit:Add, DropDownList, x160 y436 w360 vGeneratorConfigUnitsChoice gGeneratorConfigUnitsChanged, Seconds (recommended)|Milliseconds (advanced)
     GeneratorConfigTimingUnits := "Seconds"
     GuiControl, ConfigEdit:Choose, GeneratorConfigUnitsChoice, 1
-    Gui, ConfigEdit:Add, Text, x20 y400 w500 h60 +Wrap vGeneratorConfigTimingHint,
-    Gui, ConfigEdit:Add, Text, x20 y467 w500 h40 +Wrap vGeneratorConfigPurpose,
+    Gui, ConfigEdit:Add, Text, x20 y475 w500 h60 +Wrap BackgroundTrans vGeneratorConfigTimingHint,
+    Gui, ConfigEdit:Add, Text, x20 y542 w500 h40 +Wrap BackgroundTrans vGeneratorConfigPurpose,
 	Gui, ConfigEdit:Font, s10 Bold c24324A, Segoe UI
-	Gui, ConfigEdit:Add, Button, x150 y516 w110 h32 gGeneratorConfigEditorSave, Save Value
-	Gui, ConfigEdit:Add, Button, x290 y516 w110 h32 gGeneratorConfigEditorCancel, Cancel
+	Gui, ConfigEdit:Add, Button, x150 y592 w110 h32 gGeneratorConfigEditorSave, Save Value
+	Gui, ConfigEdit:Add, Button, x290 y592 w110 h32 gGeneratorConfigEditorCancel, Cancel
 	values := IsObject(section) ? section.Values : ""
 	Generator_RenderConfigEditorFields(configType, mode, values)
-	Gui, ConfigEdit:Show, w550 h566, LLARS Config.ini Section
+	Gui, ConfigEdit:Show, w550 h654, LLARS - Setup Value
 	LLARS_VisualFinish("ConfigEdit")
 }
 
@@ -5378,7 +6504,7 @@ Generator_SaveConfigEditor()
 	name := Trim(GeneratorConfigSectionName)
 	if !Generator_ValidateConfigSectionName(name, nameError)
 	{
-		MsgBox, 48, LLARS Config Generator, %nameError%
+		MsgBox, 0x40030, LLARS Config Generator, %nameError%
 		return
 	}
 	if !GeneratorConfigTypeLookup.HasKey(GeneratorConfigTypeChoice)
@@ -5392,7 +6518,7 @@ Generator_SaveConfigEditor()
 	key := Generator_NormalizeConfigName(name)
 	if (GeneratorConfigEditingKey = "" && GeneratorConfigSections.HasKey(key))
 	{
-		MsgBox, 48, LLARS Config Generator, A section with that name already exists. Reuse it instead of creating a duplicate.
+		MsgBox, 0x40030, LLARS Config Generator, A section with that name already exists. Reuse it instead of creating a duplicate.
 		return
 	}
 
@@ -5410,14 +6536,14 @@ Generator_SaveConfigEditor()
         }
 		if !Generator_ValidateConfigField(field, value, fieldError)
 		{
-			MsgBox, 48, LLARS Config Generator, %fieldError%
+			MsgBox, 0x40030, LLARS Config Generator, %fieldError%
 			return
 		}
 		values[field.Name] := value
 	}
 	if ((configType = "timing_range" || configType = "timer") && values.HasKey("min") && values.HasKey("max") && (values.min + 0) > (values.max + 0))
 	{
-		MsgBox, 48, LLARS Config Generator, Minimum timing value cannot be greater than maximum timing value.
+		MsgBox, 0x40030, LLARS Config Generator, Minimum timing value cannot be greater than maximum timing value.
 		return
 	}
 
@@ -5426,7 +6552,7 @@ Generator_SaveConfigEditor()
 		old := GeneratorConfigSections[GeneratorConfigEditingKey]
 		if (old.HasKey("PreserveKey") && (old.Type != configType || old.Mode != definition.Mode))
 		{
-			MsgBox, 48, LLARS Config Generator, The saved section's type and Point/Area mode cannot be changed in place because existing values could be lost. Create a new section instead.
+			MsgBox, 0x40030, LLARS Config Generator, The saved section's type and Point/Area mode cannot be changed in place because existing values could be lost. Create a new section instead.
 			return
 		}
 		section := {Name:old.Name, Type:configType, Mode:definition.Mode, Values:values, Description:Trim(GeneratorConfigDescription), Source:old.Source, ReadOnly:false, Required:old.Required, Orphan:old.Orphan, RawText:""}
@@ -5449,13 +6575,14 @@ Generator_SaveConfigEditor()
 Generator_ImportExistingConfig()
 {
 	global GeneratorConfigSections, GeneratorConfigImportedCount
+	Gui, ConfigMgr:+OwnDialogs
 	FileSelectFile, configPath, 3, , Select an existing Config.ini to import read-only, Config files (*.ini)
 	if (ErrorLevel || configPath = "")
 		return
 	FileRead, contents, %configPath%
 	if ErrorLevel
 	{
-		MsgBox, 16, LLARS Config Generator, The selected Config.ini could not be read.
+		MsgBox, 0x40010, LLARS Config Generator, The selected Config.ini could not be read.
 		return
 	}
 	contents := StrReplace(contents, Chr(0xFEFF))
@@ -5507,7 +6634,7 @@ Generator_ImportExistingConfig()
 	Generator_ReconcileConfigRequirements(false)
 	Generator_RefreshConfigManager()
 	Generator_UpdatePreview()
-	MsgBox, 64, LLARS Config Generator, % "Imported " . imported . " section(s) read-only. Existing Generator sections skipped: " . skipped . "."
+	MsgBox, 0x40040, LLARS Config Generator, % "Imported " . imported . " section(s) read-only. Existing Generator sections skipped: " . skipped . "."
 }
 
 Generator_StoreImportedConfigSection(name, rawText, values)
@@ -5751,20 +6878,35 @@ Generator_RefreshSetupRequirements()
 
 Generator_ShowSetupRequirements()
 {
-	global GeneratorCapabilitySnapshot, GeneratorCapabilityError
-	Generator_RefreshSetupRequirements()
-	if (GeneratorCapabilityError != "")
-	{
-		MsgBox, 48, LLARS Setup Requirements, %GeneratorCapabilityError%
-		return
-	}
-	text := "Requirements derived by the same Config.ini scanner used by Selector and LLARS runtime:`n`n"
-	text .= Generator_CapabilityDetail(GeneratorCapabilitySnapshot)
-	text .= "`n`nSetup Status and Check Setup will show the required categories."
-	text .= "`nOpen the generated script in LLARS and use Setup to configure or verify required values."
-	text .= "`n`nThis previews required categories, not configuration readiness or runtime input availability."
-	MsgBox, 64, LLARS Setup Requirements, %text%
+    global GeneratorCapabilitySnapshot, GeneratorCapabilityError, GeneratorRequirementsText
+    Generator_RefreshSetupRequirements()
+    if (GeneratorCapabilityError != "")
+        detail := "LLARS could not check the generated Setup requirements yet. Review your named values and run Check Script Now again.`n`n" . GeneratorCapabilityError
+    else
+    {
+        detail := "These are the Setup categories your current script uses (Required means the script needs that category):`n`n"
+        detail .= Generator_CapabilityDetail(GeneratorCapabilitySnapshot)
+        detail .= "`n`nNEXT: Open Edit Setup Values to add missing coordinates, colors, keys or waits. Then choose Check Script Now in Creator Studio."
+        detail .= "`n`nThis preview checks required categories, not whether RuneScape will successfully perform the actions."
+    }
+    Gui, Requirements:Destroy
+    Gui, Requirements:New, +OwnDialogs +AlwaysOnTop +OwnerSequence +LabelGeneratorRequirements
+    LLARS_VisualPrepare("Requirements", 11)
+    LLARS_VisualBanner("Requirements", 680, 96)
+    LLARS_VisualCard("Requirements", 16, 109, 648, 380)
+    Gui, Requirements:Font, s17 Bold cFFFFFF, Bahnschrift
+    Gui, Requirements:Add, Text, x24 y19 w632 h34 Center BackgroundTrans, WHAT DOES MY SCRIPT NEED?
+    Gui, Requirements:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, Requirements:Add, Text, x22 y59 w636 h25 Center BackgroundTrans, Required setup, in plain English
+    Gui, Requirements:Font, s11 Norm c24324A, Segoe UI
+    Gui, Requirements:Add, Edit, x36 y131 w608 h279 ReadOnly +Wrap +VScroll -Tabstop vGeneratorRequirementsText, %detail%
+    Gui, Requirements:Font, s11 Bold c24324A, Segoe UI
+    Gui, Requirements:Add, Button, x36 y433 w295 h40 gGeneratorRequirementsEdit, Edit Setup Values
+    Gui, Requirements:Add, Button, x346 y433 w298 h40 gGeneratorRequirementsClose, Close
+    Gui, Requirements:Show, w680 h507, LLARS - What Do I Need?
+    LLARS_VisualFinish("Requirements")
 }
+
 
 ; ================================================================
 ; |     CREATOR PREFLIGHT     -     CREATOR PREFLIGHT            |
@@ -6072,7 +7214,9 @@ Generator_DisplayCreatorPreflight(report)
 
 Generator_RefreshCreatorPreflight()
 {
-	Generator_DisplayCreatorPreflight(Generator_RunCreatorPreflight(true))
+    report := Generator_RunCreatorPreflight(true)
+    Generator_DisplayCreatorPreflight(report)
+    Generator_UpdateReviewSummary(report)
 }
 
 Generator_ShowPreflightDetails()
@@ -6081,7 +7225,7 @@ Generator_ShowPreflightDetails()
 	report := Generator_RunCreatorPreflight(true)
 	Generator_DisplayCreatorPreflight(report)
 	text := Generator_PreflightFormat(report)
-	MsgBox, 64, LLARS Script Check, % "Errors: " . report.Errors . " | Warnings: " . report.Warnings . " | Info: " . report.Info . "`n`n" . text
+	MsgBox, 0x40040, LLARS Script Check, % "Errors: " . report.Errors . " | Warnings: " . report.Warnings . " | Info: " . report.Info . "`n`n" . text
 }
 
 Generator_CreateSequenceScript()
@@ -6100,32 +7244,33 @@ Generator_CreateSequenceScript()
 	if (preflight.Errors > 0)
 	{
         GuiControl, Sequence:Choose, GeneratorSequencePage, 2
-		MsgBox, 48, LLARS Script Check, % "Creation blocked: " . preflight.Errors . " error(s).`n`n" . Generator_PreflightFormat(preflight, 14) . "`n`nOpen Review & Save and fix the errors shown there."
+		MsgBox, 0x40030, LLARS Script Check, % "Creation blocked: " . preflight.Errors . " error(s).`n`n" . Generator_PreflightFormat(preflight, 14) . "`n`nOpen Check & Save and fix the errors shown there."
 		return
 	}
 	; Pre-save preview must be a successful invocation of the runtime scanner.
 	expectedCapabilities := Generator_ScanGeneratedCapabilities(capabilityError)
 	if (capabilityError != "")
 	{
-		MsgBox, 48, LLARS Sequence Builder, % "Cannot verify Setup requirements: " . capabilityError
+		MsgBox, 0x40030, LLARS Sequence Builder, % "Cannot verify Setup requirements: " . capabilityError
 		return
 	}
     ; Final save step is deliberate and cancellable; do not create any files
     ; or adopt an earlier choice before the creator selects a destination.
     outputRoot := GeneratorSequenceFamily = "MES" ? GeneratorMESRoot : GeneratorScriptsRoot
+    Gui, Sequence:+OwnDialogs
     FileSelectFolder, finalParent, *%GeneratorSequenceOutputParent%, 3, Final step: choose a folder for your LLARS script
     if (ErrorLevel || finalParent = "")
         return
     if !Generator_IsInsideRoot(finalParent, outputRoot)
     {
-        MsgBox, 48, LLARS Sequence Builder, Choose a folder inside the selected Standard or MES script root.
+        MsgBox, 0x40030, LLARS Sequence Builder, Choose a folder inside the selected Standard or MES script root.
         return
     }
     GeneratorSequenceOutputParent := RTrim(finalParent, "\")
     GeneratorSequenceFamilyParents[GeneratorSequenceFamily] := GeneratorSequenceOutputParent
 	if !Generator_ValidateSequenceDestination(GeneratorScriptName, GeneratorSequenceOutputParent, destination, destinationAHK, validationError)
 	{
-		MsgBox, 48, LLARS Sequence Builder, %validationError%
+		MsgBox, 0x40030, LLARS Sequence Builder, %validationError%
 		return
 	}
 
@@ -6137,10 +7282,10 @@ Generator_CreateSequenceScript()
 	summary .= "`nPreflight: " . preflight.Warnings . " warning(s), " . preflight.Info . " info item(s)`n`nFiles to create:`n" . destinationAHK
 	summary .= Generator_ConfigHasSections() ? "`n" . destination . "\Config.ini" : "`n(No local Config.ini required)"
 	summary .= "`nEditable Creator project record: " . destination . "\Creator Project.llars"
-	summary .= "`nShow in Launcher: " . (GeneratorRegisterSelector ? "Yes (reopen Launcher after creation)" : "No (change in Script Details)")
+	summary .= "`nShow in Launcher: " . (GeneratorRegisterSelector ? "Yes (reopen Launcher after creation)" : "No (change in Script Information)")
 	summary .= "`nRuntime metadata: " . (Generator_BuildRuntimeModel().Emit ? "Modeled" : "Parser fallback")
 	summary .= "`n`nCreate these files now? Existing destinations will not be overwritten."
-	MsgBox, 36, LLARS Pre-Generation Summary, %summary%
+	MsgBox, 0x40024, LLARS Pre-Generation Summary, %summary%
 	IfMsgBox, No
 		return
 
@@ -6148,21 +7293,21 @@ Generator_CreateSequenceScript()
 	sourceAHK := sourceFolder . "\Basic Loop Script Template.ahk"
 	if !FileExist(sourceAHK)
 	{
-		MsgBox, 16, LLARS Sequence Builder, The Basic Loop scaffold is missing from the Templates folder.
+		MsgBox, 0x40010, LLARS Sequence Builder, The Basic Loop scaffold is missing from the Templates folder.
 		return
 	}
 
 	FileRead, templateText, %sourceAHK%
 	if (ErrorLevel)
 	{
-		MsgBox, 16, LLARS Sequence Builder, The Basic Loop scaffold could not be read.
+		MsgBox, 0x40010, LLARS Sequence Builder, The Basic Loop scaffold could not be read.
 		return
 	}
 	block := Generator_BuildEditableBlock()
 	generatedText := Generator_InjectEditableBlock(templateText, block, injectError)
 	if (generatedText = "")
 	{
-		MsgBox, 16, LLARS Sequence Builder, %injectError%
+		MsgBox, 0x40010, LLARS Sequence Builder, %injectError%
 		return
 	}
 
@@ -6176,14 +7321,14 @@ Generator_CreateSequenceScript()
 	; Never adopt or delete a directory that this creation did not own.
 	if !DllCall("CreateDirectoryW", "WStr", destination, "Ptr", 0)
 	{
-		MsgBox, 16, LLARS Sequence Builder, The destination already exists or could not be created. No existing files were changed.
+		MsgBox, 0x40010, LLARS Sequence Builder, The destination already exists or could not be created. No existing files were changed.
 		return
 	}
 	FileAppend, %generatedText%, %destinationAHK%, UTF-8
 	if (ErrorLevel)
 	{
 		FileRemoveDir, %destination%, 1
-		MsgBox, 16, LLARS Sequence Builder, The generated script could not be written.
+		MsgBox, 0x40010, LLARS Sequence Builder, The generated script could not be written.
 		return
 	}
 	configPath := destination . "\Config.ini"
@@ -6194,7 +7339,7 @@ Generator_CreateSequenceScript()
 		if (ErrorLevel)
 		{
 			FileRemoveDir, %destination%, 1
-			MsgBox, 16, LLARS Sequence Builder, The generated Config.ini could not be written.
+			MsgBox, 0x40010, LLARS Sequence Builder, The generated Config.ini could not be written.
 			return
 		}
 		configResult := "Generated Config.ini: " . configPath
@@ -6208,7 +7353,7 @@ Generator_CreateSequenceScript()
 	if !Generator_CapabilityParity(expectedCapabilities, actualCapabilities, parityError)
 	{
 		FileRemoveDir, %destination%, 1
-		MsgBox, 16, LLARS Sequence Builder, % "Generated Setup requirements did not match the preview; created files were rolled back.`n`n" . parityError
+		MsgBox, 0x40010, LLARS Sequence Builder, % "Generated Setup requirements did not match the preview; created files were rolled back.`n`n" . parityError
 		return
 	}
 
@@ -6218,26 +7363,26 @@ Generator_CreateSequenceScript()
 	if (ErrorLevel || !InStr(verifiedText, "; SCRIPT_EDIT_BEGIN_4C4C415253") || !InStr(verifiedText, "; SCRIPT_EDIT_END_4C4C415253") || !InStr(verifiedText, block))
 	{
 		FileRemoveDir, %destination%, 1
-		MsgBox, 16, LLARS Sequence Builder, Post-generation AHK scaffold verification failed. Created files were rolled back.
+		MsgBox, 0x40010, LLARS Sequence Builder, Post-generation AHK scaffold verification failed. Created files were rolled back.
 		return
 	}
 	projectPath := destination . "\Creator Project.llars"
 	if !Generator_WriteCreatorProject(projectPath, destinationAHK, configPath, projectError)
 	{
 		FileRemoveDir, %destination%, 1
-		MsgBox, 16, LLARS Sequence Builder, % "Could not save editable Creator project; new script was rolled back. " . projectError
+		MsgBox, 0x40010, LLARS Sequence Builder, % "Could not save editable Creator project; new script was rolled back. " . projectError
 		return
 	}
     if !Generator_WriteInstructionsDraft(destination, GeneratorScriptName, "Guided Builder")
     {
         FileRemoveDir, %destination%, 1
-        MsgBox, 16, LLARS Sequence Builder, Could not create the editable instructions draft. Creation was rolled back.
+        MsgBox, 0x40010, LLARS Sequence Builder, Could not create the editable instructions draft. Creation was rolled back.
         return
     }
 	if !Generator_RegisterCreatedScript(destination, GeneratorScriptName, registryError)
 	{
 		FileRemoveDir, %destination%, 1
-		MsgBox, 16, LLARS Sequence Builder, % "Selector registration failed; generated files were rolled back.`n`n" . registryError
+		MsgBox, 0x40010, LLARS Sequence Builder, % "Selector registration failed; generated files were rolled back.`n`n" . registryError
 		return
 	}
 	Generator_ShowCreatedOptions(destination, destinationAHK)
@@ -6566,12 +7711,273 @@ Generator_RuntimeDetails(model)
 	return out . "Sleep ranges are resolved by RunCount from live configuration. Input and OS scheduling time are not included."
 }
 
+; Read-only planning estimate: known configured sleep ranges, never game
+; action time or an invented wall-clock guarantee. RunCount chooses the actual
+; number of iterations at start, so ask how many the creator wants to model.
+Generator_RuntimeTimeText(ms)
+{
+    secs := ms / 1000.0
+    if (secs < 60)
+        return Generator_FormatTime(secs) . " seconds"
+    if (secs < 3600)
+        return Generator_FormatTime(secs / 60.0) . " minutes"
+    return Generator_FormatTime(secs / 3600.0) . " hours"
+}
+
+Generator_RuntimeNumericSummary(model, loops)
+{
+    global GeneratorConfigSections
+    out := "PLANNING ESTIMATE (not actual elapsed time)`r`n"
+    out .= "Requested RunCount iterations: " . loops . "`r`n`r`n"
+    if (model.Fallback)
+        return out . "Cannot safely calculate these steps: " . model.Reason . "`r`n" 
+            . "A custom action, unequal conditional branch, or dynamic loop cannot be assigned an invented duration."
+    if (!model.Entries.Length())
+        return out . "No modeled wait actions were found. Add a named Wait, then set its minimum and maximum in Setup Values."
+
+    minimum := 0.0, maximum := 0.0, optional := 0, named := 0
+    details := "COUNTED WAIT ACTIONS (one RunCount iteration):`r`n"
+    unknown := ""
+    for _, item in model.Entries
+    {
+        if (item.Kind = "random-sleep")
+        {
+            optional += item.Count
+            details .= "- " . item.Count . " optional shared Random Break(s): NOT included in numeric totals.`r`n"
+            continue
+        }
+        key := Generator_NormalizeConfigName(item.Section)
+        if (item.Scope != "script" || !GeneratorConfigSections.HasKey(key))
+        {
+            unknown .= "- " . item.Section . " is not a resolved script-local delay.`r`n"
+            continue
+        }
+        section := GeneratorConfigSections[key]
+        if (!IsObject(section.Values) || !section.Values.HasKey("min") || !section.Values.HasKey("max"))
+        {
+            unknown .= "- " . item.Section . " needs saved min/max delay values.`r`n"
+            continue
+        }
+        lo := Trim(section.Values.min), hi := Trim(section.Values.max)
+        if (!RegExMatch(lo, "^\d+(?:\.\d+)?$") || !RegExMatch(hi, "^\d+(?:\.\d+)?$") || lo + 0 > hi + 0)
+        {
+            unknown .= "- " . item.Section . " has invalid or reversed timing values.`r`n"
+            continue
+        }
+        named += item.Count
+        minimum += (lo + 0) * item.Count
+        maximum += (hi + 0) * item.Count
+        details .= "- " . item.Section . " x" . item.Count . ": " . Generator_RuntimeTimeText(lo + 0) . " to " . Generator_RuntimeTimeText(hi + 0) . " each`r`n"
+    }
+    if (unknown != "")
+        return out . "Cannot give a complete numeric estimate because:`r`n" . unknown . "`r`nFix those Setup Values, then check again."
+    if (named = 0)
+        return out . "No fixed named Wait is available for numeric timing. The script uses optional/random actions whose timing cannot be predicted safely."
+    out .= "Named waits per iteration:`r`n"
+    out .= "  Minimum: " . Generator_RuntimeTimeText(minimum) . "`r`n"
+    out .= "  Midpoint: " . Generator_RuntimeTimeText((minimum + maximum) / 2) . "`r`n"
+    out .= "  Maximum: " . Generator_RuntimeTimeText(maximum) . "`r`n`r`n"
+    out .= "Named waits across " . loops . " iterations:`r`n"
+    out .= "  Minimum: " . Generator_RuntimeTimeText(minimum * loops) . "`r`n"
+    out .= "  Midpoint: " . Generator_RuntimeTimeText((minimum + maximum) / 2 * loops) . "`r`n"
+    out .= "  Maximum: " . Generator_RuntimeTimeText(maximum * loops) . "`r`n`r`n"
+    out .= details . "`r`n"
+    if (optional)
+        out .= "Partial estimate: optional Random Breaks can add more time or be skipped.`r`n"
+    out .= "IMPORTANT: This assumes the named waits stay enabled. It measures saved waits only, excluding clicks, loading, game responses, retries, focus waits, OS delays and pauses. Real runs can take longer or skip optional waits."
+    return out
+}
+
 Generator_ShowRuntimeEstimate()
 {
-	model := Generator_BuildRuntimeModel()
-	message := Generator_RuntimeDetails(model)
-	MsgBox, 64, LLARS Runtime Estimate, %message%
+    global GeneratorRuntimeEstimateHWND, GeneratorRuntimeEstimateRuns, GeneratorRuntimeEstimateCloseButton
+    global GeneratorRuntimeEstimateWaitList, GeneratorRuntimeEstimateStatus, GeneratorRuntimeEstimateTotalLabel
+    global GeneratorRuntimeEstimateLoopMin, GeneratorRuntimeEstimateLoopMid, GeneratorRuntimeEstimateLoopMax
+    global GeneratorRuntimeEstimateTotalMin, GeneratorRuntimeEstimateTotalMid, GeneratorRuntimeEstimateTotalMax
+    if (GeneratorRuntimeEstimateHWND && WinExist("ahk_id " . GeneratorRuntimeEstimateHWND))
+    {
+        Generator_UpdateRuntimeEstimate()
+        WinActivate, % "ahk_id " . GeneratorRuntimeEstimateHWND
+        return
+    }
+    Gui, RuntimeEstimate:New, +OwnDialogs +AlwaysOnTop +OwnerSequence +LabelGeneratorRuntimeEstimate +HwndGeneratorRuntimeEstimateHWND
+    LLARS_VisualPrepare("RuntimeEstimate", 11)
+    LLARS_VisualBanner("RuntimeEstimate", 860, 91)
+    LLARS_VisualCard("RuntimeEstimate", 16, 106, 828, 566)
+    Gui, RuntimeEstimate:Font, s17 Bold cFFFFFF, Bahnschrift
+    Gui, RuntimeEstimate:Add, Text, x20 y17 w820 h34 Center BackgroundTrans, RUNTIME ESTIMATE
+    Gui, RuntimeEstimate:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, RuntimeEstimate:Add, Text, x25 y56 w810 h24 Center BackgroundTrans, Understand the known waits in your RunCount script.
+
+    Gui, RuntimeEstimate:Font, s11 Bold c24324A, Segoe UI
+    Gui, RuntimeEstimate:Add, Text, x30 y122 w550 h30 BackgroundTrans, How many times will the script repeat?
+    Gui, RuntimeEstimate:Font, s11 Norm c24324A, Segoe UI
+    Gui, RuntimeEstimate:Add, Edit, x635 y117 w173 h33 vGeneratorRuntimeEstimateRuns Number gGeneratorRuntimeEstimateChanged, %GeneratorRuntimeEstimateRuns%
+    Gui, RuntimeEstimate:Font, s10 Norm c526885, Segoe UI
+    Gui, RuntimeEstimate:Add, Text, x30 y153 w778 h24 BackgroundTrans, This is planning for saved waits, not a prediction of total game time.
+    LLARS_VisualDivider("RuntimeEstimate", 30, 180, 778)
+
+    Gui, RuntimeEstimate:Font, s12 Bold c183352, Segoe UI
+    Gui, RuntimeEstimate:Add, Text, x30 y192 w778 h27 BackgroundTrans, KNOWN WAIT TIME
+    Gui, RuntimeEstimate:Font, s11 Bold c24324A, Segoe UI
+    Gui, RuntimeEstimate:Add, Text, x32 y222 w340 h24 BackgroundTrans, ONE ITERATION
+    Gui, RuntimeEstimate:Add, Text, x428 y222 w375 h24 vGeneratorRuntimeEstimateTotalLabel BackgroundTrans, ALL 10 ITERATIONS
+    Gui, RuntimeEstimate:Font, s10 Norm c526885, Segoe UI
+    Gui, RuntimeEstimate:Add, Text, x32 y252 w86 h22 BackgroundTrans, Minimum
+    Gui, RuntimeEstimate:Add, Text, x32 y278 w86 h22 BackgroundTrans, Midpoint
+    Gui, RuntimeEstimate:Add, Text, x32 y304 w86 h22 BackgroundTrans, Maximum
+    Gui, RuntimeEstimate:Add, Text, x428 y252 w86 h22 BackgroundTrans, Minimum
+    Gui, RuntimeEstimate:Add, Text, x428 y278 w86 h22 BackgroundTrans, Midpoint
+    Gui, RuntimeEstimate:Add, Text, x428 y304 w86 h22 BackgroundTrans, Maximum
+    Gui, RuntimeEstimate:Font, s11 Bold c24324A, Segoe UI
+    Gui, RuntimeEstimate:Add, Text, x129 y249 w243 h23 vGeneratorRuntimeEstimateLoopMin BackgroundTrans, —
+    Gui, RuntimeEstimate:Add, Text, x129 y275 w243 h23 vGeneratorRuntimeEstimateLoopMid BackgroundTrans, —
+    Gui, RuntimeEstimate:Add, Text, x129 y301 w243 h23 vGeneratorRuntimeEstimateLoopMax BackgroundTrans, —
+    Gui, RuntimeEstimate:Add, Text, x529 y249 w274 h23 vGeneratorRuntimeEstimateTotalMin BackgroundTrans, —
+    Gui, RuntimeEstimate:Add, Text, x529 y275 w274 h23 vGeneratorRuntimeEstimateTotalMid BackgroundTrans, —
+    Gui, RuntimeEstimate:Add, Text, x529 y301 w274 h23 vGeneratorRuntimeEstimateTotalMax BackgroundTrans, —
+    LLARS_VisualDivider("RuntimeEstimate", 30, 333, 778)
+
+    Gui, RuntimeEstimate:Font, s12 Bold c183352, Segoe UI
+    Gui, RuntimeEstimate:Add, Text, x30 y344 w778 h27 BackgroundTrans, WAITS INCLUDED IN THIS PLAN
+    Gui, RuntimeEstimate:Font, s10 Norm c24324A, Segoe UI
+    Gui, RuntimeEstimate:Add, ListView, x30 y375 w778 h152 vGeneratorRuntimeEstimateWaitList Grid -Multi -SortHdr, Saved wait / break|Count per loop|Minimum each|Maximum each
+    Gui, RuntimeEstimate:Font, s10 Bold c183352, Segoe UI
+    Gui, RuntimeEstimate:Add, Text, x30 y535 w778 h40 +Wrap vGeneratorRuntimeEstimateStatus BackgroundTrans, Select a repeat count to see your wait-time estimate.
+    LLARS_VisualDivider("RuntimeEstimate", 30, 581, 778)
+    Gui, RuntimeEstimate:Font, s10 Norm c526885, Segoe UI
+    Gui, RuntimeEstimate:Add, Text, x30 y588 w778 h37 +Wrap BackgroundTrans, Excludes clicks, game responses, retries, OS delays and optional random breaks. Conditional or unbounded paths cannot have a guaranteed runtime.
+    Gui, RuntimeEstimate:Font, s11 Bold c24324A, Segoe UI
+    Gui, RuntimeEstimate:Add, Button, x650 y631 w158 h34 vGeneratorRuntimeEstimateCloseButton gGeneratorRuntimeEstimateClose, Close
+    Gui, RuntimeEstimate:Show, w860 h683, LLARS - Runtime Estimate
+    LLARS_VisualFinish("RuntimeEstimate")
+    Generator_UpdateRuntimeEstimate()
+    ; Keep the value legible on first open; avoid Windows auto-selecting the 10.
+    GuiControl, RuntimeEstimate:Focus, GeneratorRuntimeEstimateCloseButton
 }
+
+; Display only. These values never feed the generated RunCount script.
+; Only finite named waits with saved, valid min/max durations are summed;
+; optional random breaks and dynamic flow are explicitly not assigned time.
+Generator_RuntimeDisplayData(model, loops)
+{
+    global GeneratorConfigSections
+    data := {Valid:false, LoopMin:"—", LoopMid:"—", LoopMax:"—"
+        , TotalMin:"—", TotalMid:"—", TotalMax:"—", Rows:[], Status:""}
+    if (model.Fallback)
+    {
+        data.Status := "Not enough information for a reliable wait estimate: " . model.Reason
+        return data
+    }
+    if (!model.Entries.Length())
+    {
+        data.Status := "No modeled waits yet. Add a named Wait and set its duration in Setup Values."
+        return data
+    }
+    minMs := 0.0, maxMs := 0.0, counted := 0, optional := 0, problems := []
+    for _, item in model.Entries
+    {
+        if (item.Kind = "random-sleep")
+        {
+            optional += item.Count
+            data.Rows.Push({Name:"Optional Random Break", Count:item.Count, Min:"Not counted", Max:"Variable"})
+            continue
+        }
+        key := Generator_NormalizeConfigName(item.Section)
+        if (item.Scope != "script" || !GeneratorConfigSections.HasKey(key))
+        {
+            problems.Push(item.Section . " needs script-local setup values")
+            data.Rows.Push({Name:item.Section, Count:item.Count, Min:"Needs setup", Max:"Needs setup"})
+            continue
+        }
+        section := GeneratorConfigSections[key]
+        if (!IsObject(section.Values) || !section.Values.HasKey("min") || !section.Values.HasKey("max"))
+        {
+            problems.Push(item.Section . " needs a saved minimum and maximum")
+            data.Rows.Push({Name:item.Section, Count:item.Count, Min:"Needs setup", Max:"Needs setup"})
+            continue
+        }
+        lo := Trim(section.Values.min), hi := Trim(section.Values.max)
+        if (!RegExMatch(lo, "^\d+(?:\.\d+)?$") || !RegExMatch(hi, "^\d+(?:\.\d+)?$") || lo + 0 > hi + 0)
+        {
+            problems.Push(item.Section . " has invalid or reversed timing values")
+            data.Rows.Push({Name:item.Section, Count:item.Count, Min:"Invalid", Max:"Invalid"})
+            continue
+        }
+        counted += item.Count
+        minMs += (lo + 0) * item.Count
+        maxMs += (hi + 0) * item.Count
+        data.Rows.Push({Name:item.Section, Count:item.Count
+            , Min:Generator_RuntimeTimeText(lo + 0), Max:Generator_RuntimeTimeText(hi + 0)})
+    }
+    if (problems.Length())
+    {
+        data.Status := "Complete Setup Values before estimating: " . problems[1]
+        if (problems.Length() > 1)
+            data.Status .= " (and " . (problems.Length() - 1) . " more)"
+        return data
+    }
+    if (counted = 0)
+    {
+        data.Status := "There are no fixed named waits to total. Optional breaks have unpredictable durations."
+        return data
+    }
+    data.Valid := true
+    data.LoopMin := Generator_RuntimeTimeText(minMs)
+    data.LoopMid := Generator_RuntimeTimeText((minMs + maxMs) / 2.0)
+    data.LoopMax := Generator_RuntimeTimeText(maxMs)
+    data.TotalMin := Generator_RuntimeTimeText(minMs * loops)
+    data.TotalMid := Generator_RuntimeTimeText((minMs + maxMs) / 2.0 * loops)
+    data.TotalMax := Generator_RuntimeTimeText(maxMs * loops)
+    data.Status := "Modeled " . counted . " named wait occurrence(s) per iteration."
+    if (optional)
+        data.Status .= " " . optional . " optional break(s) are not included in totals."
+    return data
+}
+
+Generator_UpdateRuntimeEstimate()
+{
+    global GeneratorRuntimeEstimateRuns, GeneratorRuntimeEstimateWaitList, GeneratorRuntimeEstimateStatus, GeneratorRuntimeEstimateTotalLabel
+    global GeneratorRuntimeEstimateLoopMin, GeneratorRuntimeEstimateLoopMid, GeneratorRuntimeEstimateLoopMax
+    global GeneratorRuntimeEstimateTotalMin, GeneratorRuntimeEstimateTotalMid, GeneratorRuntimeEstimateTotalMax
+    GuiControlGet, count, RuntimeEstimate:, GeneratorRuntimeEstimateRuns
+    if (!RegExMatch(count, "^\d+$") || count + 0 < 1 || count + 0 > 1000)
+        data := {Valid:false, LoopMin:"—", LoopMid:"—", LoopMax:"—", TotalMin:"—", TotalMid:"—", TotalMax:"—"
+            , Rows:[], Status:"Enter a whole-number RunCount from 1 to 1000."}
+    else
+    {
+        GeneratorRuntimeEstimateRuns := count + 0
+        data := Generator_RuntimeDisplayData(Generator_BuildRuntimeModel(), count + 0)
+    }
+    GuiControl, RuntimeEstimate:, GeneratorRuntimeEstimateTotalLabel, % "ALL " . (data.Valid || count + 0 >= 1 ? count : "—") . " ITERATIONS"
+    for _, field in ["LoopMin", "LoopMid", "LoopMax", "TotalMin", "TotalMid", "TotalMax"]
+    {
+        control := "GeneratorRuntimeEstimate" . field
+        value := data[field]
+        GuiControl, RuntimeEstimate:, %control%, %value%
+    }
+    GuiControl, RuntimeEstimate:, GeneratorRuntimeEstimateStatus, % data.Status
+    Gui, RuntimeEstimate:Default
+    LV_Delete()
+    for _, item in data.Rows
+        LV_Add("", item.Name, item.Count, item.Min, item.Max)
+    LV_ModifyCol(1, 334)
+    LV_ModifyCol(2, 125)
+    LV_ModifyCol(3, 150)
+    LV_ModifyCol(4, 150)
+    Gui, Sequence:Default
+}
+
+GeneratorRuntimeEstimateChanged:
+Generator_UpdateRuntimeEstimate()
+return
+
+GeneratorRuntimeEstimateClose:
+GeneratorRuntimeEstimateGuiClose:
+GeneratorRuntimeEstimateGuiEscape:
+Gui, RuntimeEstimate:Destroy
+GeneratorRuntimeEstimateHWND := 0
+return
 
 #Include %A_ScriptDir%\..\Core\LLARS_CreatorRegistry.ahk
 
@@ -6592,7 +7998,7 @@ Generator_ValidateCurrentProject()
             summary .= "`nConfiguration scan: Passed"
     }
     summary .= "`n`n" . Generator_PreflightFormat(report, 14)
-    MsgBox, 64, LLARS Script Validation, %summary%
+    MsgBox, 0x40040, LLARS Script Validation, %summary%
 }
 
 ; Tests one catalogued action using the exact normal runtime and configuration.
@@ -6604,34 +8010,34 @@ Generator_TestSelectedAction()
     index := LV_GetNext()
     if (!index || index > GeneratorSequence.Length())
     {
-        MsgBox, 48, LLARS Test Step, Select an action in the run-order list first.
+        MsgBox, 0x40030, LLARS Test Step, Select an action in the run-order list first.
         return
     }
     node := GeneratorSequence[index]
     if (!IsObject(node) || node.Kind != "api")
     {
-        MsgBox, 48, LLARS Test Step, Only standalone Creator actions can be tested. Conditions, flow control, and custom code need a complete script.
+        MsgBox, 0x40030, LLARS Test Step, Only standalone Creator actions can be tested. Conditions, flow control, and custom code need a complete script.
         return
     }
     entry := LLARS_CreatorAPIGet(node.Function)
     if (!IsObject(entry) || !entry.GeneratorSafe || entry.RuntimeTiming = "configured_section")
     {
-        MsgBox, 48, LLARS Test Step, This action cannot be isolated safely. Use Timer Helper for waits, or test the completed script.
+        MsgBox, 0x40030, LLARS Test Step, This action cannot be isolated safely. Use Timer Helper for waits, or test the completed script.
         return
     }
     if !Generator_ValidateConfigRequirements(configError)
     {
-        MsgBox, 48, LLARS Test Step, % "Set up the configuration first: " . configError
+        MsgBox, 0x40030, LLARS Test Step, % "Set up the configuration first: " . configError
         return
     }
     if !Generator_ValidateCreatorDetails(detailsError)
     {
-        MsgBox, 48, LLARS Test Step, %detailsError%
+        MsgBox, 0x40030, LLARS Test Step, %detailsError%
         return
     }
     call := Generator_BuildApiCall(node)
     actionTitle := entry.DisplayName
-    MsgBox, 52, LLARS Test Step, % "This test will execute ONE real LLARS action: " . actionTitle . "`n`nThe standard LLARS window will open. Choose Start and enter 1 run after checking the target application and settings. Do not test on a screen where input could cause harm.`n`nContinue?"
+    MsgBox, 0x40034, LLARS Test Step, % "This test will execute ONE real LLARS action: " . actionTitle . "`n`nThe standard LLARS window will open. Choose Start and enter 1 run after checking the target application and settings. Do not test on a screen where input could cause harm.`n`nContinue?"
     IfMsgBox, No
         return
     source := A_ScriptDir . "\RunCount\Basic Loop\Basic Loop Script Template.ahk"
@@ -6644,14 +8050,14 @@ Generator_TestSelectedAction()
     output := Generator_InjectEditableBlock(scaffold, block, injectError)
     if (output = "")
     {
-        MsgBox, 48, LLARS Test Step, %injectError%
+        MsgBox, 0x40030, LLARS Test Step, %injectError%
         return
     }
     output := Generator_ApplyApplicationTarget(output)
     tempFolder := GeneratorRoot . "\Templates\Step Test " . DllCall("GetCurrentProcessId", "UInt") . " " . A_TickCount
     if !DllCall("CreateDirectoryW", "WStr", tempFolder, "Ptr", 0)
     {
-        MsgBox, 48, LLARS Test Step, Could not create an isolated temporary test folder.
+        MsgBox, 0x40030, LLARS Test Step, Could not create an isolated temporary test folder.
         return
     }
     scriptFile := tempFolder . "\Step Test.ahk"
@@ -6675,5 +8081,5 @@ Generator_TestSelectedAction()
     runError := ErrorLevel
     FileRemoveDir, %tempFolder%, 1
     if (runError = "ERROR")
-        MsgBox, 48, LLARS Test Step, The test script could not launch. No action was performed.
+        MsgBox, 0x40030, LLARS Test Step, The test script could not launch. No action was performed.
 }

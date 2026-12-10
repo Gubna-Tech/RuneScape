@@ -908,10 +908,20 @@ LLARS_VisualButtonRole(caption)
         return "launcher-active"
     if (caption = "Import .ahk" || caption = "Verify and Download" || caption = "Use Selected Script")
         return "launcher-home"
-    if (caption = "Edit Selected Script" || caption = "Save Details")
+    if (caption = "Launch App" || caption = "Add to Tools & Apps" || caption = "Add Tool")
+        return "launcher-home"
+    if (caption = "Change Version")
+        return "primary"
+    if (caption = "Remove Shortcut")
+        return "danger"
+    if (caption = "Edit Selected Script" || caption = "Save Details" || caption = "Save Step" || caption = "Start With an Example" || caption = "Add This Step" || caption = "Create My Script" || caption = "Use This Example" || caption = "Show Me This Step" || caption = "Check & Save" || caption = "Check Script Now")
         return "launcher-home"
     if (caption = "Open Script / Setup" || caption = "Browse Scripts" || caption = "View Script Details")
         return "launcher-primary"
+    if (caption = "Live Code" || caption = "Hide Live Code" || caption = "Check for GitHub Updates" || caption = "Link GitHub Updates" || caption = "Check and Link")
+        return "primary"
+    if (caption = "Apply Reviewed Update")
+        return "launcher-home"
     if (RegExMatch(caption, "i)^(Start|Run|Select Script|Open Guided Builder|Save( Changes)?|Create|Confirm|OK|Apply|Next|Finish|Continue|Add Step|Generate|Open Project)$"))
         return "primary"
     if (RegExMatch(caption, "i)^(Exit LLARS|Close Selector|Close Setup|Close Config Settings|Close Coordinates|Close Colors|Close Hotkeys|Close Input Settings|Close Information|Close Error|Close|Cancel|Cancel Download|Delete|Remove|Stop)$"))
@@ -1125,6 +1135,10 @@ LLARS_VisualDrawButton(wParam, lParam, msg, parentHwnd)
         NumPut(bottom+(selected ? 1 : 0), textRect, 12, "Int")
         ; Center, vertically center, single line, ellipsize at narrow widths.
         textFlags := InStr(caption, "`n") ? 0x8011 : 0x8025
+        ; Captions such as Check & Save must display their actual ampersand,
+        ; not treat it as a Windows keyboard mnemonic (DT_NOPREFIX = 0x800).
+        if InStr(caption, "&")
+            textFlags |= 0x800
         DllCall("user32\DrawTextW", "Ptr", hdc, "WStr", caption, "Int", -1, "Ptr", &textRect, "UInt", textFlags)
         if (oldFont)
             DllCall("gdi32\SelectObject", "Ptr", hdc, "Ptr", oldFont, "Ptr")

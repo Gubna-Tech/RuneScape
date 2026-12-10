@@ -218,46 +218,139 @@ LLARS_CreatorHelpParameterType(parameterType)
     return StrReplace(parameterType, "_", " ")
 }
 
+; Detailed, catalog-driven explanation: works for beginner and advanced
+; references without changing API signatures or claiming runtime success.
+LLARS_CreatorHelpParamGuidance(param)
+{
+    type := param.Type
+    name := param.Name
+    if (type = "config_coordinate")
+        return "Choose a saved point or rectangle in Setup Values before running."
+    if (type = "config_color" || type = "config_color_list")
+        return "Use saved RGB color settings (0xRRGGBB), not an on-screen guess."
+    if (type = "config_hotkey")
+        return "Choose a previously configured hotkey in Setup Values."
+    if (type = "config_timing_range" || type = "config_timer")
+        return "Use a named delay or timer with minimum/maximum values in Setup Values."
+    if (type = "out_number" || SubStr(type, 1, 4) = "out_")
+        return "Output variable: supply a variable to receive the result. It is not a text label."
+    if (type = "scope")
+        return "script uses this script's Config.ini; global uses shared LLARS settings."
+    if (name = "final")
+        return "True marks a final wait for RunCount's countdown display; it does not make a click succeed."
+    if (name = "button")
+        return "Mouse button to use; check the action's default when omitted."
+    if (name = "required")
+        return "Choose whether a missing or invalid setting should be treated as required."
+    if (name = "result" || name = "resultVar")
+        return "Name of the variable that receives this action's returned value."
+    if (type = "boolean")
+        return "True or false; use the action's meaning to decide which is appropriate."
+    if (type = "callback")
+        return "Advanced: provide a function/callback, not a name of an ordinary saved point."
+    return "Enter the value described by the function and the parameter type."
+}
+
+LLARS_CreatorHelpOutcome(entry)
+{
+    result := entry.ReturnValue
+    if (result = "void")
+        return "No value is returned. This action may still change status or perform work."
+    if (result = "boolean")
+        return "Returns true or false. False is NOT proof that a different action succeeded; handle the result where needed."
+    if (result = "milliseconds")
+        return "Returns time in milliseconds (1,000 ms = 1 second). This is not the total script runtime."
+    if (result = "color_hex_or_blank" || result = "color_or_blank")
+        return "Returns an RGB color (0xRRGGBB), or blank when no usable value is available. Not simply yes/no."
+    if (result = "string_or_blank" || result = "section_name_or_blank")
+        return "Returns a text/section name or blank. Compare the returned value explicitly; it is not a boolean check."
+    return "Returns " . StrReplace(result, "_", " ") . ". If you use the result, inspect the action's documented type and handle unsuccessful/blank values."
+}
+
+; Practical notes complement the catalog signature without changing runtime API.
+LLARS_CreatorHelpPracticalNotes(entry)
+{
+    name := entry.Name
+    if (name = "LLARS_Click")
+        return "Choose a saved coordinate or rectangle first. The mouse moves and clicks when running, but a successful click does not prove the object or game action completed."
+    if (name = "LLARS_RedClick" || name = "LLARS_RedClickRetry" || name = "LLARS_RedClickPoint" || name = "LLARS_RedClickRetryPoint")
+    {
+        detail := "RuneScape briefly draws a small red X where a game-world click was registered. LLARS checks that visual marker, not whether the intended object or game action succeeded."
+        if InStr(name, "Retry")
+            detail .= " This nonfatal variant returns false if the red X cannot be confirmed; your script must decide how to recover. It does not promise endless automatic retries."
+        else
+            detail .= " This strict variant uses LLARS's stop/failure path when verification cannot be established."
+        return detail
+    }
+    if (name = "LLARS_Sleep")
+        return "Choose a named delay with minimum and maximum values under Setup Values. The pause happens HERE, before the next step; it is randomized within that saved range."
+    if (name = "LLARS_RandomSleep")
+        return "This is an OPTIONAL shared random break. It reads shared LLARS settings and can skip the pause; it is not the same as a per-step named Wait."
+    if (name = "LLARS_PressHotkey")
+        return "The hotkey comes from a configured Hotkey section. Enter the saved section name, not a raw string of keys, and confirm the intended game window is targeted."
+    if (name = "LLARS_PixelColor")
+        return "This reads a pixel color (or an unavailable value); it does not answer yes/no until you compare the returned RGB color."
+    if (name = "LLARS_PixelMatchesAny")
+        return "This can return the matching saved color-section NAME or blank. Check which section matched; do not treat its result as a simple yes/no."
+    if InStr(name, "PrintWindow")
+        return "Off-screen RuneScape capture may be unavailable or return a stale frame when another window covers the game. Do not assume every image is fresh."
+    if (name = "LLARS_SwitchApplication")
+        return "Available for Multiple Applications targeting. Switches to an already running allowed executable; it does not start that program."
+    return ""
+}
+
 LLARS_CreatorHelpText(entry, technical := false)
 {
     if !IsObject(entry)
         return "Choose a Creator API entry to see its help."
-    text := entry.DisplayName . "`r`n" . entry.Purpose . "`r`n`r`n"
+    text := entry.DisplayName . "`r`n"
+    text .= "WHAT IT DOES`r`n" . entry.Purpose . "`r`n`r`n"
+    text .= "HOW TO USE IT`r`n"
     if (entry.Classification = "Compatibility" || entry.Classification = "Deprecated")
-        text .= "Compatibility API: retained for existing scripts; not recommended for new generated actions.`r`n"
+        text .= "Older compatibility function; avoid choosing it for a new script. `r`n"
     else if (entry.GeneratorSafe)
-        text .= "Available in Sequence Builder." . (entry.Classification = "Creator Advanced" ? " Enable advanced actions to find it." : "") . "`r`n"
+        text .= "Use Add This Step in Build My Steps."
+            . (entry.AdvancedOnly ? " Enable Show advanced choices first." : "") . "`r`n"
     else
-        text .= "Manual AHK use only; this action is not offered in the Generator.`r`n"
-    text .= "Category: " . entry.Category . "`r`n"
+        text .= "Manual AutoHotkey reference only; not a no-code Creator action. Use only if you understand AHK v1.`r`n"
+    text .= "Group: " . entry.Category . "`r`n"
+    text .= (entry.PerformsInput ? "May send mouse/keyboard input when the generated script RUNS; editing does not run it.`r`n" : "Does not directly send mouse/keyboard input.`r`n")
+    text .= (entry.Blocks ? "May wait or block the current run; review timing and safety before using.`r`n" : "Does not declare a blocking/waiting action in the catalog.`r`n")
+    practical := LLARS_CreatorHelpPracticalNotes(entry)
+    if (practical != "")
+        text .= "`r`nPRACTICAL TIPS`r`n" . practical . "`r`n"
+    text .= "`r`nWHAT YOU GET BACK`r`n" . LLARS_CreatorHelpOutcome(entry) . "`r`n"
     if (entry.Parameters.Length())
     {
-        text .= "`r`nParameters:`r`n"
-        for _, param in entry.Parameters
+        text .= "`r`nFIELDS / PARAMETERS`r`n"
+        for index, param in entry.Parameters
         {
-            text .= "  " . param.Name . " — " . LLARS_CreatorHelpParameterType(param.Type)
+            text .= index . ". " . param.Name . " - " . LLARS_CreatorHelpParameterType(param.Type)
             text .= param.Required ? " (required)" : " (optional; default: " . param.Default . ")"
-            text .= "`r`n"
+            text .= "`r`n   " . LLARS_CreatorHelpParamGuidance(param) . "`r`n"
         }
     }
     else
-        text .= "`r`nParameters: none`r`n"
+        text .= "`r`nFIELDS / PARAMETERS`r`nNone. Add the action without extra fields.`r`n"
+    text .= "`r`nSETUP BEFORE RUNNING`r`n"
     if (entry.ConfigDependencies.Length())
     {
-        text .= "`r`nConfiguration: "
+        text .= "Configure the following dependencies in Setup Values or the documented shared settings: "
         for index, dependency in entry.ConfigDependencies
             text .= (index = 1 ? "" : ", ") . StrReplace(dependency, "_", " ")
-        text .= "`r`n"
+        text .= ".`r`n"
     }
     else
-        text .= "`r`nConfiguration: none`r`n"
-    text .= "`r`nExample:`r`n" . entry.Example . "`r`n"
+        text .= "No specific setup dependency is declared in the Creator catalog; normal run/target safeguards still apply.`r`n"
+    text .= "`r`nEXAMPLE (for reference, not executed in Creator)`r`n" . entry.Example . "`r`n"
+    text .= "`r`nBEFORE YOU TRUST IT`r`nCheck input positions, required values, return handling and game state. Successful validation does not prove an in-game action worked.`r`n"
     if (technical)
     {
-        text .= "`r`nFunction: " . entry.Name . "`r`n"
+        text .= "`r`nTECHNICAL REFERENCE`r`n"
+        text .= "Function: " . entry.Name . "`r`n"
         text .= "Signature: " . entry.Name . "(" . entry.Signature . ")`r`n"
         text .= "Classification: " . entry.Classification . "`r`n"
-        text .= "Return: " . entry.ReturnValue . "`r`n"
+        text .= "Return type: " . entry.ReturnValue . "`r`n"
         text .= "Performs input: " . (entry.PerformsInput ? "yes" : "no") . "`r`n"
         text .= "Blocking: " . (entry.Blocks ? "yes" : "no") . "`r`n"
         text .= "Generator-safe: " . (entry.GeneratorSafe ? "yes" : "no") . "`r`n"

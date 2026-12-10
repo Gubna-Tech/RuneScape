@@ -6,6 +6,7 @@ required	LLARS Config.ini
 required	Documentation/LLARS Config.ini
 required	LLARS Launcher.ahk
 required	Core/LLARS_LauncherUI.ahk
+required	Core/LLARS_ToolHub.ahk
 required	Core/LLARS_LauncherGlobalHotkeysUI.ahk
 required	Core/LLARS.ahk
 required	Core/LLARS_Timing.ahk
@@ -29,6 +30,7 @@ required	Core/LLARS_Packages.ahk
 required	Core/LLARS_Package.ps1
 required	Core/LLARS_LibraryBundle.ps1
 required	Core/LLARS_GitHubImport.ps1
+required	Core/LLARS_GitHubUpdate.ps1
 required	Core/LLARS_OfficialScripts.manifest
 required	Core/LLARS_CreatorAPI.ahk
 required	Core/LLARS_Visual.ahk

@@ -267,12 +267,6 @@ LLARS_ShowInitializationSplash(stage := "Initializing LLARS...", detail := "Prep
 
 LLARS_StartupStage(stage, detail := "")
 {
-    static previousStage := "", previousTick := 0
-    now := A_TickCount
-    if (previousTick)
-        OutputDebug, % "LLARS startup: " . previousStage . " took " . (now - previousTick) . " ms"
-    previousStage := stage
-    previousTick := now
     if (detail = "")
         detail := "Preparing the next startup step."
     return LLARS_ShowInitializationSplash(stage, detail)

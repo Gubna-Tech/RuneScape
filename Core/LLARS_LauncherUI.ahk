@@ -18,7 +18,7 @@ LLARS_HubBuild()
     ; created inside a function. These controls are shared with GUI actions.
     global HubRailHome, HubNavHome, HubRailLibrary, HubNavLibrary, HubRailFavorites
     global HubNavFavorites, HubRailMyScripts, HubNavMyScripts
-    global HubRailSettings, HubNavSettings
+    global HubRailSettings, HubNavSettings, HubNavMyTools, HubRailMyTools, HubNavBorderMyTools
     global HubNavBorderHome, HubNavBorderLibrary, HubNavBorderFavorites
     global HubNavBorderMyScripts, HubNavBorderSettings
     global ScriptListBox, TS, HubHomeTitle, HubHomeSubtitle
@@ -50,11 +50,20 @@ LLARS_HubBuild()
     global HubPreviewConfig, HubPreviewReader, HubPreviewInfoHead
     global HubPreviewTabInfo, HubPreviewLineInfo, HubPreviewLaunch
     global HubPreviewLaunchHwnd
-    global HubPreviewExport, HubPreviewEdit, HubPreviewFavorite, HubPreviewNotes, HubPreviewReviewConfig
+    global HubPreviewExport, HubPreviewEdit, HubPreviewCheckGitHub, HubPreviewCheckGitHubHwnd, HubPreviewFavorite, HubPreviewNotes, HubPreviewReviewConfig
+    global HubToolsTitle, HubToolsIntro, HubToolsCount, HubToolsLV, HubToolsEmpty, HubToolsSearch, HubToolsFilterLabel
+    global HubToolsName, HubToolsType, HubToolsStatus, HubToolsPath, HubToolsPathLabel, HubToolsTabOverview, HubToolsTabInstructions
+    global HubToolsTabLineOverview, HubToolsTabLineInstructions, HubToolsHeading, HubToolsReader
+    global HubToolsLaunch, HubToolsEdit, HubToolsOpenFolder, HubToolsCopyPath, HubToolsDivider
+    global LLARS_HubToolsSelected, LLARS_HubToolsTab, LLARS_HubToolsRowMap, LLARS_HubToolsUpdating
     LLARS_HubSelected := ""
     LLARS_HubCurrentPage := "Home"
     LLARS_HubCurrentTab := 1
     LLARS_HubPreviewTab := 1
+    LLARS_HubToolsSelected := 0
+    LLARS_HubToolsTab := 1
+    LLARS_HubToolsRowMap := []
+    LLARS_HubToolsUpdating := false
     LLARS_HubPreviewReaderDocument := ""
     LLARS_HubPreviewReaderText := ""
     LLARS_HubPreviewInfoText := ""
@@ -82,59 +91,57 @@ LLARS_HubBuild()
     Gui, Add, Text, x0 y95 w181 h729 Disabled BackgroundF2F6FA
     Gui, Add, Text, x180 y95 w1 h729 Disabled BackgroundD7E0EB
     Gui, Font, s10 Bold c40546A, Segoe UI
-    Gui, Add, Text, x13 y126 w156 h26 +0x1 BackgroundF2F6FA, NAVIGATE
     Gui, Font, s10 Norm c15253E, Segoe UI
-    Gui, Add, Text, x6 y169 w4 h39 Disabled Background3A9966 vHubRailHome
+    ; Evenly sized navigation buttons and consistent spacing within each group.
+    Gui, Add, Text, x6 y111 w4 h38 Disabled Background3A9966 vHubRailHome
     Gui, Font, s10 Bold c152039, Segoe UI
-    ; Selected state is a separate non-interactive border, so native button
-    ; captions remain visible even if custom WM_DRAWITEM rendering fails.
-    Gui, Add, Text, x11 y167 w160 h43 Hidden Disabled BackgroundA5D98A vHubNavBorderHome
-    Gui, Add, Button, x13 y169 w156 h39 gHubGoHome +0xB hwndHubNavHomeHwnd vHubNavHome, Home
+    Gui, Add, Text, x11 y109 w160 h42 Hidden Disabled BackgroundA5D98A vHubNavBorderHome
+    Gui, Add, Button, x13 y111 w156 h38 gHubGoHome +0xB hwndHubNavHomeHwnd vHubNavHome, Home
     LLARS_VisualRegisterButton(HubNavHomeHwnd, "Home", true)
     Gui, Font, s10 Norm c152039, Segoe UI
-    Gui, Add, Text, x6 y217 w4 h39 Disabled Background3A9966 vHubRailLibrary
+    Gui, Add, Text, x6 y153 w4 h38 Disabled Background3A9966 vHubRailLibrary
     Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Text, x11 y215 w160 h43 Hidden Disabled BackgroundA5D98A vHubNavBorderLibrary
-    Gui, Add, Button, x13 y217 w156 h39 gHubGoLibrary vHubNavLibrary, Script Library
+    Gui, Add, Text, x11 y151 w160 h42 Hidden Disabled BackgroundA5D98A vHubNavBorderLibrary
+    Gui, Add, Button, x13 y153 w156 h38 gHubGoLibrary vHubNavLibrary, Script Library
     Gui, Font, s10 Norm c152039, Segoe UI
-    Gui, Add, Text, x6 y265 w4 h39 Disabled Background3A9966 vHubRailFavorites
+    Gui, Add, Text, x6 y195 w4 h38 Disabled Background3A9966 vHubRailFavorites
     Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Text, x11 y263 w160 h43 Hidden Disabled BackgroundA5D98A vHubNavBorderFavorites
-    Gui, Add, Button, x13 y265 w156 h39 gHubGoFavorites vHubNavFavorites, Favorites
+    Gui, Add, Text, x11 y193 w160 h42 Hidden Disabled BackgroundA5D98A vHubNavBorderFavorites
+    Gui, Add, Button, x13 y195 w156 h38 gHubGoFavorites vHubNavFavorites, Favorites
     Gui, Font, s10 Norm c152039, Segoe UI
-    Gui, Add, Text, x6 y313 w4 h39 Disabled Background3A9966 vHubRailMyScripts
+    Gui, Add, Text, x6 y237 w4 h38 Disabled Background3A9966 vHubRailMyScripts
     Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Text, x11 y311 w160 h43 Hidden Disabled BackgroundA5D98A vHubNavBorderMyScripts
-    Gui, Add, Button, x13 y313 w156 h39 gHubGoMyScripts vHubNavMyScripts, My Scripts
+    Gui, Add, Text, x11 y235 w160 h42 Hidden Disabled BackgroundA5D98A vHubNavBorderMyScripts
+    Gui, Add, Button, x13 y237 w156 h38 gHubGoMyScripts vHubNavMyScripts, My Scripts
     Gui, Font, s10 Norm c152039, Segoe UI
-    Gui, Add, Text, x13 y378 w156 h1 Disabled BackgroundD7E0EB
+    Gui, Add, Text, x13 y290 w156 h1 Disabled BackgroundD7E0EB
     Gui, Font, s10 Bold c40546A, Segoe UI
-    Gui, Add, Text, x13 y392 w156 h24 +0x1 BackgroundF2F6FA, BUILD && SHARE
-    Gui, Font, s10 Norm c15253E, Segoe UI
+    Gui, Add, Text, x13 y298 w156 h21 +0x1 BackgroundF2F6FA, BUILD && SHARE
     Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Button, x13 y429 w156 h40 gSelectorAddScript, Add a Script
-    Gui, Font, s10 Norm c152039, Segoe UI
-    Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Button, x13 y479 w156 h40 gSelectorCreateScript, Create a Script
-    Gui, Font, s10 Bold c152039, Segoe UI
-    ; Personal-script editing belongs beside creation/import/share, never
-    ; behind Add a Script > Manage. Do not change the navigation rail height.
-    Gui, Add, Button, x13 y529 w156 h40 gSelectorEditScripts, Edit Scripts
-    Gui, Add, Button, x13 y579 w156 h40 gHubShareScripts, Share Scripts
-    Gui, Add, Text, x13 y633 w156 h1 Disabled BackgroundD7E0EB
+    Gui, Add, Button, x13 y322 w156 h38 gSelectorAddScript, Add a Script
+    Gui, Add, Button, x13 y364 w156 h38 gSelectorCreateScript, Create a Script
+    Gui, Add, Button, x13 y406 w156 h38 gSelectorEditScripts, Edit Scripts
+    Gui, Add, Button, x13 y448 w156 h38 gHubShareScripts, Share Scripts
+    Gui, Add, Text, x13 y503 w156 h1 Disabled BackgroundD7E0EB
     Gui, Font, s10 Bold c40546A, Segoe UI
-    Gui, Add, Text, x13 y646 w156 h23 +0x1 BackgroundF2F6FA, PREFERENCES
-    Gui, Font, s10 Norm c15253E, Segoe UI
-    Gui, Add, Text, x6 y688 w4 h39 Disabled Background3A9966 vHubRailSettings
+    Gui, Add, Text, x13 y511 w156 h21 +0x1 BackgroundF2F6FA, TOOLS && APPS
     Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Text, x11 y686 w160 h43 Hidden Disabled BackgroundA5D98A vHubNavBorderSettings
-    Gui, Add, Button, x13 y688 w156 h39 gHubGoSettings vHubNavSettings hwndLLARSSelectorHeaderButtonHwnd, Settings
+    Gui, Add, Button, x13 y536 w156 h38 gHubAddTool, Add a Tool
+    Gui, Add, Button, x13 y578 w156 h38 gHubEditTools, Edit Tools
     Gui, Font, s10 Norm c152039, Segoe UI
-    ; Use the same native owner-drawn danger button as other LLARS dialogs.
-    ; This real Button retains keyboard focus, gExit routing and the red
-    ; treatment from LLARS_Visual without a single-purpose image asset.
+    Gui, Add, Text, x6 y620 w4 h38 Disabled Background3A9966 vHubRailMyTools
+    Gui, Add, Text, x11 y618 w160 h42 Hidden Disabled BackgroundA5D98A vHubNavBorderMyTools
     Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Button, x13 y758 w156 h42 +0xB gExit hwndLLARSSelectorCloseHwnd, Exit LLARS
+    Gui, Add, Button, x13 y620 w156 h38 gHubMyTools vHubNavMyTools, My Tools
+    Gui, Add, Text, x13 y674 w156 h1 Disabled BackgroundD7E0EB
+    Gui, Font, s10 Bold c40546A, Segoe UI
+    Gui, Add, Text, x13 y682 w156 h20 +0x1 BackgroundF2F6FA, PREFERENCES
+    Gui, Font, s10 Norm c152039, Segoe UI
+    Gui, Add, Text, x6 y707 w4 h38 Disabled Background3A9966 vHubRailSettings
+    Gui, Add, Text, x11 y705 w160 h42 Hidden Disabled BackgroundA5D98A vHubNavBorderSettings
+    Gui, Font, s10 Bold c152039, Segoe UI
+    Gui, Add, Button, x13 y707 w156 h38 gHubGoSettings vHubNavSettings hwndLLARSSelectorHeaderButtonHwnd, Settings
+    Gui, Add, Button, x13 y774 w156 h38 +0xB gExit hwndLLARSSelectorCloseHwnd, Exit LLARS
     LLARS_VisualRegisterButton(LLARSSelectorCloseHwnd, "Exit LLARS", true)
     Gui, Font, s10 Norm c152039, Segoe UI
 
@@ -257,6 +264,48 @@ LLARS_HubBuild()
     LLARS_VisualRegisterButton(HubPreviewLaunchHwnd, "Open Script / Setup", true)
     Gui, Font, s10 Norm c152039, Segoe UI
 
+    ; MY TOOLS — in the Launcher, with the same list/detail reading pattern
+    ; as My Scripts. Registration and editing remain separate subdialogs.
+    Gui, Font, s20 Bold c15253E, Segoe UI
+    Gui, Add, Text, x208 y121 w800 h40 vHubToolsTitle BackgroundFFFFFF, My Tools
+    Gui, Font, s11 Norm c253952, Segoe UI
+    Gui, Add, Text, x208 y164 w800 h52 +Wrap vHubToolsIntro BackgroundFFFFFF, Browse the programs and files you registered. Select an entry to review its overview and instructions; launching is always your choice.
+    Gui, Font, s10 Bold c152039, Segoe UI
+    Gui, Add, Text, x208 y224 w392 h23 vHubToolsCount BackgroundFFFFFF, REGISTERED TOOLS
+    Gui, Font, s10 Bold c40546A, Segoe UI
+    Gui, Add, Text, x208 y251 w52 h30 +0x200 vHubToolsFilterLabel BackgroundFFFFFF, Search
+    Gui, Font, s10 Norm c24324A, Segoe UI
+    Gui, Add, Edit, x265 y251 w335 h30 vHubToolsSearch gHubToolsSearchChanged BackgroundFFFFFF,
+    ; NoSortHdr keeps visible row positions aligned with the saved registry map.
+    Gui, Add, ListView, x208 y289 w392 h451 Grid -Multi AltSubmit NoSortHdr vHubToolsLV gHubToolsSelected, Application|Type|Status
+    Gui, Add, Text, x208 y747 w392 h53 +Wrap vHubToolsEmpty BackgroundFFFFFF, Add a Tool to register your first third-party application. Nothing opens until you choose it.
+    Gui, Add, Text, x612 y224 w1 h532 Disabled BackgroundD7E0EB vHubToolsDivider
+    Gui, Font, s17 Bold c152039, Segoe UI
+    Gui, Add, Text, x626 y225 w394 h39 +Wrap vHubToolsName BackgroundFFFFFF, Select a tool
+    Gui, Font, s10 Bold c40546A, Segoe UI
+    Gui, Add, Text, x626 y268 w394 h21 vHubToolsType BackgroundFFFFFF,
+    Gui, Font, s10 Norm c253952, Segoe UI
+    Gui, Add, Text, x626 y293 w394 h22 vHubToolsStatus BackgroundFFFFFF,
+    Gui, Font, s9 Bold c40546A, Segoe UI
+    Gui, Add, Text, x626 y319 w394 h17 vHubToolsPathLabel BackgroundFFFFFF, SAVED FILE LOCATION
+    ; A static label, not an Edit control: the registered path is changed only through Edit Tools.
+    Gui, Font, s9 Norm c253952, Segoe UI
+    Gui, Add, Text, x626 y339 w394 h34 +Wrap +0x80 vHubToolsPath BackgroundFFFFFF,
+    Gui, Font, s10 Bold c152039, Segoe UI
+    Gui, Add, Button, x626 y379 w190 h38 gHubToolsOverview vHubToolsTabOverview, Overview
+    Gui, Add, Button, x830 y379 w190 h38 gHubToolsInstructions vHubToolsTabInstructions, Instructions
+    Gui, Add, Text, x626 y419 w190 h3 Disabled BackgroundADDE8A vHubToolsTabLineOverview
+    Gui, Add, Text, x830 y419 w190 h3 Disabled BackgroundADDE8A vHubToolsTabLineInstructions
+    Gui, Font, s10 Bold c40546A, Segoe UI
+    Gui, Add, Text, x626 y433 w394 h25 vHubToolsHeading BackgroundFFFFFF, TOOL OVERVIEW
+    Gui, Font, s11 Norm c152039, Segoe UI
+    Gui, Add, Edit, x626 y463 w394 h251 ReadOnly +Wrap +VScroll BackgroundFFFFFF vHubToolsReader,
+    Gui, Font, s10 Bold c152039, Segoe UI
+    Gui, Add, Button, x626 y724 w190 h37 gHubToolsEdit vHubToolsEdit, Edit Tool
+    Gui, Add, Button, x830 y724 w190 h37 gHubToolsFolder vHubToolsOpenFolder, Open Folder
+    Gui, Add, Button, x626 y771 w190 h41 gHubToolsCopyPath vHubToolsCopyPath, Copy File Path
+    Gui, Add, Button, x830 y771 w190 h41 gHubToolsLaunch +0xB vHubToolsLaunch, Open Tool / File
+
     ; SETTINGS — one consistent hub for installation-wide tools. Script-local
     ; configuration remains in each script's own Setup window.
     Gui, Font, s20 Bold c15253E, Segoe UI
@@ -376,6 +425,8 @@ LLARS_HubBuild()
     Gui, Font, s10 Bold c152039, Segoe UI
     Gui, Add, Button, x621 y724 w194 h34 gSelectorExportPackage vHubPreviewExport, Export Script ZIP
     Gui, Add, Button, x829 y724 w194 h34 gSelectorEditManaged vHubPreviewEdit, Edit Imported Script
+    ; Only for GitHub imports in My Scripts; no Edit Scripts detour required.
+    Gui, Add, Button, x621 y683 w402 h33 gHubPreviewCheckGitHub vHubPreviewCheckGitHub +HwndHubPreviewCheckGitHubHwnd, Check GitHub Updates
     ; The reading surface is independently scrollable. The action row below
     ; remains fixed, and choosing a script never executes it automatically.
 
@@ -410,14 +461,16 @@ LLARS_HubBuild()
 LLARS_HubPage(page)
 {
     global LLARS_HubCurrentPage, LLARS_HubSelected, LLARS_HubGuideRich
-    global LLARS_HubPreviewReaderDocument
+    global LLARS_HubPreviewReaderDocument, LLARSTools
     ; Only left-rail pages exist. No script selection or save operation may
     ; create a standalone Script Details/Results page.
-    if (page != "Home" && page != "Library" && page != "Settings")
+    if (page != "Home" && page != "Library" && page != "Settings" && page != "Tools")
         page := "Library"
     LLARS_HubCurrentPage := page
     if (page = "Home")
         LLARS_HubRecentRefresh()
+    if (page = "Tools")
+        LLARS_HubToolsRefresh()
     if (page = "Library")
     {
         GuiControlGet, chosenLibraryView, 1:, SelectorView
@@ -440,7 +493,8 @@ LLARS_HubPage(page)
         , "HubHomeFavoritesTitle", "HubHomeFavoritesHint", "HubHomeFavoritesList", "HubHomeFavoritesEmpty"
         , "HubHomeRecentOpen", "HubHomeRecentLibrary", "HubHomeFavoriteOpen", "HubHomeFavoriteLibrary"
         , "HubHomeSafeTitle", "HubHomeSafeDescription", "HubHomeLocalTitle", "HubHomeLocalDescription"]
-    library := ["HubLibrarySurface", "HubLibraryTitle", "HubLibrarySubtitle", "SelectorSearch", "HubLibraryClear", "SelectorView", "SelectorCategory", "SelectorDifficulty", "SelectorScriptFamily", "HubLibraryLV", "HubLibraryCount", "HubDifficultyLegendTitle", "HubLibraryLegendEasy", "HubLibraryLegendIntermediate", "HubLibraryLegendHard", "HubLegendMarkerEasy", "HubLegendMarkerIntermediate", "HubLegendMarkerHard", "HubLibraryEmpty", "HubPreviewFavorite", "HubPreviewLaunch", "HubPreviewDivider", "HubPreviewDividerTop", "HubPreviewName", "HubPreviewSource", "HubPreviewCategory", "HubPreviewRequiresLabel", "HubPreviewDifficultyEasy", "HubPreviewDifficultyIntermediate", "HubPreviewDifficultyHard", "HubPreviewAuthor", "HubPreviewTabOverview", "HubPreviewTabGuide", "HubPreviewTabInfo", "HubPreviewLineOverview", "HubPreviewLineGuide", "HubPreviewLineInfo", "HubPreviewDescHead", "HubPreviewGuideHead", "HubPreviewInfoHead", "HubPreviewExport", "HubPreviewEdit", "HubPreviewNotes", "HubPreviewReviewConfig", "HubPreviewReader", "HubPreviewConfig"]
+    library := ["HubLibrarySurface", "HubLibraryTitle", "HubLibrarySubtitle", "SelectorSearch", "HubLibraryClear", "SelectorView", "SelectorCategory", "SelectorDifficulty", "SelectorScriptFamily", "HubLibraryLV", "HubLibraryCount", "HubDifficultyLegendTitle", "HubLibraryLegendEasy", "HubLibraryLegendIntermediate", "HubLibraryLegendHard", "HubLegendMarkerEasy", "HubLegendMarkerIntermediate", "HubLegendMarkerHard", "HubLibraryEmpty", "HubPreviewFavorite", "HubPreviewLaunch", "HubPreviewDivider", "HubPreviewDividerTop", "HubPreviewName", "HubPreviewSource", "HubPreviewCategory", "HubPreviewRequiresLabel", "HubPreviewDifficultyEasy", "HubPreviewDifficultyIntermediate", "HubPreviewDifficultyHard", "HubPreviewAuthor", "HubPreviewTabOverview", "HubPreviewTabGuide", "HubPreviewTabInfo", "HubPreviewLineOverview", "HubPreviewLineGuide", "HubPreviewLineInfo", "HubPreviewDescHead", "HubPreviewGuideHead", "HubPreviewInfoHead", "HubPreviewExport", "HubPreviewEdit", "HubPreviewCheckGitHub", "HubPreviewNotes", "HubPreviewReviewConfig", "HubPreviewReader", "HubPreviewConfig"]
+    tools := ["HubToolsTitle", "HubToolsIntro", "HubToolsCount", "HubToolsFilterLabel", "HubToolsSearch", "HubToolsLV", "HubToolsEmpty", "HubToolsName", "HubToolsType", "HubToolsStatus", "HubToolsPathLabel", "HubToolsPath", "HubToolsTabOverview", "HubToolsTabInstructions", "HubToolsTabLineOverview", "HubToolsTabLineInstructions", "HubToolsHeading", "HubToolsReader", "HubToolsEdit", "HubToolsOpenFolder", "HubToolsCopyPath", "HubToolsLaunch", "HubToolsDivider"]
     settings := ["HubSettingsSurface", "HubSettingsTitle", "HubSettingsIntro", "HubSettingsLine", "HubSettingsPersonalTitle", "HubSettingsAppearance", "HubSettingsAppearanceNote", "HubSettingsInputTitle", "HubSettingsInputButton", "HubSettingsInputNote", "HubSettingsSharedTitle", "HubSettingsHotkeysButton", "HubSettingsTargetingWideButton", "HubSettingsConfigButton", "HubSettingsBackupButton", "HubSettingsMaintainTitle", "HubSettingsVerifyButton", "HubSettingsUpdateButton", "HubSettingsFolderButton", "HubSettingsHelpTitle", "HubSettingsDiscordButton", "HubSettingsLicenseButton", "HubSettingsAboutPanel", "HubSettingsAboutBorder", "HubSettingsAboutTop", "HubSettingsAboutDivider", "HubSettingsAboutTitle", "HubSettingsAboutAccent", "HubSettingsAboutText", "HubSettingsAboutText2", "HubSettingsAboutLine3", "HubSettingsAboutLine4"]
     for _, item in home
     {
@@ -458,6 +512,13 @@ LLARS_HubPage(page)
         else
             GuiControl, 1:Hide, %item%
     }
+    for _, item in tools
+    {
+        if (page = "Tools")
+            GuiControl, 1:Show, %item%
+        else
+            GuiControl, 1:Hide, %item%
+    }
     for _, item in settings
     {
         if (page = "Settings")
@@ -468,6 +529,12 @@ LLARS_HubPage(page)
     LLARS_HubNavigationUpdate()
     LLARS_HubRefreshButtons()
     LLARS_HubPaintActionButtons()
+    if (page = "Tools")
+    {
+        LLARS_HubToolsShowSelected()
+        if (IsObject(LLARSTools) && LLARSTools.Length())
+            GuiControl, 1:Hide, HubToolsEmpty
+    }
     if (page = "Library")
     {
         ; Full-window LLARS_VisualPaintReady uses RDW_ERASE|RDW_ALLCHILDREN.
@@ -508,6 +575,172 @@ LLARS_HubPaintActionButtons()
     }
 }
 
+; Tools share the Launcher page, not a second My Tools window. Data is read
+; from the existing local Tools & Apps.ini file and not mixed with AHK scripts.
+LLARS_HubToolsOpen(pick := 0)
+{
+    global LLARS_HubToolsSelected, LLARS_HubToolsTab
+    LLARS_HubToolsTab := 1
+    if (pick > 0)
+    {
+        LLARS_HubToolsSelected := pick
+        ; A newly saved or edited registration must not be hidden by an old filter.
+        GuiControl, 1:, HubToolsSearch,
+    }
+    LLARS_HubPage("Tools")
+}
+
+LLARS_HubToolsRefresh(pick := 0)
+{
+    global LLARSTools, LLARS_HubToolsSelected, LLARS_HubToolsTab
+    global LLARS_HubToolsRowMap, LLARS_HubToolsUpdating
+    LLARS_ToolsLoad()
+    count := LLARSTools.Length()
+    GuiControlGet, query, 1:, HubToolsSearch
+    query := Trim(query)
+    StringLower, query, query
+    LLARS_HubToolsUpdating := true
+    LLARS_HubToolsRowMap := []
+    ; LV_* always acts on the *thread's default GUI*. Edit/Add Tools has
+    ; its own named GUI, so the named ListView alone is insufficient.
+    Gui, 1:Default
+    Gui, 1:ListView, HubToolsLV
+    LV_Delete()
+    for index, tool in LLARSTools
+    {
+        searchable := tool.Name . " " . tool.Path . " " . tool.Description . " " . tool.Instructions
+        StringLower, searchable, searchable
+        if (query != "" && !InStr(searchable, query))
+            continue
+        extension := LLARS_ToolsExtension(tool.Path)
+        StringUpper, extension, extension
+        available := LLARS_ToolsValidPath(tool.Path) ? "Ready" : "Missing"
+        row := LV_Add("", tool.Name, extension, available)
+        if (row)
+            LLARS_HubToolsRowMap.Push(index)
+    }
+    LV_ModifyCol(1, 210)
+    LV_ModifyCol(2, 69)
+    LV_ModifyCol(3, 92)
+    if (pick > 0)
+        LLARS_HubToolsSelected := pick
+    selectedRow := 0
+    for rowIndex, actualIndex in LLARS_HubToolsRowMap
+        if (actualIndex = LLARS_HubToolsSelected)
+            selectedRow := rowIndex
+    if (!selectedRow && LLARS_HubToolsRowMap.Length())
+    {
+        selectedRow := 1
+        LLARS_HubToolsSelected := LLARS_HubToolsRowMap[1]
+    }
+    if (!selectedRow)
+        LLARS_HubToolsSelected := 0
+    if (selectedRow)
+        LV_Modify(selectedRow, "Select Vis")
+    visible := LLARS_HubToolsRowMap.Length()
+    LLARS_HubToolsUpdating := false
+    heading := "REGISTERED TOOLS  ·  " . count
+    if (query != "")
+        heading .= "  (showing " . visible . ")"
+    GuiControl, 1:, HubToolsCount, %heading%
+    if (visible)
+        GuiControl, 1:Hide, HubToolsEmpty
+    else
+    {
+        GuiControl, 1:, HubToolsEmpty, % (count ? "No tools match this search. Clear Search to see all registered tools." : "No tools yet. Choose Add a Tool on the left to register a file without opening it.")
+        GuiControl, 1:Show, HubToolsEmpty
+    }
+    if (!LLARS_HubToolsTab)
+        LLARS_HubToolsTab := 1
+    LLARS_HubToolsShowSelected()
+}
+
+; A filtered ListView row is not necessarily the saved registry index.
+LLARS_HubToolsSelectVisibleRow(row)
+{
+    global LLARS_HubToolsRowMap, LLARS_HubToolsSelected, LLARS_HubToolsTab
+    if (!IsObject(LLARS_HubToolsRowMap) || row < 1 || row > LLARS_HubToolsRowMap.Length())
+        return
+    LLARS_HubToolsSelected := LLARS_HubToolsRowMap[row]
+    LLARS_HubToolsTab := 1
+    LLARS_HubToolsShowSelected()
+}
+
+LLARS_HubToolsCopyPath()
+{
+    global LLARSTools, LLARS_HubToolsSelected
+    if (!IsObject(LLARSTools) || LLARS_HubToolsSelected < 1 || LLARS_HubToolsSelected > LLARSTools.Length())
+        return false
+    Clipboard := LLARSTools[LLARS_HubToolsSelected].Path
+    GuiControl, 1:, HubToolsStatus, File location copied to clipboard
+    return true
+}
+
+LLARS_HubToolsShowSelected()
+{
+    global LLARSTools, LLARS_HubToolsSelected, LLARS_HubToolsTab
+    if (!IsObject(LLARSTools) || LLARS_HubToolsSelected < 1 || LLARS_HubToolsSelected > LLARSTools.Length())
+    {
+        GuiControl, 1:, HubToolsName, No tools registered
+        GuiControl, 1:, HubToolsType,
+        GuiControl, 1:, HubToolsStatus,
+        GuiControl, 1:, HubToolsPath,
+        GuiControl, 1:, HubToolsReader, % (IsObject(LLARSTools) && LLARSTools.Length() ? "No matching tool selected. Clear the search to choose a registered tool." : "Add a Tool from the left sidebar to register a program or file. Nothing is automatically opened.")
+        for _, control in ["HubToolsLaunch", "HubToolsEdit", "HubToolsOpenFolder", "HubToolsCopyPath"]
+            GuiControl, 1:Disable, %control%
+        return
+    }
+    tool := LLARSTools[LLARS_HubToolsSelected]
+    for _, control in ["HubToolsLaunch", "HubToolsEdit", "HubToolsOpenFolder", "HubToolsCopyPath"]
+        GuiControl, 1:Enable, %control%
+    ext := LLARS_ToolsExtension(tool.Path)
+    StringUpper, ext, ext
+    GuiControl, 1:, HubToolsName, % tool.Name
+    GuiControl, 1:, HubToolsType, % "File type: " . ext
+    GuiControl, 1:, HubToolsStatus, % (LLARS_ToolsValidPath(tool.Path) ? "Ready to open on request" : "File missing - use Edit Tools to update the path")
+    GuiControl, 1:, HubToolsPath, % tool.Path
+    LLARS_HubToolsTabSwitch(LLARS_HubToolsTab)
+}
+
+LLARS_HubToolsTabSwitch(tab)
+{
+    global LLARSTools, LLARS_HubToolsSelected, LLARS_HubToolsTab
+    LLARS_HubToolsTab := (tab = 2) ? 2 : 1
+    if (LLARS_HubToolsTab = 1)
+    {
+        GuiControl, 1:Show, HubToolsTabLineOverview
+        GuiControl, 1:Hide, HubToolsTabLineInstructions
+    }
+    else
+    {
+        GuiControl, 1:Hide, HubToolsTabLineOverview
+        GuiControl, 1:Show, HubToolsTabLineInstructions
+    }
+    GuiControl, 1:, HubToolsHeading, % (LLARS_HubToolsTab = 1 ? "TOOL OVERVIEW" : "SETUP AND USAGE INSTRUCTIONS")
+    if (!IsObject(LLARSTools) || LLARS_HubToolsSelected < 1 || LLARS_HubToolsSelected > LLARSTools.Length())
+        return
+    tool := LLARSTools[LLARS_HubToolsSelected]
+    if (LLARS_HubToolsTab = 2)
+        info := (tool.Instructions != "") ? tool.Instructions : "No instructions have been added yet.`r`n`r`nUse Edit Tools to record setup requirements, launch options and notes for this program."
+    else
+    {
+        fullPath := tool.Path
+        SplitPath, fullPath, fileName
+        info := (tool.Description != "") ? tool.Description : "No description yet. Use Edit Tools to add what this program does."
+        info .= "`r`n`r`nFILE INFORMATION`r`n" . "Name: " . fileName . "`r`nFile type: " . LLARS_ToolsExtension(tool.Path)
+        if (tool.PreviousPath != "")
+            info .= "`r`nPrevious registered version: " . tool.PreviousPath
+        info .= "`r`n`r`nLLARS stores a shortcut to this file; it does not install or automatically run it."
+    }
+    GuiControl, 1:, HubToolsReader, %info%
+    GuiControlGet, readerHwnd, 1:Hwnd, HubToolsReader
+    if (readerHwnd)
+    {
+        DllCall("SendMessageW", "Ptr", readerHwnd, "UInt", 0xB1, "Ptr", 0, "Ptr", 0)
+        DllCall("SendMessageW", "Ptr", readerHwnd, "UInt", 0x115, "Ptr", 6, "Ptr", 0)
+    }
+}
+
 LLARS_HubRefreshButtons()
 {
     global LLARSSelectorHwnd
@@ -526,8 +759,8 @@ LLARS_HubNavigationUpdate()
     ; Navigation is always a real button. The filled accent role makes the
     ; current destination obvious even when Windows changes its theme.
     GuiControlGet, currentView, 1:, SelectorView
-    activeNav := page = "Home" ? "Home" : (page = "Settings" ? "Settings" : (currentView = "Favorites" ? "Favorites" : (currentView = "My Scripts" ? "MyScripts" : "Library")))
-    for name, label in {Home:"Home", Library:"Script Library", Favorites:"Favorites", MyScripts:"My Scripts", Settings:"Settings"}
+    activeNav := page = "Tools" ? "MyTools" : (page = "Home" ? "Home" : (page = "Settings" ? "Settings" : (currentView = "Favorites" ? "Favorites" : (currentView = "My Scripts" ? "MyScripts" : "Library"))))
+    for name, label in {Home:"Home", Library:"Script Library", Favorites:"Favorites", MyScripts:"My Scripts", MyTools:"My Tools", Settings:"Settings"}
     {
         control := "HubNav" . name
         accent := "HubRail" . name
@@ -1080,7 +1313,7 @@ LLARS_HubPreviewUpdate()
     if (!LLARS_SelectorFilteredCount || !IsObject(rec) || !LLARS_HubLibraryContains(rec.Name))
     {
         GuiControl, 1:Show, HubLibraryEmpty
-        for _, control in ["HubPreviewName", "HubPreviewSource", "HubPreviewAuthor", "HubPreviewRequiresLabel", "HubPreviewCategory", "HubPreviewDifficultyEasy", "HubPreviewDifficultyIntermediate", "HubPreviewDifficultyHard", "HubPreviewTabOverview", "HubPreviewTabGuide", "HubPreviewTabInfo", "HubPreviewLineOverview", "HubPreviewLineGuide", "HubPreviewLineInfo", "HubPreviewDescHead", "HubPreviewGuideHead", "HubPreviewInfoHead", "HubPreviewExport", "HubPreviewEdit", "HubPreviewNotes", "HubPreviewReviewConfig", "HubPreviewReader", "HubPreviewConfig", "HubPreviewFavorite", "HubPreviewLaunch"]
+        for _, control in ["HubPreviewName", "HubPreviewSource", "HubPreviewAuthor", "HubPreviewRequiresLabel", "HubPreviewCategory", "HubPreviewDifficultyEasy", "HubPreviewDifficultyIntermediate", "HubPreviewDifficultyHard", "HubPreviewTabOverview", "HubPreviewTabGuide", "HubPreviewTabInfo", "HubPreviewLineOverview", "HubPreviewLineGuide", "HubPreviewLineInfo", "HubPreviewDescHead", "HubPreviewGuideHead", "HubPreviewInfoHead", "HubPreviewExport", "HubPreviewEdit", "HubPreviewCheckGitHub", "HubPreviewNotes", "HubPreviewReviewConfig", "HubPreviewReader", "HubPreviewConfig", "HubPreviewFavorite", "HubPreviewLaunch"]
             GuiControl, 1:Hide, %control%
         return
     }
@@ -1205,7 +1438,7 @@ LLARS_HubPreviewTabSwitch(tab)
 
 LLARS_HubPreviewActivate()
 {
-    global LLARS_HubCurrentPage, LLARS_HubPreviewTab, LLARS_HubSelected
+    global LLARS_HubCurrentPage, LLARS_HubPreviewTab, LLARS_HubSelected, HubPreviewCheckGitHubHwnd
     if (LLARS_HubCurrentPage != "Library")
         return
     rec := LLARS_SelectorGetRecord(LLARS_HubSelected)
@@ -1247,6 +1480,18 @@ LLARS_HubPreviewActivate()
         GuiControl, 1:Hide, HubPreviewNotes
         GuiControl, 1:Show, HubPreviewReviewConfig
     }
+    GuiControlGet, currentView, 1:, SelectorView
+    isGitHubMyScript := (currentView = "My Scripts" && LLARS_GitHubUpdateCandidate(rec))
+    if (isGitHubMyScript)
+    {
+        sourceFile := LLARS_PackageSourceFolder(rec) . "\LLARS-GitHub-Source.ini"
+        caption := FileExist(sourceFile) ? "Check GitHub Updates" : "Link GitHub Updates"
+        GuiControl, 1:, HubPreviewCheckGitHub, %caption%
+        LLARS_VisualRegisterButton(HubPreviewCheckGitHubHwnd, caption, true)
+        GuiControl, 1:Show, HubPreviewCheckGitHub
+    }
+    else
+        GuiControl, 1:Hide, HubPreviewCheckGitHub
     for _, name in ["HubPreviewName", "HubPreviewSource", "HubPreviewCategory"
         , "HubPreviewConfig", "HubPreviewRequiresLabel", "HubPreviewDividerTop"
         , "HubPreviewAuthor", "HubPreviewTabOverview", "HubPreviewTabGuide"
@@ -1265,7 +1510,10 @@ LLARS_HubPreviewLoadReader(rec)
         return
     titleHeight := Max(46, Min(76, LLARS_SelectorDescriptionHeight(rec.Name, 395, 16, 700)))
     delta := titleHeight - 46
-    readerHeight := (LLARS_HubPreviewTab = 3 ? 333 : 379)
+    GuiControlGet, currentView, 1:, SelectorView
+    ; Keep space between the reader and footer for the GitHub quick action.
+    isGitHubMyScript := (currentView = "My Scripts" && LLARS_GitHubUpdateCandidate(rec))
+    readerHeight := isGitHubMyScript ? 289 : (LLARS_HubPreviewTab = 3 ? 333 : 379)
     GuiControl, 1:Move, HubPreviewReader, % "x621 y" . (385 + delta) . " w402 h" . Max(190, readerHeight - delta)
     GuiControl, 1:Show, HubPreviewReader
     doc := rec.Name . "|" . LLARS_HubPreviewTab
