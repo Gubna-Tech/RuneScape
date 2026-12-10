@@ -675,6 +675,14 @@ LLARS_VisualNativeLauncherWindow(hwnd)
     return (hwnd && LLARSSelectorHwnd && hwnd = LLARSSelectorHwnd)
 }
 
+; The import dialog uses native buttons for caption/render reliability at
+; different DPI scales. Its green Import action is registered explicitly.
+LLARS_VisualNativeButtonWindow(hwnd)
+{
+    global LLARSCustomHwnd, LLARSCustomGuideHwnd, LLARSGitHubUrlHwnd, LLARSGitHubPickHwnd
+    return LLARS_VisualNativeLauncherWindow(hwnd) || (hwnd && ((LLARSCustomHwnd && hwnd = LLARSCustomHwnd) || (LLARSCustomGuideHwnd && hwnd = LLARSCustomGuideHwnd) || (LLARSGitHubUrlHwnd && hwnd = LLARSGitHubUrlHwnd) || (LLARSGitHubPickHwnd && hwnd = LLARSGitHubPickHwnd)))
+}
+
 LLARS_VisualWindow(hwnd)
 {
     if (!hwnd)
@@ -686,7 +694,7 @@ LLARS_VisualWindow(hwnd)
     corner := 2
     DllCall("dwmapi\DwmSetWindowAttribute", "Ptr", hwnd, "UInt", 33, "UInt*", corner, "UInt", 4, "Int")
     LLARS_VisualMainIcon(hwnd)
-    if (!LLARS_VisualNativeLauncherWindow(hwnd))
+    if (!LLARS_VisualNativeButtonWindow(hwnd))
         LLARS_VisualStyleControls(hwnd)
     ; Updating a control to BS_OWNERDRAW after creation only invalidates it.
     ; Force a full synchronous first paint so no caption, icon or control can
@@ -738,7 +746,7 @@ LLARS_VisualPruneButtonRegistry()
 LLARS_VisualRegisterButton(hwnd, caption, allowLauncher := false)
 {
     global LLARS_VisualButtons, LLARS_VisualButtonCaptions
-    if (!allowLauncher && LLARS_VisualNativeLauncherWindow(DllCall("user32\GetParent", "Ptr", hwnd, "Ptr")))
+    if (!allowLauncher && LLARS_VisualNativeButtonWindow(DllCall("user32\GetParent", "Ptr", hwnd, "Ptr")))
         return false
     if (!hwnd || !DllCall("user32\IsWindow", "Ptr", hwnd))
         return false
@@ -776,7 +784,7 @@ LLARS_VisualStyleControls(hwnd)
     global LLARS_VisualButtons, LLARS_VisualButtonCaptions
     ; AHK native pushbuttons are an intentional reliability requirement in
     ; the launcher. Never rewrite their BS_PUSHBUTTON style as BS_OWNERDRAW.
-    if (LLARS_VisualNativeLauncherWindow(hwnd))
+    if (LLARS_VisualNativeButtonWindow(hwnd))
         return
     LLARS_VisualPruneButtonRegistry()
     ; Pre-show control lookup must also discover buttons on hidden GUIs.
@@ -831,7 +839,7 @@ LLARS_VisualOnShowWindow(isShowing, lParam, msg, hwnd)
         return
     ; Apply the process icon before the first visible GUI paint.
     LLARS_VisualMainIcon(hwnd)
-    if (LLARS_VisualNativeLauncherWindow(hwnd))
+    if (LLARS_VisualNativeButtonWindow(hwnd))
         return
     LLARS_VisualStyleControls(hwnd)
     if (!IsObject(LLARS_VisualButtons))
@@ -863,7 +871,7 @@ LLARS_VisualPostShowPaint(hwnd)
         LLARS_VisualPostShowPending.Delete(hwnd)
     if (!LLARS_VisualIsGuiWindow(hwnd) || !DllCall("user32\IsWindowVisible", "Ptr", hwnd))
         return
-    if (LLARS_VisualNativeLauncherWindow(hwnd))
+    if (LLARS_VisualNativeButtonWindow(hwnd))
         return
     LLARS_VisualStyleControls(hwnd)
     for buttonHwnd, role in LLARS_VisualButtons
@@ -898,11 +906,15 @@ LLARS_VisualButtonRole(caption)
     ; but uses a persistent high-contrast active treatment.
     if (SubStr(caption, 1, 2) = "● ")
         return "launcher-active"
+    if (caption = "Import .ahk" || caption = "Verify and Download" || caption = "Use Selected Script")
+        return "launcher-home"
+    if (caption = "Edit Selected Script" || caption = "Save Details")
+        return "launcher-home"
     if (caption = "Open Script / Setup" || caption = "Browse Scripts" || caption = "View Script Details")
         return "launcher-primary"
     if (RegExMatch(caption, "i)^(Start|Run|Select Script|Open Guided Builder|Save( Changes)?|Create|Confirm|OK|Apply|Next|Finish|Continue|Add Step|Generate|Open Project)$"))
         return "primary"
-    if (RegExMatch(caption, "i)^(Exit LLARS|Close Selector|Close Setup|Close Config Settings|Close Coordinates|Close Colors|Close Hotkeys|Close Input Settings|Close Information|Close Error|Close|Cancel|Delete|Remove|Stop)$"))
+    if (RegExMatch(caption, "i)^(Exit LLARS|Close Selector|Close Setup|Close Config Settings|Close Coordinates|Close Colors|Close Hotkeys|Close Input Settings|Close Information|Close Error|Close|Cancel|Cancel Download|Delete|Remove|Stop)$"))
         return "danger"
     return "secondary"
 }

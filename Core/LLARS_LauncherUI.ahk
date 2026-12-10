@@ -17,7 +17,7 @@ LLARS_HubBuild()
     ; AHK v1 requires global or static bindings for named GUI controls
     ; created inside a function. These controls are shared with GUI actions.
     global HubRailHome, HubNavHome, HubRailLibrary, HubNavLibrary, HubRailFavorites
-    global HubNavFavorites, HubRailMyScripts, HubNavMyScripts, HubBackLibrary
+    global HubNavFavorites, HubRailMyScripts, HubNavMyScripts
     global HubRailSettings, HubNavSettings
     global HubNavBorderHome, HubNavBorderLibrary, HubNavBorderFavorites
     global HubNavBorderMyScripts, HubNavBorderSettings
@@ -30,19 +30,12 @@ LLARS_HubBuild()
     global HubHomeRecentOpen, HubHomeRecentLibrary, HubHomeFavoriteOpen, HubHomeFavoriteLibrary
     global HubHomeRecentOpenHwnd, HubHomeFavoriteOpenHwnd, HubNavHomeHwnd
     global HubHomeSafeTitle, HubHomeSafeDescription, HubHomeLocalTitle, HubHomeLocalDescription
-    global HubLibrarySurface, HubDetailsSurface, HubSettingsSurface
+    global HubLibrarySurface, HubSettingsSurface
     global HubLibraryTitle, HubLibrarySubtitle, SelectorSearch, HubLibraryClear
     global SelectorView, SelectorCategory, SelectorDifficulty, SelectorScriptFamily, HubLibraryLV, LLARS_HubLibraryListHwnd
     global HubLibraryCount, HubDifficultyLegendTitle, HubLibraryLegendEasy, HubLibraryLegendIntermediate, HubLibraryLegendHard
     global HubLegendMarkerEasy, HubLegendMarkerIntermediate, HubLegendMarkerHard
-    global HubLibraryEmpty, HubLibraryViewButton, HubDetailsCrumb, HubDetailsNavOverview, HubDetailsNavSetup
-    global HubDetailsNavManage, HubDetailsLineOverview, HubDetailsLineSetup, HubDetailsLineManage, HubDetailName
-    global HubDetailCategory, HubDifficultyEasy, HubDifficultyIntermediate, HubDifficultyHard, HubDetailAuthor
-    global HubDetailSeparator, HubOverviewHeading, HubFullDescriptionButton, HubOverviewDescription, HubOverviewLong
-    global HubOverviewSettingsHead, HubOverviewSettings, HubOverviewHint, HubDetailFavorite
-    global HubDetailRunButton, HubSetupHeader, HubSetupSummary, HubSetupGuide, HubSetupGuidePlain, HubSetupRead
-    global HubSetupConfig, HubSetupLaunch, HubManageHeader, HubManageSource, HubManagePathLabel
-    global HubManagePath, HubManageNote, HubManageExport, HubManageFolder, HubManageEdit
+    global HubLibraryEmpty
     global HubSettingsTitle, HubSettingsIntro, HubSettingsLine
     global HubSettingsPersonalTitle, HubSettingsAppearance, HubSettingsAppearanceNote
     global HubSettingsInputTitle, HubSettingsInputButton, HubSettingsInputNote
@@ -56,8 +49,8 @@ LLARS_HubBuild()
     global HubPreviewLineOverview, HubPreviewLineGuide, HubPreviewCategory, HubPreviewDividerTop, HubPreviewDescHead, HubPreviewGuideHead, HubPreviewDescription
     global HubPreviewConfig, HubPreviewReader, HubPreviewInfoHead
     global HubPreviewTabInfo, HubPreviewLineInfo, HubPreviewLaunch
-    global HubPreviewLaunchHwnd, HubDetailRunButtonHwnd, HubSetupLaunchHwnd
-    global HubPreviewExport, HubPreviewEdit, HubPreviewFavorite, HubPreviewNotes, HubPreviewReviewConfig, HubManagePersonalNotes
+    global HubPreviewLaunchHwnd
+    global HubPreviewExport, HubPreviewEdit, HubPreviewFavorite, HubPreviewNotes, HubPreviewReviewConfig
     LLARS_HubSelected := ""
     LLARS_HubCurrentPage := "Home"
     LLARS_HubCurrentTab := 1
@@ -124,15 +117,18 @@ LLARS_HubBuild()
     Gui, Font, s10 Bold c152039, Segoe UI
     Gui, Add, Button, x13 y479 w156 h40 gSelectorCreateScript, Create a Script
     Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Button, x13 y529 w156 h40 gHubShareScripts, Share Scripts
-    Gui, Add, Text, x13 y589 w156 h1 Disabled BackgroundD7E0EB
+    ; Personal-script editing belongs beside creation/import/share, never
+    ; behind Add a Script > Manage. Do not change the navigation rail height.
+    Gui, Add, Button, x13 y529 w156 h40 gSelectorEditScripts, Edit Scripts
+    Gui, Add, Button, x13 y579 w156 h40 gHubShareScripts, Share Scripts
+    Gui, Add, Text, x13 y633 w156 h1 Disabled BackgroundD7E0EB
     Gui, Font, s10 Bold c40546A, Segoe UI
-    Gui, Add, Text, x13 y602 w156 h23 +0x1 BackgroundF2F6FA, PREFERENCES
+    Gui, Add, Text, x13 y646 w156 h23 +0x1 BackgroundF2F6FA, PREFERENCES
     Gui, Font, s10 Norm c15253E, Segoe UI
-    Gui, Add, Text, x6 y641 w4 h39 Disabled Background3A9966 vHubRailSettings
+    Gui, Add, Text, x6 y688 w4 h39 Disabled Background3A9966 vHubRailSettings
     Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Text, x11 y639 w160 h43 Hidden Disabled BackgroundA5D98A vHubNavBorderSettings
-    Gui, Add, Button, x13 y641 w156 h39 gHubGoSettings vHubNavSettings hwndLLARSSelectorHeaderButtonHwnd, Settings
+    Gui, Add, Text, x11 y686 w160 h43 Hidden Disabled BackgroundA5D98A vHubNavBorderSettings
+    Gui, Add, Button, x13 y688 w156 h39 gHubGoSettings vHubNavSettings hwndLLARSSelectorHeaderButtonHwnd, Settings
     Gui, Font, s10 Norm c152039, Segoe UI
     ; Use the same native owner-drawn danger button as other LLARS dialogs.
     ; This real Button retains keyboard focus, gExit routing and the red
@@ -185,8 +181,10 @@ LLARS_HubBuild()
     Gui, Add, Button, x407 y651 w162 h34 gHubHomeRecentLibrary vHubHomeRecentLibrary, View in Library
     Gui, Add, Button, x819 y651 w162 h34 gHubHomeFavoriteLibrary vHubHomeFavoriteLibrary, View in Library
     Gui, Font, s11 Norm c40546A, Segoe UI
-    Gui, Add, Text, x254 y574 w302 h90 +Wrap Center BackgroundTrans vHubHomeRecentEmpty, No scripts viewed yet.`nYour recent reviews will appear here.
-    Gui, Add, Text, x666 y574 w302 h90 +Wrap Center BackgroundTrans vHubHomeFavoritesEmpty, Nothing saved yet.`nFavorite a script to keep it close.
+    ; Match the two cards: increase breathing room below the clock/star
+    ; icons without shifting list controls or the compact Home panel.
+    Gui, Add, Text, x254 y591 w302 h73 +Wrap Center BackgroundTrans vHubHomeRecentEmpty, No scripts viewed yet.`nYour recent reviews will appear here.
+    Gui, Add, Text, x666 y591 w302 h73 +Wrap Center BackgroundTrans vHubHomeFavoritesEmpty, Nothing saved yet.`nFavorite a script to keep it close.
     Gui, Font, s12 Bold c152039, Segoe UI
     Gui, Add, Text, x277 y729 w402 h26 BackgroundTrans vHubHomeSafeTitle, Review first. Run when ready.
     Gui, Font, s10 Norm c40546A, Segoe UI
@@ -203,7 +201,6 @@ LLARS_HubBuild()
     ; controls, scrolling readers and Windows buttons remain above the art.
     ; Favorites/My Scripts reuse Library and therefore inherit its surface.
     Gui, Add, Picture, x185 y95 w855 h729 vHubLibrarySurface, % A_ScriptDir . "\Assets\UI\launcher_page_library.png"
-    Gui, Add, Picture, x185 y95 w855 h729 vHubDetailsSurface, % A_ScriptDir . "\Assets\UI\launcher_page_details.png"
     Gui, Add, Picture, x185 y95 w855 h729 vHubSettingsSurface, % A_ScriptDir . "\Assets\UI\launcher_page_settings.png"
 
     ; LIBRARY — one searchable script column and a full-height reading pane.
@@ -258,115 +255,6 @@ LLARS_HubBuild()
     Gui, Add, Button, x621 y772 w194 h40 gHubAddFavorite vHubPreviewFavorite, Add Favorite
     Gui, Add, Button, x829 y772 w194 h40 gHubOpenScript +0xB hwndHubPreviewLaunchHwnd vHubPreviewLaunch, Open Script / Setup
     LLARS_VisualRegisterButton(HubPreviewLaunchHwnd, "Open Script / Setup", true)
-    Gui, Font, s10 Norm c152039, Segoe UI
-
-    ; DETAILS — the selected script owns the whole content workspace.
-    Gui, Font, s10 Norm c15253E, Segoe UI
-    Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Button, x230 y109 w142 h32 gHubBackResults vHubBackLibrary, Back to Results
-    Gui, Font, s10 Norm c152039, Segoe UI
-    Gui, Font, s11 Norm c253952, Segoe UI
-    Gui, Add, Text, x389 y116 w480 h26 vHubDetailsCrumb BackgroundFFFFFF, SCRIPT DETAILS
-    Gui, Font, s10 Norm c152039, Segoe UI
-    Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Button, x230 y152 w201 h41 gHubDetailsOverview vHubDetailsNavOverview, Overview
-    Gui, Font, s10 Norm c152039, Segoe UI
-    Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Button, x450 y152 w201 h41 gHubDetailsSetup vHubDetailsNavSetup, Setup Guide
-    Gui, Font, s10 Norm c152039, Segoe UI
-    Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Button, x670 y152 w201 h41 gHubDetailsManage vHubDetailsNavManage, Share / Manage
-    Gui, Font, s10 Norm c152039, Segoe UI
-    Gui, Add, Text, x230 y197 w201 h4 Disabled BackgroundADDE8A vHubDetailsLineOverview
-    Gui, Add, Text, x450 y197 w201 h4 Disabled BackgroundADDE8A vHubDetailsLineSetup
-    Gui, Add, Text, x670 y197 w201 h4 Disabled BackgroundADDE8A vHubDetailsLineManage
-    Gui, Font, s18 Bold c15253E, Segoe UI
-    Gui, Add, Text, x230 y218 w640 h42 +Wrap vHubDetailName BackgroundFFFFFF,
-    Gui, Font, s11 Norm c253952, Segoe UI
-    Gui, Add, Text, x230 y265 w440 h24 vHubDetailCategory BackgroundFFFFFF,
-    Gui, Font, s10 Bold c0B765C, Segoe UI
-    Gui, Add, Text, x681 y265 w190 h25 vHubDifficultyEasy BackgroundFFFFFF,
-    Gui, Font, s10 Bold c98530A, Segoe UI
-    Gui, Add, Text, x681 y265 w190 h25 vHubDifficultyIntermediate BackgroundFFFFFF,
-    Gui, Font, s10 Bold cC13939, Segoe UI
-    Gui, Add, Text, x681 y265 w190 h25 vHubDifficultyHard BackgroundFFFFFF,
-    Gui, Font, s11 Norm c253952, Segoe UI
-    Gui, Add, Text, x230 y294 w640 h23 vHubDetailAuthor BackgroundFFFFFF,
-    Gui, Add, Text, x230 y324 w641 h1 Disabled BackgroundDCE4ED vHubDetailSeparator
-
-    ; OVERVIEW: natural reading order and no fixed-height empty description box.
-    Gui, Font, s11 Bold c253952, Segoe UI
-    Gui, Add, Text, x230 y340 w430 h22 +0x200 vHubOverviewHeading BackgroundFFFFFF, WHAT THIS SCRIPT DOES
-    Gui, Font, s11 Norm c253952, Segoe UI
-    Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Button, x670 y340 w201 h28 gHubReadDescription vHubFullDescriptionButton, Read Full Description
-    Gui, Font, s10 Norm c152039, Segoe UI
-    Gui, Font, s11 Norm c152039, Segoe UI
-    Gui, Add, Text, x230 y371 w640 h60 +Wrap vHubOverviewDescription BackgroundFFFFFF,
-    Gui, Add, Edit, x230 y371 w640 h94 ReadOnly +VScroll -WantReturn -E0x200 vHubOverviewLong BackgroundFFFFFF,
-    Gui, Font, s11 Bold c253952, Segoe UI
-    Gui, Add, Text, x230 y468 w640 h22 +0x200 vHubOverviewSettingsHead BackgroundFFFFFF, REQUIRES AREAS
-    Gui, Font, s11 Norm c253952, Segoe UI
-    Gui, Add, Text, x230 y497 w640 h28 vHubOverviewSettings BackgroundFFFFFF,
-    Gui, Font, s11 Norm c253952, Segoe UI
-    Gui, Add, Text, x230 y537 w640 h30 vHubOverviewHint BackgroundFFFFFF, Review the Setup Guide before using a script for the first time.
-    Gui, Font, s10 Norm c152039, Segoe UI
-    Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Button, x230 y706 w201 h42 gHubAddFavorite vHubDetailFavorite, Add Favorite
-    Gui, Font, s10 Norm c152039, Segoe UI
-    Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Button, x670 y706 w201 h42 gHubOpenScript +0xB hwndHubDetailRunButtonHwnd vHubDetailRunButton, Open Script / Setup
-    LLARS_VisualRegisterButton(HubDetailRunButtonHwnd, "Open Script / Setup", true)
-    Gui, Font, s10 Norm c152039, Segoe UI
-
-    ; SETUP: a large single guide plus related actions.
-    Gui, Font, s11 Bold c253952, Segoe UI
-    Gui, Add, Text, x230 y344 w635 h22 +0x200 vHubSetupHeader BackgroundFFFFFF, SCRIPT REQUIREMENTS & INSTRUCTIONS
-    Gui, Font, s11 Norm c253952, Segoe UI
-    Gui, Add, Text, x230 y376 w640 h28 +Wrap vHubSetupSummary BackgroundFFFFFF,
-    Gui, Font, s10 Norm c152039, Segoe UI
-    richModule := DllCall("GetModuleHandleW", "WStr", "Msftedit.dll", "Ptr")
-    if (!richModule)
-        richModule := DllCall("LoadLibraryW", "WStr", "Msftedit.dll", "Ptr")
-    LLARS_HubGuideRich := !!richModule
-    if (LLARS_HubGuideRich)
-        Gui, Add, Custom, ClassRICHEDIT50W x230 y409 w640 h164 +0x844 +VScroll vHubSetupGuide hwndLLARS_HubGuideHwnd
-    else
-        Gui, Add, Edit, x230 y409 w640 h164 ReadOnly +VScroll -WantReturn vHubSetupGuidePlain hwndLLARS_HubGuideHwnd,
-    Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Button, x230 y706 w183 h42 gSelectorReadGuide vHubSetupRead, Open Full Guide
-    Gui, Font, s10 Norm c152039, Segoe UI
-    Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Button, x457 y706 w183 h42 gSelectorOpenConfig vHubSetupConfig, Review Configuration
-    Gui, Font, s10 Norm c152039, Segoe UI
-    Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Button, x686 y706 w185 h42 gHubOpenScript +0xB hwndHubSetupLaunchHwnd vHubSetupLaunch, Open Script / Setup
-    LLARS_VisualRegisterButton(HubSetupLaunchHwnd, "Open Script / Setup", true)
-    Gui, Font, s10 Norm c152039, Segoe UI
-
-    ; MANAGE: provenance and sharing tools with no nested settings dialog.
-    Gui, Font, s11 Bold c253952, Segoe UI
-    Gui, Add, Text, x230 y344 w640 h23 vHubManageHeader BackgroundFFFFFF, SCRIPT SOURCE & OWNERSHIP
-    Gui, Font, s11 Norm c253952, Segoe UI
-    Gui, Add, Text, x230 y376 w640 h40 +Wrap vHubManageSource BackgroundFFFFFF,
-    Gui, Font, s11 Bold c253952, Segoe UI
-    Gui, Add, Text, x230 y439 w640 h23 vHubManagePathLabel BackgroundFFFFFF, FILE LOCATION
-    Gui, Font, s11 Norm c253952, Segoe UI
-    Gui, Add, Text, x230 y465 w640 h45 +Wrap vHubManagePath BackgroundFFFFFF,
-    Gui, Font, s11 Norm c253952, Segoe UI
-    Gui, Add, Text, x230 y518 w640 h50 +Wrap vHubManageNote BackgroundFFFFFF,
-    ; Private per-script notes live outside script directories and exports.
-    Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Button, x230 y625 w183 h38 gHubPersonalNotesOpen vHubManagePersonalNotes, Personal Notes
-    Gui, Font, s10 Norm c152039, Segoe UI
-    Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Button, x230 y706 w183 h42 gSelectorExportPackage vHubManageExport, Export Script ZIP
-    Gui, Font, s10 Norm c152039, Segoe UI
-    Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Button, x457 y706 w183 h42 gSelectorOpenFolder vHubManageFolder, Open Folder
-    Gui, Font, s10 Norm c152039, Segoe UI
-    Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Button, x686 y706 w185 h42 gSelectorEditManaged vHubManageEdit, Edit Imported Script
     Gui, Font, s10 Norm c152039, Segoe UI
 
     ; SETTINGS — one consistent hub for installation-wide tools. Script-local
@@ -424,6 +312,11 @@ LLARS_HubBuild()
     Gui, Font, s10 Norm c315D70, Segoe UI
     Gui, Add, Text, x503 y797 w490 h23 vHubSettingsAboutLine4 BackgroundEFF8F4, Your scripts stay local unless you choose to share them.
     Gui, Font, s10 Norm c152039, Segoe UI
+
+    ; Load rich editing for the only script profile: the inline Library.
+    richModule := DllCall("GetModuleHandleW", "WStr", "Msftedit.dll", "Ptr")
+    if (!richModule)
+        richModule := DllCall("LoadLibraryW", "WStr", "Msftedit.dll", "Ptr")
 
     ; IN-LIBRARY PROFILE — centered identity and a full-height document.
     ; Every identity line uses the identical 402px centerline. Category and
@@ -518,11 +411,10 @@ LLARS_HubPage(page)
 {
     global LLARS_HubCurrentPage, LLARS_HubSelected, LLARS_HubGuideRich
     global LLARS_HubPreviewReaderDocument
-    if (page = "Details")
-    {
-        if (!IsObject(LLARS_SelectorGetRecord(LLARS_HubSelected)))
-            page := "Library"
-    }
+    ; Only left-rail pages exist. No script selection or save operation may
+    ; create a standalone Script Details/Results page.
+    if (page != "Home" && page != "Library" && page != "Settings")
+        page := "Library"
     LLARS_HubCurrentPage := page
     if (page = "Home")
         LLARS_HubRecentRefresh()
@@ -550,13 +442,6 @@ LLARS_HubPage(page)
         , "HubHomeSafeTitle", "HubHomeSafeDescription", "HubHomeLocalTitle", "HubHomeLocalDescription"]
     library := ["HubLibrarySurface", "HubLibraryTitle", "HubLibrarySubtitle", "SelectorSearch", "HubLibraryClear", "SelectorView", "SelectorCategory", "SelectorDifficulty", "SelectorScriptFamily", "HubLibraryLV", "HubLibraryCount", "HubDifficultyLegendTitle", "HubLibraryLegendEasy", "HubLibraryLegendIntermediate", "HubLibraryLegendHard", "HubLegendMarkerEasy", "HubLegendMarkerIntermediate", "HubLegendMarkerHard", "HubLibraryEmpty", "HubPreviewFavorite", "HubPreviewLaunch", "HubPreviewDivider", "HubPreviewDividerTop", "HubPreviewName", "HubPreviewSource", "HubPreviewCategory", "HubPreviewRequiresLabel", "HubPreviewDifficultyEasy", "HubPreviewDifficultyIntermediate", "HubPreviewDifficultyHard", "HubPreviewAuthor", "HubPreviewTabOverview", "HubPreviewTabGuide", "HubPreviewTabInfo", "HubPreviewLineOverview", "HubPreviewLineGuide", "HubPreviewLineInfo", "HubPreviewDescHead", "HubPreviewGuideHead", "HubPreviewInfoHead", "HubPreviewExport", "HubPreviewEdit", "HubPreviewNotes", "HubPreviewReviewConfig", "HubPreviewReader", "HubPreviewConfig"]
     settings := ["HubSettingsSurface", "HubSettingsTitle", "HubSettingsIntro", "HubSettingsLine", "HubSettingsPersonalTitle", "HubSettingsAppearance", "HubSettingsAppearanceNote", "HubSettingsInputTitle", "HubSettingsInputButton", "HubSettingsInputNote", "HubSettingsSharedTitle", "HubSettingsHotkeysButton", "HubSettingsTargetingWideButton", "HubSettingsConfigButton", "HubSettingsBackupButton", "HubSettingsMaintainTitle", "HubSettingsVerifyButton", "HubSettingsUpdateButton", "HubSettingsFolderButton", "HubSettingsHelpTitle", "HubSettingsDiscordButton", "HubSettingsLicenseButton", "HubSettingsAboutPanel", "HubSettingsAboutBorder", "HubSettingsAboutTop", "HubSettingsAboutDivider", "HubSettingsAboutTitle", "HubSettingsAboutAccent", "HubSettingsAboutText", "HubSettingsAboutText2", "HubSettingsAboutLine3", "HubSettingsAboutLine4"]
-    details := ["HubDetailsSurface", "HubBackLibrary", "HubDetailsCrumb", "HubDetailsNavOverview", "HubDetailsNavSetup", "HubDetailsNavManage", "HubDetailsLineOverview", "HubDetailsLineSetup", "HubDetailsLineManage", "HubDetailName", "HubDetailCategory", "HubDifficultyEasy", "HubDifficultyIntermediate", "HubDifficultyHard", "HubDetailAuthor", "HubDetailSeparator", "HubOverviewHeading", "HubFullDescriptionButton", "HubOverviewDescription", "HubOverviewLong", "HubOverviewSettingsHead", "HubOverviewSettings", "HubOverviewHint", "HubDetailFavorite", "HubDetailRunButton", "HubSetupHeader", "HubSetupSummary", "HubSetupGuide", "HubSetupRead", "HubSetupConfig", "HubSetupLaunch", "HubManageHeader", "HubManageSource", "HubManagePathLabel", "HubManagePath", "HubManageNote", "HubManagePersonalNotes", "HubManageExport", "HubManageFolder", "HubManageEdit"]
-    if (!LLARS_HubGuideRich)
-    {
-        for i, item in details
-            if (item = "HubSetupGuide")
-                details[i] := "HubSetupGuidePlain"
-    }
     for _, item in home
     {
         if (page = "Home")
@@ -573,24 +458,12 @@ LLARS_HubPage(page)
         else
             GuiControl, 1:Hide, %item%
     }
-    for _, item in details
-    {
-        if (page = "Details")
-            GuiControl, 1:Show, %item%
-        else
-            GuiControl, 1:Hide, %item%
-    }
     for _, item in settings
     {
         if (page = "Settings")
             GuiControl, 1:Show, %item%
         else
             GuiControl, 1:Hide, %item%
-    }
-    if (page = "Details")
-    {
-        LLARS_HubDetailsUpdate()
-        LLARS_HubTabActivate()
     }
     LLARS_HubNavigationUpdate()
     LLARS_HubRefreshButtons()
@@ -623,8 +496,7 @@ LLARS_HubPaintActionButtons()
         if (DllCall("user32\IsWindowVisible", "Ptr", LLARSSelectorCloseHwnd))
             DllCall("user32\RedrawWindow", "Ptr", LLARSSelectorCloseHwnd, "Ptr", 0, "Ptr", 0, "UInt", 0x105)
     }
-    for _, control in ["HubNavHome", "HubPreviewLaunch", "HubDetailRunButton"
-                     , "HubSetupLaunch", "HubHomeRecentOpen", "HubHomeFavoriteOpen"]
+    for _, control in ["HubNavHome", "HubPreviewLaunch", "HubHomeRecentOpen", "HubHomeFavoriteOpen"]
     {
         GuiControlGet, target, 1:Hwnd, %control%
         if (!target || !DllCall("user32\IsWindow", "Ptr", target))
@@ -1006,14 +878,12 @@ LLARS_HubFilter()
         {
             LV_Modify(1, "Select Focus")
             LV_GetText(name, 1, 1)
-            if (LLARS_HubCurrentPage != "Details")
-                LLARS_HubSelect(name)
+            LLARS_HubSelect(name)
         }
     }
     else
     {
-        if (LLARS_HubCurrentPage != "Details")
-            LLARS_HubSelected := ""
+        LLARS_HubSelected := ""
         GuiControl, 1:Hide, HubPreviewFavorite
         GuiControl, 1:Show, HubLibraryEmpty
     }
@@ -1188,200 +1058,12 @@ LLARS_HubSelect(name)
     return true
 }
 
-LLARS_HubShowDetails()
-{
-    global LLARS_HubSelected
-    if (!IsObject(LLARS_SelectorGetRecord(LLARS_HubSelected)))
-    {
-        LLARS_HubPage("Library")
-        return
-    }
-    LLARS_HubPage("Details")
-}
-
-LLARS_HubTab(index)
-{
-    global LLARS_HubCurrentTab
-    if (index < 1 || index > 3)
-        index := 1
-    LLARS_HubCurrentTab := index
-    LLARS_HubTabActivate()
-}
-
-LLARS_HubTabActivate()
-{
-    global LLARS_HubCurrentPage, LLARS_HubCurrentTab, LLARS_HubLong, LLARS_HubHideHint, LLARS_HubGuideHwnd, LLARS_HubGuideRich
-    if (LLARS_HubCurrentPage != "Details")
-        return
-    overview := ["HubOverviewHeading", "HubFullDescriptionButton", "HubOverviewDescription", "HubOverviewLong", "HubOverviewSettingsHead", "HubOverviewSettings", "HubOverviewHint", "HubDetailFavorite", "HubDetailRunButton"]
-    setup := ["HubSetupHeader", "HubSetupSummary", "HubSetupGuide", "HubSetupRead", "HubSetupConfig", "HubSetupLaunch"]
-    manage := ["HubManageHeader", "HubManageSource", "HubManagePathLabel", "HubManagePath", "HubManageNote", "HubManagePersonalNotes", "HubManageExport", "HubManageFolder", "HubManageEdit"]
-    if (!LLARS_HubGuideRich)
-    {
-        for i, item in setup
-            if (item = "HubSetupGuide")
-                setup[i] := "HubSetupGuidePlain"
-    }
-    for pane, controls in [overview, setup, manage]
-    {
-        for _, name in controls
-        {
-            if (pane = LLARS_HubCurrentTab)
-                GuiControl, 1:Show, %name%
-            else
-                GuiControl, 1:Hide, %name%
-        }
-    }
-    for num, label in ["Overview", "Setup", "Manage"]
-    {
-        name := "HubDetailsLine" . label
-        button := "HubDetailsNav" . label
-        caption := num = 1 ? "Overview" : (num = 2 ? "Setup Guide" : "Share / Manage")
-        GuiControl, 1:, %button%, %caption%
-        LLARS_VisualSetLauncherActive(button, num = LLARS_HubCurrentTab)
-        if (num = LLARS_HubCurrentTab)
-            GuiControl, 1:Show, %name%
-        else
-            GuiControl, 1:Hide, %name%
-    }
-    if (LLARS_HubCurrentTab = 1)
-    {
-        if (LLARS_HubLong)
-            GuiControl, 1:Hide, HubOverviewDescription
-        else
-            GuiControl, 1:Hide, HubOverviewLong
-        if (LLARS_HubHideHint)
-            GuiControl, 1:Hide, HubOverviewHint
-        if (!LLARS_HubLong)
-            GuiControl, 1:Hide, HubFullDescriptionButton
-    }
-    if (LLARS_HubCurrentTab = 2 && LLARS_HubGuideHwnd)
-    {
-        ; Keep the guide at the start with no auto-selected text.
-        DllCall("SendMessageW", "Ptr", LLARS_HubGuideHwnd, "UInt", 0x00B1, "Ptr", 0, "Ptr", 0)
-        DllCall("SendMessageW", "Ptr", LLARS_HubGuideHwnd, "UInt", 0x0115, "Ptr", 6, "Ptr", 0)
-    }
-    LLARS_HubRefreshButtons()
-}
-
-LLARS_HubDetailsUpdate()
-{
-    global LLARS_HubSelected, LLARS_HubLong, LLARS_HubHideHint, LLARS_HubCurrentPage, LLARS_HubCurrentTab, LLARS_HubGuideRich, LLARS_HubGuideHwnd
-    rec := LLARS_SelectorGetRecord(LLARS_HubSelected)
-    if !IsObject(rec)
-        return
-    title := StrReplace(rec.Name, "&", "&&")
-    GuiControl, 1:, HubDetailsCrumb, SCRIPT DETAILS
-    GuiControl, 1:, HubDetailName, %title%
-    nameHeight := Max(42, Min(73, LLARS_SelectorDescriptionHeight(rec.Name, 632, 18, 700)))
-    metaY := 218 + nameHeight + 4
-    authorY := metaY + 29
-    dividerY := authorY + 30
-    sectionY := dividerY + 15
-    descriptionY := sectionY + 31
-    GuiControl, 1:Move, HubDetailName, % "x230 y218 w640 h" . nameHeight
-    GuiControl, 1:Move, HubDetailCategory, % "x230 y" . metaY . " w440 h24"
-    for _, rank in ["Easy", "Intermediate", "Hard"]
-    {
-        name := "HubDifficulty" . rank
-        GuiControl, 1:Move, %name%, % "x681 y" . metaY . " w190 h25"
-    }
-    GuiControl, 1:Move, HubDetailAuthor, % "x230 y" . authorY . " w640 h23"
-    GuiControl, 1:Move, HubDetailSeparator, % "x230 y" . dividerY . " w641 h1"
-    GuiControl, 1:Move, HubOverviewHeading, % "x230 y" . sectionY . " w420 h24"
-    GuiControl, 1:Move, HubFullDescriptionButton, % "x687 y" . (sectionY - 4) . " w184 h30"
-    GuiControl, 1:Move, HubSetupHeader, % "x230 y" . sectionY . " w640 h25"
-    GuiControl, 1:Move, HubSetupSummary, % "x230 y" . (sectionY + 31) . " w640 h27"
-    guideY := sectionY + 67
-    guideControl := LLARS_HubGuideRich ? "HubSetupGuide" : "HubSetupGuidePlain"
-    GuiControl, 1:Move, %guideControl%, % "x230 y" . guideY . " w640 h" . Max(130, 698 - guideY)
-    GuiControl, 1:Move, HubManageHeader, % "x230 y" . sectionY . " w640 h25"
-    GuiControl, 1:Move, HubManageSource, % "x230 y" . (sectionY + 32) . " w640 h48"
-    GuiControl, 1:Move, HubManagePathLabel, % "x230 y" . (sectionY + 82) . " w640 h25"
-    GuiControl, 1:Move, HubManagePath, % "x230 y" . (sectionY + 109) . " w640 h40"
-    GuiControl, 1:Move, HubManageNote, % "x230 y" . (sectionY + 157) . " w640 h45"
-    kind := rec.ScriptFamily = "Menu Entry Swapper" ? "  |  Menu Entry Swapper" : ""
-    GuiControl, 1:, HubDetailCategory, % rec.Category . kind
-    for _, rank in ["Easy", "Intermediate", "Hard"]
-    {
-        control := "HubDifficulty" . rank
-        if (rec.Difficulty = rank)
-        {
-            GuiControl, 1:, %control%, % LLARS_HubDifficultyLabel(rank) . " setup"
-            GuiControl, 1:Show, %control%
-        }
-        else
-            GuiControl, 1:Hide, %control%
-    }
-    author := rec.HasKey("Author") ? (Trim(rec.Author) != "" ? rec.Author : "Unknown creator") : "Gubna"
-    origin := LLARS_HubOfficial(rec) ? (rec.HasKey("OfficialMatch") && rec.OfficialMatch ? "Official LLARS code match" : "Official LLARS (Gubna)") : (rec.HasKey("Origin") && rec.Origin = "Package" ? "Community package" : "User-created script")
-    GuiControl, 1:, HubDetailAuthor, % "Author - " . author . "   |   " . origin
-    info := Trim(rec.Description)
-    height := LLARS_SelectorDescriptionHeight(info, 622, 11)
-    LLARS_HubLong := height > 188
-    if (LLARS_HubLong && LLARS_HubCurrentTab = 1 && LLARS_HubCurrentPage = "Details")
-        GuiControl, 1:Show, HubFullDescriptionButton
-    else
-        GuiControl, 1:Hide, HubFullDescriptionButton
-    GuiControl, 1:, HubOverviewDescription, % StrReplace(info, "&", "&&")
-    GuiControl, 1:, HubOverviewLong, %info%
-    if (LLARS_HubLong)
-        height := 188
-    else
-        height := Max(30, height)
-    GuiControl, 1:Move, HubOverviewDescription, % "x230 y" . descriptionY . " w640 h" . height
-    GuiControl, 1:Move, HubOverviewLong, % "x230 y" . descriptionY . " w640 h" . height
-    summaryY := Min(615, descriptionY + height + 21)
-    GuiControl, 1:Move, HubOverviewSettingsHead, % "x230 y" . summaryY . " w640 h23"
-    GuiControl, 1:Move, HubOverviewSettings, % "x230 y" . (summaryY + 28) . " w640 h28"
-    GuiControl, 1:Move, HubOverviewHint, % "x230 y" . (summaryY + 61) . " w640 h22"
-    LLARS_HubHideHint := summaryY + 61 >= 699
-    if (LLARS_HubHideHint)
-        GuiControl, 1:Hide, HubOverviewHint
-    else if (LLARS_HubCurrentPage = "Details" && LLARS_HubCurrentTab = 1)
-        GuiControl, 1:Show, HubOverviewHint
-    GuiControl, 1:, HubOverviewSettings, % LLARS_SelectorOverviewOptions(rec)
-    GuiControl, 1:, HubSetupSummary, % LLARS_HubDifficultyLabel(rec.Difficulty) . " setup  |  " . LLARS_SelectorOverviewOptions(rec)
-    guideText := LLARS_PackageGuideText(rec)
-    if (LLARS_HubGuideRich)
-    {
-        ; Gameplay opens a fresh RichEdit per guide. The launcher reuses one,
-        ; so clear its previous contents before appending formatted segments.
-        DllCall("user32\SetWindowTextW", "Ptr", LLARS_HubGuideHwnd, "WStr", "")
-        LLARS_LauncherGuideFormat(LLARS_HubGuideHwnd, guideText)
-    }
-    else
-        GuiControl, 1:, HubSetupGuidePlain, %guideText%
-    GuiControl, 1:, HubManageSource, % "Author - " . author . "   |   " . origin
-    GuiControl, 1:, HubManagePath, % rec.RootDirectory . "\" . rec.RelativeDirectory . "\" . rec.FileName
-    note := LLARS_PackageShareable(rec) ? "Share one or more scripts with Share Scripts. Review all files and private settings before sharing." : "Bundled LLARS scripts are not separately exportable. Use Create a Script for your own shareable projects."
-    GuiControl, 1:, HubManageNote, %note%
-    if LLARS_PackageShareable(rec)
-    {
-        GuiControl, 1:Show, HubManageExport
-        GuiControl, 1:Move, HubManageFolder, x457 y706 w183 h42
-    }
-    else
-    {
-        GuiControl, 1:Hide, HubManageExport
-        GuiControl, 1:Move, HubManageFolder, x230 y706 w183 h42
-    }
-    if LLARS_ImportIsManaged(rec)
-        GuiControl, 1:Show, HubManageEdit
-    else
-        GuiControl, 1:Hide, HubManageEdit
-    LLARS_HubFavoriteUpdate()
-    if (LLARS_HubCurrentPage = "Details")
-        LLARS_HubTabActivate()
-}
-
 LLARS_HubFavoriteUpdate()
 {
     global LLARS_HubSelected, LLARS_SelectorFavorites
     if (LLARS_HubSelected = "")
         return
     text := LLARS_SelectorListContains(LLARS_SelectorFavorites, LLARS_HubSelected) ? "Remove Favorite" : "Add Favorite"
-    GuiControl, 1:, HubDetailFavorite, %text%
     GuiControl, 1:, HubPreviewFavorite, %text%
 }
 

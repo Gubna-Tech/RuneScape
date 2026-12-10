@@ -28,6 +28,7 @@ required	Core/LLARS_CreatorRegistry.ahk
 required	Core/LLARS_Packages.ahk
 required	Core/LLARS_Package.ps1
 required	Core/LLARS_LibraryBundle.ps1
+required	Core/LLARS_GitHubImport.ps1
 required	Core/LLARS_OfficialScripts.manifest
 required	Core/LLARS_CreatorAPI.ahk
 required	Core/LLARS_Visual.ahk
@@ -474,5 +475,4 @@ required	Assets/UI/difficulty-clear-intermediate.ico
 required	Assets/UI/difficulty-clear-hard.ico
 required	Assets/UI/launcher_home_surface.png
 required	Assets/UI/launcher_page_library.png
-required	Assets/UI/launcher_page_details.png
 required	Assets/UI/launcher_page_settings.png

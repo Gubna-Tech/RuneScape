@@ -74,6 +74,8 @@ GeneratorOpenProjectFileHash := ""
 GeneratorOpenConfigDisk := ""
 GeneratorOpenConfigOriginal := {}
 GeneratorSyncingScriptName := false
+; Optional file chosen by Launcher's Edit Scripts picker (never executed).
+GeneratorRequestedScript := (IsObject(A_Args) && A_Args.Length() >= 1) ? A_Args[1] : ""
 
 LLARS_VisualEnsureIcon(GeneratorRoot)
 if !LLARS_CheckConfigCompatibility(GeneratorRoot)
@@ -132,6 +134,19 @@ Gui, Show, w730 h664, LLARS Script Generator
 LLARS_VisualWindow(GeneratorGuiHWND)
 GuiControl, Focus, GeneratorScriptName
 SendMessage, 0xB1, -1, -1,, % "ahk_id " . GeneratorScriptNameHwnd
+if (GeneratorRequestedScript != "")
+    SetTimer, GeneratorOpenRequestedFromLauncher, -100
+return
+
+GeneratorOpenRequestedFromLauncher:
+; Wait for normal UI creation before loading; no game or AHK script runs.
+requestedScript := GeneratorRequestedScript
+GeneratorRequestedScript := ""
+if (requestedScript != "")
+{
+    Generator_ShowSequenceBuilder()
+    Generator_OpenExistingCreatorProject(requestedScript)
+}
 return
 
 ~*Esc::
@@ -1579,17 +1594,30 @@ Generator_BuildPreservedConfig(ByRef text, ByRef copyOriginal, ByRef error)
     return true
 }
 
-Generator_OpenExistingCreatorProject()
+Generator_OpenExistingCreatorProject(scriptFile := "")
 {
     global GeneratorTargetExe
     global GeneratorSequence, GeneratorConfigSections, GeneratorSequenceFamily, GeneratorSequenceOutputParent
     global GeneratorScriptName, GeneratorCreatorCategory, GeneratorCreatorDifficulty, GeneratorCreatorDescription, GeneratorCreatorAuthor, GeneratorRegisterSelector
     global GeneratorOpenProjectPath, GeneratorOpenProjectSource, GeneratorOpenProjectConfig, GeneratorOpenProjectHash, GeneratorOpenConfigHash, GeneratorOpenProjectRegister
     global GeneratorScriptsRoot, GeneratorMESRoot, GeneratorOpenProjectFileHash, GeneratorOpenConfigDisk
-    FileSelectFile, scriptFile, 1, %GeneratorScriptsRoot%, Open a script created by LLARS Sequence Builder, AutoHotkey scripts (*.ahk)
-    if (ErrorLevel || scriptFile = "")
+    if (scriptFile = "")
+    {
+        FileSelectFile, scriptFile, 1, %GeneratorScriptsRoot%, Open a script created by LLARS Sequence Builder, AutoHotkey scripts (*.ahk)
+        if (ErrorLevel || scriptFile = "")
+            return
+    }
+    if (!FileExist(scriptFile) || InStr(FileExist(scriptFile), "D"))
+    {
+        MsgBox, 16, LLARS Open Script, The selected script file no longer exists.
         return
+    }
     SplitPath, scriptFile, selectedName, folder, extension, stem
+    if ((!Generator_IsInsideRoot(folder, GeneratorScriptsRoot) && !Generator_IsInsideRoot(folder, GeneratorMESRoot)) || !RegExMatch(selectedName, "i)\.ahk$"))
+    {
+        MsgBox, 16, LLARS Open Script, Choose a script inside this LLARS installation's Scripts folders.
+        return
+    }
     projectFile := folder . "\Creator Project.llars"
     if !FileExist(projectFile)
     {

@@ -56,6 +56,7 @@ if (!FileExist(A_ScriptDir . "\Core")
 
 ; Loads the local release version used by update checks and GUI titles.
 LLARS_GetVersion(A_ScriptDir)
+OnExit("LLARS_GitHubOnExit")
 if !LLARS_CheckConfigCompatibility(A_ScriptDir)
 	ExitApp
 
@@ -178,11 +179,6 @@ LLARS_HubFilter()
 LLARS_HubPage("Library")
 return
 
-HubBackResults:
-; Return to the last filtered result list, not an unexpected all-scripts view.
-LLARS_HubPage("Library")
-return
-
 HubGoFavorites:
 GuiControl, 1:ChooseString, SelectorView, Favorites
 LLARS_HubFilter()
@@ -199,9 +195,346 @@ HubShareScripts:
 LLARS_ShareLibraryShow()
 return
 
-HubGoDetails:
-LLARS_HubShowDetails()
+; Edit registered personal scripts without routing through Add a Script.
+; The picker is a single entry point for managed imports and Creator projects.
+SelectorEditScripts:
+LLARS_EditScriptsShow()
 return
+
+LLARS_EditScriptsShow()
+{
+    global LLARS_SelectorRegistry, LLARSEditScriptsHwnd, LLARSEditScriptChoices, LLARSEditImportedName
+    LLARSEditImportedName := ""
+    global LLARSEditScriptChoice, LLARSEditScriptHint
+    global LLARSEditScriptOpenHwnd, LLARSEditScriptCloseHwnd, LLARSEditScriptGuideHwnd
+    LLARSEditScriptChoices := []
+    options := "Choose a script to edit"
+    ; The Selector registry is authoritative; official bundled scripts cannot
+    ; appear in this editing list. Preserve exact record names by selection index.
+    for _, record in LLARS_SelectorRegistry.Entries
+    {
+        if (!IsObject(record) || !record.HasKey("Author") || (record.HasKey("Official") && record.Official))
+            continue
+        kind := LLARS_ImportIsManaged(record) ? "Imported" : "Creator"
+        ; Creator entries come from LLARS' own generator identity, not an
+        ; arbitrary record masquerading as a Creator script.
+        if (kind = "Creator" && (!RegExMatch(record.Name, "^Creator - ") || (record.HasKey("Origin") && record.Origin != "")))
+            continue
+        scriptFile := LLARS_PackageSourceFolder(record) . "\" . record.FileName
+        if (!FileExist(scriptFile) || InStr(FileExist(scriptFile), "D"))
+            continue
+        ; Registry names are already unique. A pipe is escaped in the visible
+        ; label only, since it is an AHK DropDownList option separator.
+        LLARSEditScriptChoices.Push({Name:record.Name, Kind:kind})
+        options .= "|" . kind . " - " . StrReplace(record.Name, "|", "¦")
+    }
+    Gui, EditScripts:Destroy
+    Gui, EditScripts:New, +Owner1 +OwnDialogs +AlwaysOnTop +ToolWindow +HwndLLARSEditScriptsHwnd, Edit Scripts
+    Gui, EditScripts:Margin, 0, 0
+    LLARS_VisualPrepare("EditScripts")
+    LLARS_VisualModalHeader("EditScripts", 600, "EDIT YOUR SCRIPTS")
+    LLARS_VisualCard("EditScripts", 12, 84, 576, 283)
+    Gui, EditScripts:Font, s12 Bold c152039, Segoe UI
+    Gui, EditScripts:Add, Text, x30 y105 w540 h29 BackgroundTrans, Choose a script to edit
+    Gui, EditScripts:Font, s10 Norm c40546A, Segoe UI
+    Gui, EditScripts:Add, Text, x30 y140 w538 h47 +Wrap BackgroundTrans, Imported scripts open the Edit Scripts details form. Creator projects open in the Guided Builder. Nothing runs while editing.
+    Gui, EditScripts:Font, s11 Bold c24324A, Segoe UI
+    Gui, EditScripts:Add, Text, x30 y195 w536 h25 BackgroundTrans, My imported and Creator scripts
+    Gui, EditScripts:Font, s11 Norm c24324A, Segoe UI
+    Gui, EditScripts:Add, DropDownList, x30 y222 w540 r10 vLLARSEditScriptChoice AltSubmit gEditScriptsSelection Choose1, %options%
+    Gui, EditScripts:Font, s10 Norm c40546A, Segoe UI
+    Gui, EditScripts:Add, Text, x30 y264 w537 h43 vLLARSEditScriptHint +Wrap BackgroundTrans, Select a script above. Official LLARS scripts stay protected from editing.
+    Gui, EditScripts:Font, s10 Bold c152039, Segoe UI
+    Gui, EditScripts:Add, Button, x30 y316 w208 h38 gEditScriptsOpen +HwndLLARSEditScriptOpenHwnd, Edit Selected Script
+    Gui, EditScripts:Add, Button, x247 y316 w170 h38 gEditScriptsInstructions +HwndLLARSEditScriptGuideHwnd, Edit Instructions
+    Gui, EditScripts:Add, Button, x428 y316 w142 h38 gEditScriptsClose +HwndLLARSEditScriptCloseHwnd, Close
+    LLARS_VisualRegisterButton(LLARSEditScriptOpenHwnd, "Edit Selected Script", true)
+    LLARS_VisualRegisterButton(LLARSEditScriptCloseHwnd, "Close", true)
+    LLARS_VisualStyleControls(LLARSEditScriptsHwnd)
+    Gui, EditScripts:Show, w600 h382 Center, Edit Scripts
+    LLARS_VisualFinish("EditScripts")
+    LLARS_VisualPaintReady(LLARSEditScriptsHwnd)
+}
+
+LLARS_EditScriptsSelected()
+{
+    global LLARSEditScriptChoices
+    GuiControlGet, selectedIndex, EditScripts:, LLARSEditScriptChoice
+    if (selectedIndex < 2 || selectedIndex > LLARSEditScriptChoices.Length() + 1)
+        return ""
+    selected := LLARSEditScriptChoices[selectedIndex - 1]
+    record := LLARS_SelectorGetRecord(selected.Name)
+    if (!IsObject(record) || !record.HasKey("Author") || (record.HasKey("Official") && record.Official))
+        return ""
+    if ((LLARS_ImportIsManaged(record) ? "Imported" : "Creator") != selected.Kind)
+        return ""
+    if (selected.Kind = "Creator" && (!RegExMatch(record.Name, "^Creator - ") || (record.HasKey("Origin") && record.Origin != "")))
+        return ""
+    return record
+}
+
+EditScriptsSelection:
+selectedRecord := LLARS_EditScriptsSelected()
+if !IsObject(selectedRecord)
+    hint := "Select an imported or Creator script to continue. Official LLARS scripts are read-only."
+else if LLARS_ImportIsManaged(selectedRecord)
+    hint := "Imported script: edit its details here, or open its setup instructions."
+else if FileExist(LLARS_PackageSourceFolder(selectedRecord) . "\Creator Project.llars")
+    hint := "Creator project: open its saved actions in the Guided Builder. Changes require Save Changes."
+else
+    hint := "Creator script without a saved Builder project: edit its .ahk source in Notepad."
+GuiControl, EditScripts:, LLARSEditScriptHint, %hint%
+return
+
+EditScriptsOpen:
+record := LLARS_EditScriptsSelected()
+if !IsObject(record)
+{
+    MsgBox, 0x40030, Edit Scripts, Select a script from the list first.
+    return
+}
+; Only open an existing managed script, never the blank import screen.
+if LLARS_ImportIsManaged(record)
+{
+    LLARS_EditImportedShow(record.Name)
+    return
+}
+scriptFile := LLARS_PackageSourceFolder(record) . "\" . record.FileName
+if (!FileExist(scriptFile) || InStr(FileExist(scriptFile), "D"))
+{
+    MsgBox, 0x40030, Edit Scripts, The selected Creator script file is missing.
+    return
+}
+project := LLARS_PackageSourceFolder(record) . "\Creator Project.llars"
+if !FileExist(project)
+{
+    ; Not all Creator entries are guided-builder projects. No automatic AHK
+    ; reconstruction or unsafe overwrite is attempted for hand-written code.
+    MsgBox, 0x40024, Edit Creator Script, This script has no saved Guided Builder project. You can edit its source in Notepad instead. No script will be run.`n`nOpen the .ahk file in Notepad?
+    IfMsgBox, No
+        return
+    Run, % "notepad.exe """ . scriptFile . """",, UseErrorLevel
+    if (ErrorLevel)
+        MsgBox, 0x40030, Edit Scripts, Windows could not open Notepad.
+    else
+        Gosub, EditScriptsClose
+    return
+}
+; Detect even a hidden Generator main window while its sequence editor is
+; active. Never let #SingleInstance Force discard an unsaved Creator project.
+previousHidden := A_DetectHiddenWindows
+DetectHiddenWindows, On
+existingGenerator := WinExist("LLARS Script Generator ahk_class AutoHotkeyGUI")
+DetectHiddenWindows, %previousHidden%
+if (existingGenerator)
+{
+    WinShow, % "ahk_id " . existingGenerator
+    WinActivate, % "ahk_id " . existingGenerator
+    MsgBox, 0x40030, Edit Scripts, The Script Generator is already open. To protect unsaved work, use its Open Existing Project control or close it and choose Edit Scripts again.
+    return
+}
+creatorPath := A_ScriptDir . "\Templates\Script Generator.ahk"
+if !FileExist(creatorPath)
+{
+    MsgBox, 0x40030, Edit Scripts, The LLARS Script Generator is missing.
+    return
+}
+; Pass an inert path argument. The Generator checks that the selected script
+; belongs to this LLARS installation and has a valid saved Creator project.
+Run, % """" . A_AhkPath . """ """ . creatorPath . """ """ . scriptFile . """", %A_ScriptDir%, UseErrorLevel
+if (ErrorLevel)
+{
+    MsgBox, 0x40030, Edit Scripts, Could not open the Script Generator.
+    return
+}
+Gosub, EditScriptsClose
+return
+
+
+; The Edit Scripts window uses its dedicated managed-script metadata form.
+LLARS_EditImportedShow(name)
+{
+    global LLARSEditScriptsHwnd, LLARSEditImportedName
+    global LLARSEditManagedName, LLARSEditManagedCategory, LLARSEditManagedDifficulty
+    global LLARSEditManagedAuthor, LLARSEditManagedDescription
+    global LLARSEditManagedSaveHwnd, LLARSEditManagedCloseHwnd
+    record := LLARS_SelectorGetRecord(name)
+    if !LLARS_ImportIsManaged(record)
+    {
+        MsgBox, 0x40030, Edit Scripts, Only registered imported scripts can be edited here.
+        return
+    }
+    LLARSEditImportedName := record.Name
+    Gui, EditScripts:Destroy
+    Gui, EditScripts:New, +Owner1 +OwnDialogs +AlwaysOnTop +ToolWindow +HwndLLARSEditScriptsHwnd, Edit Scripts
+    Gui, EditScripts:Margin, 0, 0
+    LLARS_VisualPrepare("EditScripts")
+    LLARS_VisualModalHeader("EditScripts", 600, "EDIT IMPORTED SCRIPT")
+    LLARS_VisualCard("EditScripts", 12, 84, 576, 509)
+    Gui, EditScripts:Font, s12 Bold c152039, Segoe UI
+    Gui, EditScripts:Add, Text, x28 y101 w540 h28 BackgroundTrans, Edit script details
+    Gui, EditScripts:Font, s10 Norm c40546A, Segoe UI
+    Gui, EditScripts:Add, Text, x28 y135 w535 h43 +Wrap BackgroundTrans, Changes are saved only when you press Save Details. The .ahk source is not modified or executed.
+    Gui, EditScripts:Font, s10 Norm c24324A, Segoe UI
+    Gui, EditScripts:Add, Text, x28 y192 w122 h24 BackgroundTrans, Display name
+    Gui, EditScripts:Add, Edit, x164 y188 w406 h30 vLLARSEditManagedName, % record.Name
+    Gui, EditScripts:Add, Text, x28 y235 w120 h24 BackgroundTrans, Category
+    Gui, EditScripts:Add, Edit, x164 y231 w209 h30 vLLARSEditManagedCategory, % record.Category
+    Gui, EditScripts:Add, Text, x379 y235 w71 h24 BackgroundTrans, Difficulty
+    difficulties := "Easy|Intermediate|Hard"
+    Gui, EditScripts:Add, DropDownList, x457 y231 w113 r3 vLLARSEditManagedDifficulty, %difficulties%
+    GuiControl, EditScripts:ChooseString, LLARSEditManagedDifficulty, % record.Difficulty
+    Gui, EditScripts:Add, Text, x28 y278 w122 h24 BackgroundTrans, Author
+    Gui, EditScripts:Add, Edit, x164 y274 w406 h30 vLLARSEditManagedAuthor, % record.Author
+    Gui, EditScripts:Add, Text, x28 y321 w122 h24 BackgroundTrans, Description
+    Gui, EditScripts:Add, Edit, x164 y317 w406 h96 +Multi vLLARSEditManagedDescription, % record.Description
+    Gui, EditScripts:Font, s10 Norm c40546A, Segoe UI
+    Gui, EditScripts:Add, Text, x28 y425 w541 h40 +Wrap BackgroundTrans, Imported script files stay in their managed folder. View Folder opens that copy; Unregister removes only the Launcher registration.
+    Gui, EditScripts:Font, s10 Bold c152039, Segoe UI
+    Gui, EditScripts:Add, Button, x28 y474 w171 h34 gEditScriptsBack, Choose Another Script
+    Gui, EditScripts:Add, Button, x215 y474 w171 h34 gEditScriptsView, View Folder
+    Gui, EditScripts:Add, Button, x402 y474 w168 h34 gEditScriptsRemove, Unregister
+    Gui, EditScripts:Add, Button, x28 y534 w208 h38 +HwndLLARSEditManagedSaveHwnd gEditScriptsSave, Save Details
+    Gui, EditScripts:Add, Button, x247 y534 w170 h38 gEditScriptsInstructions, Edit Instructions
+    Gui, EditScripts:Add, Button, x428 y534 w142 h38 +HwndLLARSEditManagedCloseHwnd gEditScriptsClose, Close
+    LLARS_VisualRegisterButton(LLARSEditManagedSaveHwnd, "Save Details", true)
+    LLARS_VisualRegisterButton(LLARSEditManagedCloseHwnd, "Close", true)
+    LLARS_VisualStyleControls(LLARSEditScriptsHwnd)
+    Gui, EditScripts:Show, w600 h608 Center, Edit Scripts
+    LLARS_VisualFinish("EditScripts")
+    LLARS_VisualPaintReady(LLARSEditScriptsHwnd)
+}
+
+EditScriptsBack:
+LLARSEditImportedName := ""
+LLARS_EditScriptsShow()
+return
+
+EditScriptsSave:
+record := LLARS_SelectorGetRecord(LLARSEditImportedName)
+if !LLARS_ImportIsManaged(record)
+{
+    MsgBox, 0x40030, Edit Scripts, The imported script is no longer registered.
+    return
+}
+GuiControlGet, editName, EditScripts:, LLARSEditManagedName
+GuiControlGet, editCategory, EditScripts:, LLARSEditManagedCategory
+GuiControlGet, editDifficulty, EditScripts:, LLARSEditManagedDifficulty
+GuiControlGet, editAuthor, EditScripts:, LLARSEditManagedAuthor
+GuiControlGet, editDescription, EditScripts:, LLARSEditManagedDescription
+editVersion := record.HasKey("Version") && record.Version != "" ? record.Version : "1.0.0"
+if !LLARS_ImportUpdateMetadata(A_ScriptDir, record, editName, editDifficulty, editDescription, editCategory, editError, editAuthor, editVersion)
+{
+    MsgBox, 0x40030, Edit Scripts, %editError%
+    return
+}
+if (editName != LLARSEditImportedName)
+{
+    LLARS_SelectorFavorites := LLARS_SelectorReplacePreference(LLARS_SelectorFavorites, LLARSEditImportedName, editName)
+    LLARS_SelectorRecent := LLARS_SelectorReplacePreference(LLARS_SelectorRecent, LLARSEditImportedName, editName)
+    if !LLARS_SelectorSavePreferences()
+        MsgBox, 0x40030, Edit Scripts, Details saved but Favorites/Recent could not be saved. Check LLARS Config.ini permissions.
+}
+if !LLARS_SelectorRefreshRegistry(editName)
+{
+    MsgBox, 0x40030, Edit Scripts, Details were saved but the Library could not refresh. Restart LLARS.
+    Gosub, EditScriptsClose
+    return
+}
+Gosub, EditScriptsClose
+LLARS_SelectorShowImportedInMyScripts(editName)
+return
+
+EditScriptsView:
+record := LLARS_SelectorGetRecord(LLARSEditImportedName)
+if !LLARS_ImportIsManaged(record)
+    return
+folder := LLARS_PackageSourceFolder(record)
+if (FileExist(folder) && InStr(FileExist(folder), "D") && LLARS_ImportSafePath(folder))
+    Run, % "explorer.exe """ . folder . """"
+return
+
+EditScriptsRemove:
+record := LLARS_SelectorGetRecord(LLARSEditImportedName)
+if !LLARS_ImportIsManaged(record)
+    return
+MsgBox, 0x40024, Unregister Imported Script, % "Remove '" . record.Name . "' from My Scripts?`n`nThe script folder and all its files will NOT be deleted."
+IfMsgBox, No
+    return
+if !LLARS_ImportUnregister(A_ScriptDir, record, removeError)
+{
+    MsgBox, 0x40030, Edit Scripts, %removeError%
+    return
+}
+if !LLARS_SelectorRefreshRegistry()
+{
+    MsgBox, 0x40030, Edit Scripts, The registration was removed but the Library could not refresh. Restart LLARS.
+    Gosub, EditScriptsClose
+    return
+}
+Gosub, EditScriptsClose
+GuiControl, 1:ChooseString, SelectorView, My Scripts
+LLARS_HubFilter()
+LLARS_HubPage("Library")
+return
+
+EditScriptsInstructions:
+record := (LLARSEditImportedName != "") ? LLARS_SelectorGetRecord(LLARSEditImportedName) : LLARS_EditScriptsSelected()
+if !IsObject(record)
+{
+    MsgBox, 0x40030, Edit Instructions, Select a script from the list first.
+    return
+}
+if LLARS_ImportIsManaged(record)
+{
+    ; Managed paths are validated by the existing instruction helper.
+    if !LLARS_CustomInstructionsEnsure(record, guideError)
+    {
+        MsgBox, 0x40030, Edit Instructions, %guideError%
+        return
+    }
+    guide := LLARS_PackageSourceFolder(record) . "\Instructions.txt"
+}
+else
+{
+    ; Never write into shipped scripts or outside the Creator project folder.
+    folder := LLARS_PackageSourceFolder(record)
+    guide := folder . "\Instructions.txt"
+    ; LLARS_ImportSafePath requires existing components; for a brand-new
+    ; Instructions.txt validate its parent, and validate the file if it exists.
+    if (!LLARS_ImportSafePath(folder) || (FileExist(guide) && (InStr(FileExist(guide), "D") || !LLARS_ImportSafePath(guide))))
+    {
+        MsgBox, 0x40030, Edit Instructions, The Creator script's instruction path is not safe to edit.
+        return
+    }
+    if !FileExist(guide)
+    {
+        ; Avoid touching source code: create only a missing setup guide.
+        content := LLARS_CustomInstructionsTemplate(record.Name)
+        file := FileOpen(guide, "w", "UTF-8")
+        if !IsObject(file)
+        {
+            MsgBox, 0x40030, Edit Instructions, Could not create the setup instructions file.
+            return
+        }
+        file.Write(content)
+        file.Close()
+    }
+}
+Run, % "notepad.exe """ . guide . """",, UseErrorLevel
+if (ErrorLevel)
+    MsgBox, 0x40030, Edit Instructions, Windows could not open the instructions in Notepad.
+return
+
+EditScriptsClose:
+EditScriptsGuiClose:
+EditScriptsGuiEscape:
+Gui, EditScripts:Destroy
+LLARSEditImportedName := ""
+LLARSEditScriptsHwnd := 0
+LLARSEditScriptChoices := []
+return
+
 
 HubGoSettings:
 LLARS_HubPage("Settings")
@@ -381,22 +714,6 @@ if (pendingName = LLARS_HubPendingPreview)
 LLARS_HubPendingPreview := ""
 return
 
-HubDetailsOverview:
-LLARS_HubTab(1)
-return
-
-HubDetailsSetup:
-LLARS_HubTab(2)
-return
-
-HubDetailsManage:
-LLARS_HubTab(3)
-return
-
-HubBrowseSelected:
-LLARS_HubShowDetails()
-return
-
 HubPreviewOverview:
 LLARS_HubPreviewTabSwitch(1)
 return
@@ -450,7 +767,6 @@ return
 
 HubAddFavorite:
 Gosub, SelectorToggleFavorite
-LLARS_HubDetailsUpdate()
 return
 
 ; Click the E/M/H icon or its label to apply the existing difficulty filter.
@@ -488,6 +804,11 @@ if (LLARSSelectorAddHwnd && DllCall("user32\IsWindow", "Ptr", LLARSSelectorAddHw
     Gosub, LauncherAddGuiClose
     return
 }
+if (LLARSEditScriptsHwnd && DllCall("user32\IsWindow", "Ptr", LLARSEditScriptsHwnd))
+{
+    Gosub, EditScriptsClose
+    return
+}
 if (LLARSPackageInventoryHwnd && DllCall("user32\IsWindow", "Ptr", LLARSPackageInventoryHwnd))
 {
     Gosub, PackageInventoryClose
@@ -520,7 +841,8 @@ return
 
 LLARS_SelectorTabChanged(index)
 {
-    LLARS_HubTab(index)
+    LLARS_HubPage("Library")
+    LLARS_HubPreviewTabSwitch(index)
 }
 
 SelectorAddScript:
@@ -539,12 +861,18 @@ LLARS_VisualDivider("LauncherAdd", 29, 256, 508)
 Gui, LauncherAdd:Font, s11 Bold c152039, Segoe UI
 Gui, LauncherAdd:Add, Text, x28 y268 w512 h27 BackgroundTrans, Add a non-LLARS AutoHotkey script (.ahk)
 Gui, LauncherAdd:Font, s10 Norm c24324A, Segoe UI
-Gui, LauncherAdd:Add, Text, x28 y298 w509 h52 +Wrap BackgroundTrans, Use this for an unpackaged .ahk, not a shared LLARS ZIP. Add its name, author, difficulty and description; then create or edit its Instructions.txt in your library.
-Gui, LauncherAdd:Add, Button, x29 y357 w245 h34 gLauncherAddAHK hwndLLARSSelectorAddAHKHwnd, Add External .ahk...
+Gui, LauncherAdd:Add, Text, x28 y298 w509 h49 +Wrap BackgroundTrans, Choose a local .ahk file and its assets. Review the author and script details, and optionally write setup instructions before importing.
+Gui, LauncherAdd:Add, Button, x29 y348 w245 h34 gLauncherAddAHK hwndLLARSSelectorAddAHKHwnd, Add External .ahk...
+LLARS_VisualDivider("LauncherAdd", 29, 396, 508)
+Gui, LauncherAdd:Font, s11 Bold c152039, Segoe UI
+Gui, LauncherAdd:Add, Text, x28 y406 w512 h27 BackgroundTrans, Import a public GitHub script
+Gui, LauncherAdd:Font, s10 Norm c24324A, Segoe UI
+Gui, LauncherAdd:Add, Text, x28 y433 w510 h43 +Wrap BackgroundTrans, Paste a repository or .ahk file link. Choose a script, review its code and companion files, then confirm the import. Nothing is run or auto-updated.
+Gui, LauncherAdd:Add, Button, x29 y482 w245 h34 gLauncherAddGitHub, From GitHub...
 Gui, LauncherAdd:Font, s10 Bold c152039, Segoe UI
-Gui, LauncherAdd:Add, Text, x354 y355 w187 h38 +Border Disabled BackgroundF4F7FA
-Gui, LauncherAdd:Add, Button, x356 y357 w183 h34 +0x800000 gLauncherAddGuiClose hwndLLARSSelectorAddCancelHwnd, Cancel
-Gui, LauncherAdd:Show, w570 h410 Center, Add a Script to LLARS
+Gui, LauncherAdd:Add, Text, x354 y480 w187 h38 +Border Disabled BackgroundF4F7FA
+Gui, LauncherAdd:Add, Button, x356 y482 w183 h34 +0x800000 gLauncherAddGuiClose hwndLLARSSelectorAddCancelHwnd, Cancel
+Gui, LauncherAdd:Show, w570 h535 Center, Add a Script to LLARS
 LLARS_VisualFinish("LauncherAdd")
 return
 
@@ -554,8 +882,31 @@ Gosub, SelectorImportPackage
 return
 
 LauncherAddAHK:
+; Select the local .ahk BEFORE opening the final Import Scripts details form.
+; Cancel leaves the Add a Script chooser available instead of an empty form.
+Gui, LauncherAdd:Default
+Gui, +OwnDialogs
+FileSelectFile, selectedSource, 3,, Choose an AutoHotkey script, AutoHotkey Script (*.ahk)
+if (selectedSource = "")
+    return
+if (!FileExist(selectedSource) || InStr(FileExist(selectedSource), "D") || !RegExMatch(selectedSource, "i)\.ahk$") || !LLARS_ImportSafePath(selectedSource))
+{
+    MsgBox, 0x40030, Add a Script, Select an existing .ahk file to continue.
+    return
+}
 Gosub, LauncherAddGuiClose
-Gosub, SelectorCustomScripts
+LLARS_CustomScriptsShow(true)
+LLARS_CustomScriptsLoadLocal(selectedSource)
+Gui, CustomScripts:Show, w480 h575 Center, Import Scripts
+LLARS_VisualPaintReady(LLARSCustomHwnd)
+return
+
+LauncherAddGitHub:
+Gosub, LauncherAddGuiClose
+; The GitHub path builds the metadata form hidden. It stays invisible until
+; the downloaded entry point has passed validation and been selected.
+LLARS_CustomScriptsShow(true)
+LLARS_GitHubUrlShow()
 return
 
 LauncherAddGuiClose:
@@ -1220,9 +1571,23 @@ LLARS_SelectorRefreshRegistry(selectName := "", showAll := false)
     if (selectName != "")
     {
         LLARS_HubSelect(selectName)
-        LLARS_HubShowDetails()
+        ; Registry refresh selects within the existing Library. The detached
+        ; Script Details page has been removed from the launcher.
+        LLARS_HubPage("Library")
+        LLARS_HubLibraryHighlight(selectName)
     }
     return true
+}
+
+; Import completion stays in the ordinary launcher Library. Never open the
+; standalone Details/Results view as a side effect of installing a script.
+LLARS_SelectorShowImportedInMyScripts(importName := "")
+{
+    GuiControl, 1:ChooseString, SelectorView, My Scripts
+    LLARS_HubFilter()
+    LLARS_HubPage("Library")
+    if (importName != "" && LLARS_HubSelect(importName))
+        LLARS_HubLibraryHighlight(importName)
 }
 
 ; Header Appearance remains an optional Selector modal. No preview, Cancel or
@@ -1230,115 +1595,69 @@ LLARS_SelectorRefreshRegistry(selectName := "", showAll := false)
 ; Script imports are opt-in and never run code while importing. The folder
 ; chooser copies the selected script's entire directory, preserving local INI
 ; files, relative includes and assets; registration and copying are separate.
-LLARS_CustomScriptsShow()
+LLARS_CustomScriptsShow(openForGitHub := false)
 {
-    global LLARSCustomHwnd, LLARSCustomSelected, LLARSCustomSource, LLARSCustomLastImported, LLARSCustomPath, LLARSCustomName, LLARSCustomCategory
-    global LLARSCustomDifficulty, LLARSCustomDescription, LLARSCustomManagedChoice, LLARSCustomViewButton, LLARS_SelectorRegistry
-    global LLARSCustomAuthor, LLARSCustomInstructionsButton
-    ; Do not inherit the selected main-Selector entry. Import Scripts always
-    ; opens with the same clean default state, regardless of previous imports.
+    global LLARSCustomHwnd, LLARSCustomSource, LLARSCustomPath, LLARSCustomName, LLARSCustomCategory
+    global LLARSCustomDifficulty, LLARSCustomDescription, LLARSCustomAuthor
+    global LLARSCustomGuideStatus, LLARSCustomImportHwnd, LLARSCustomCloseHwnd
+    ; This GUI creates NEW imports only. All registered-script editing lives
+    ; under Build & Share > Edit Scripts in the separate EditScripts modal.
+    LLARS_GitHubCleanup()
     LLARSCustomSource := ""
-    ; Each opening begins with an unselected form, even if Selector highlights
-    ; a previously imported script or there is only one managed import.
-    LLARSCustomSelected := ""
-    LLARSCustomLastImported := ""
-    managedChoices := LLARS_CustomScriptsManagedChoices()
     Gui, Info:Destroy
     Gui, CustomScripts:Destroy
     Gui, CustomScripts:New, +Owner1 +OwnDialogs +AlwaysOnTop +ToolWindow +HwndLLARSCustomHwnd, Import Scripts
     Gui, CustomScripts:Margin, 0, 0
     LLARS_VisualPrepare("CustomScripts")
     LLARS_VisualModalHeader("CustomScripts", 480, "ADD EXTERNAL .AHK SCRIPT")
-    LLARS_VisualCard("CustomScripts", 10, 82, 460, 392)
-    Gui, CustomScripts:Font, s9 Norm c24324A, Segoe UI
-    Gui, CustomScripts:Add, Text, x22 y91 w434 h45 +Wrap BackgroundTrans, For an unpackaged .ahk (not a shared LLARS ZIP). Supply script details below. After import, use Edit Instructions to write its setup guide. Nothing runs during import.
-    Gui, CustomScripts:Add, Text, x22 y133 w434 h34 vLLARSCustomPath +Wrap BackgroundTrans, No source selected
-    Gui, CustomScripts:Add, Button, x22 y170 w132 h30 gCustomBrowse, Choose .ahk File
-    Gui, CustomScripts:Add, Text, x22 y210 w105 h18 BackgroundTrans, Display name
-    Gui, CustomScripts:Add, Edit, x132 y207 w320 h24 vLLARSCustomName
-    Gui, CustomScripts:Add, Text, x22 y241 w100 h18 BackgroundTrans, Category
-    Gui, CustomScripts:Add, Edit, x132 y238 w148 h24 vLLARSCustomCategory, Custom
-    Gui, CustomScripts:Add, Text, x286 y241 w64 h18 BackgroundTrans, Difficulty
-    Gui, CustomScripts:Add, DropDownList, x348 y238 w106 vLLARSCustomDifficulty Choose2, Easy|Intermediate|Hard
-    Gui, CustomScripts:Add, Text, x22 y272 w105 h18 BackgroundTrans, Author
-    Gui, CustomScripts:Add, Edit, x132 y269 w320 h24 vLLARSCustomAuthor, Unknown creator
-    Gui, CustomScripts:Add, Text, x22 y302 w105 h18 BackgroundTrans, Description
-    ; Creator-supplied details follow the script into a portable ZIP.
-    Gui, CustomScripts:Add, Edit, x132 y299 w320 h72 +Multi vLLARSCustomDescription
-    Gui, CustomScripts:Font, s9 Norm c40546A, Segoe UI
-    Gui, CustomScripts:Add, Text, x22 y397 w108 h18 BackgroundTrans, Manage existing
-    Gui, CustomScripts:Add, DropDownList, x132 y391 w320 vLLARSCustomManagedChoice gCustomSelectManaged Choose1, %managedChoices%
-    Gui, CustomScripts:Font, s9 Norm c24324A, Segoe UI
-    Gui, CustomScripts:Add, Button, x22 y431 w104 h32 gCustomImport, Import .ahk
-    Gui, CustomScripts:Add, Button, x136 y431 w100 h32 gCustomEdit, Edit Details
-    Gui, CustomScripts:Add, Button, x246 y431 w101 h32 gCustomRemove, Unregister
-    Gui, CustomScripts:Add, Button, x357 y431 w99 h32 vLLARSCustomViewButton gCustomView, View Folder
-    Gui, CustomScripts:Add, Button, x22 y490 w165 h31 vLLARSCustomInstructionsButton gCustomInstructions, Edit Instructions...
-    Gui, CustomScripts:Add, Button, x344 y490 w112 h31 gCustomClose, Close
+    LLARS_VisualCard("CustomScripts", 10, 82, 460, 478)
+    Gui, CustomScripts:Font, s11 Bold c152039, Segoe UI
+    Gui, CustomScripts:Add, Text, x22 y91 w434 h29 BackgroundTrans, Ready to add your script
+    Gui, CustomScripts:Font, s10 Norm c24324A, Segoe UI
+    Gui, CustomScripts:Add, Text, x22 y124 w434 h76 +Wrap BackgroundTrans, 1. Review the script name, author, category, and description.`n2. Use Edit Instructions to add an optional setup guide.`n3. Select Import .ahk to add it to My Scripts. Nothing runs during import.
+    Gui, CustomScripts:Font, s10 Norm c40546A, Segoe UI
+    Gui, CustomScripts:Add, Text, x22 y201 w434 h39 vLLARSCustomPath +Wrap BackgroundTrans, No source selected
+    Gui, CustomScripts:Font, s10 Norm c24324A, Segoe UI
+    Gui, CustomScripts:Add, Text, x22 y246 w105 h22 BackgroundTrans, Display name
+    Gui, CustomScripts:Add, Edit, x132 y243 w320 h27 vLLARSCustomName
+    Gui, CustomScripts:Add, Text, x22 y279 w100 h22 BackgroundTrans, Category
+    Gui, CustomScripts:Add, Edit, x132 y276 w148 h27 vLLARSCustomCategory, Custom
+    Gui, CustomScripts:Add, Text, x286 y279 w64 h22 BackgroundTrans, Difficulty
+    Gui, CustomScripts:Add, DropDownList, x348 y276 w106 vLLARSCustomDifficulty Choose2, Easy|Intermediate|Hard
+    Gui, CustomScripts:Add, Text, x22 y313 w105 h22 BackgroundTrans, Author
+    Gui, CustomScripts:Add, Edit, x132 y310 w320 h27 vLLARSCustomAuthor, Unknown creator
+    Gui, CustomScripts:Add, Text, x22 y347 w105 h22 BackgroundTrans, Description
+    Gui, CustomScripts:Add, Edit, x132 y344 w320 h69 +Multi vLLARSCustomDescription
+    Gui, CustomScripts:Font, s10 Norm c40546A, Segoe UI
+    Gui, CustomScripts:Add, Text, x22 y427 w434 h23 vLLARSCustomGuideStatus BackgroundTrans, Optional setup guide
+    Gui, CustomScripts:Font, s10 Bold c152039, Segoe UI
+    Gui, CustomScripts:Add, Button, x22 y453 w434 h34 gCustomInstructions, Edit Instructions...
+    Gui, CustomScripts:Add, Button, x22 y506 w208 h38 +HwndLLARSCustomImportHwnd gCustomImport, Import .ahk
+    Gui, CustomScripts:Add, Button, x245 y506 w211 h38 +HwndLLARSCustomCloseHwnd gCustomClose, Close
+    LLARS_VisualRegisterButton(LLARSCustomImportHwnd, "Import .ahk", true)
+    LLARS_VisualRegisterButton(LLARSCustomCloseHwnd, "Close", true)
     LLARS_VisualStyleControls(LLARSCustomHwnd)
-    Gui, CustomScripts:Show, w480 h536 Center, Import Scripts
+    if (!openForGitHub)
+        Gui, CustomScripts:Show, w480 h575 Center, Import Scripts
     LLARS_VisualFinish("CustomScripts")
     LLARS_CustomScriptsResetForm()
-    LLARS_VisualPaintReady(LLARSCustomHwnd)
+    if (!openForGitHub)
+        LLARS_VisualPaintReady(LLARSCustomHwnd)
 }
 
-; Build the current choices from the single authoritative Creator/import registry.
-; Names are already validated against the DropDownList separator by that owner.
-LLARS_CustomScriptsManagedChoices()
-{
-    global LLARS_SelectorRegistry
-    choices := "Select existing import"
-    for _, item in LLARS_SelectorRegistry.Entries
-        if LLARS_ImportIsManaged(item)
-            choices .= "|" . item.Name
-    return choices
-}
-
-; Rebuild the picker after a successful import. This is deliberately separate
-; from form reset so a newly added entry is immediately available for editing.
-LLARS_CustomScriptsRefreshManagedPicker()
-{
-    choices := LLARS_CustomScriptsManagedChoices()
-    GuiControl, CustomScripts:, LLARSCustomManagedChoice, % "|" . choices
-    GuiControl, CustomScripts:Choose, LLARSCustomManagedChoice, 1
-}
-
-; Opening the dialog, choosing the default picker item, or completing Import
-; Copy must all produce the same neutral state; do not preselect last import.
 LLARS_CustomScriptsResetForm()
 {
-    global LLARSCustomSelected, LLARSCustomSource
-    LLARSCustomSelected := ""
+    global LLARSCustomSource, LLARSCustomGuideDraft, LLARSCustomGuideEdited
     LLARSCustomSource := ""
+    LLARSCustomGuideDraft := ""
+    LLARSCustomGuideEdited := false
+    GuiControl, CustomScripts:, LLARSCustomGuideStatus, Optional setup guide
     GuiControl, CustomScripts:, LLARSCustomPath, No source selected
     GuiControl, CustomScripts:, LLARSCustomName,
     GuiControl, CustomScripts:, LLARSCustomCategory, Custom
     GuiControl, CustomScripts:ChooseString, LLARSCustomDifficulty, Intermediate
     GuiControl, CustomScripts:, LLARSCustomDescription,
     GuiControl, CustomScripts:, LLARSCustomAuthor, Unknown creator
-    GuiControl, CustomScripts:Choose, LLARSCustomManagedChoice, 1
-}
-
-; Load a managed entry explicitly, independently of the main list box's
-; selection or the current default GUI (which may be a modal dialog).
-LLARS_CustomScriptsLoadManaged(name)
-{
-    global LLARSCustomSelected, LLARSCustomSource
-    record := LLARS_SelectorGetRecord(name)
-    if !LLARS_ImportIsManaged(record)
-    {
-        LLARSCustomSelected := ""
-        return false
-    }
-    LLARSCustomSelected := record.Name
-    LLARSCustomSource := ""
-    GuiControl, CustomScripts:, LLARSCustomPath, % "Managed script: " . record.RelativeDirectory
-    GuiControl, CustomScripts:, LLARSCustomName, % record.Name
-    GuiControl, CustomScripts:, LLARSCustomCategory, % record.Category
-    GuiControl, CustomScripts:, LLARSCustomDescription, % record.Description
-    GuiControl, CustomScripts:, LLARSCustomAuthor, % record.Author
-    GuiControl, CustomScripts:ChooseString, LLARSCustomDifficulty, % record.Difficulty
-    return true
 }
 
 LLARS_CustomScriptsAlert(iconOptions, title, message)
@@ -1373,37 +1692,307 @@ LLARS_CustomScriptsConfirm(title, message)
     return accepted
 }
 
+; Require source selection before showing the import details form.
 SelectorCustomScripts:
-LLARS_CustomScriptsShow()
+Gosub, SelectorAddScript
 return
 
-CustomSelectManaged:
-GuiControlGet, managedChoice, CustomScripts:, LLARSCustomManagedChoice
-if (managedChoice = "Select existing import")
+; Populate the final details form only with a file selected in Add a Script.
+; The original local script and neighboring assets are never edited here.
+LLARS_CustomScriptsLoadLocal(selectedSource)
 {
-    LLARS_CustomScriptsResetForm()
+    global LLARSCustomSource, LLARSCustomGuideDraft, LLARSCustomGuideEdited
+    LLARS_GitHubCleanup()
+    LLARSCustomSource := selectedSource
+    LLARSCustomGuideDraft := ""
+    LLARSCustomGuideEdited := false
+    GuiControl, CustomScripts:, LLARSCustomGuideStatus, Optional setup guide
+    SplitPath, selectedSource, sourceName, sourceFolder,, sourceBase
+    GuiControl, CustomScripts:, LLARSCustomPath, % "From your PC: " . sourceName
+    GuiControl, CustomScripts:, LLARSCustomName, % "Custom - " . sourceBase
+}
+
+LLARS_GitHubUrlShow()
+{
+    global LLARSGitHubUrlHwnd, LLARSGitHubVerifyHwnd, LLARSGitHubCancelHwnd, LLARSGitHubBusy
+    ; AutoHotkey v1 GUI vNames inside a function must be global or static.
+    global LLARSGitHubUrlInput, LLARSGitHubUrlStatus, LLARSGitHubVerifyButton, LLARSGitHubCancelButton
+    LLARSGitHubBusy := false
+    Gui, CustomScripts:Hide
+    Gui, GitHubUrl:Destroy
+    Gui, GitHubUrl:New, +Owner1 +OwnDialogs +AlwaysOnTop +ToolWindow +HwndLLARSGitHubUrlHwnd, Import from GitHub
+    Gui, GitHubUrl:Margin, 0, 0
+    LLARS_VisualPrepare("GitHubUrl")
+    LLARS_VisualModalHeader("GitHubUrl", 560, "IMPORT FROM GITHUB")
+    LLARS_VisualCard("GitHubUrl", 12, 82, 536, 281)
+    ; Use readable typography and balanced spacing in the URL dialog.
+    Gui, GitHubUrl:Font, s12 Bold c173A61, Segoe UI
+    Gui, GitHubUrl:Add, Text, x28 y97 w504 h29 BackgroundTrans, Download a public GitHub script
+    Gui, GitHubUrl:Font, s10 Norm c24324A, Segoe UI
+    Gui, GitHubUrl:Add, Text, x28 y129 w504 h46 +Wrap BackgroundTrans, Paste the repository link or a link directly to an .ahk file. LLARS checks and downloads the files before you choose what to import.
+    Gui, GitHubUrl:Font, s10 Bold c24324A, Segoe UI
+    Gui, GitHubUrl:Add, Text, x28 y181 w504 h21 BackgroundTrans, GitHub link
+    Gui, GitHubUrl:Font, s11 Norm c24324A, Segoe UI
+    Gui, GitHubUrl:Add, Edit, x28 y204 w504 h34 vLLARSGitHubUrlInput
+    Gui, GitHubUrl:Font, s10 Norm c526783, Segoe UI
+    Gui, GitHubUrl:Add, Text, x28 y246 w504 h22 BackgroundTrans, Example: https://github.com/xiloube/kBot
+    Gui, GitHubUrl:Add, Text, x28 y273 w504 h37 +Wrap vLLARSGitHubUrlStatus BackgroundTrans, Only public github.com links are accepted. No scripts run during download.
+    Gui, GitHubUrl:Font, s10 Bold c24324A, Segoe UI
+    Gui, GitHubUrl:Add, Button, x28 y314 w243 h38 +HwndLLARSGitHubVerifyHwnd vLLARSGitHubVerifyButton gGitHubUrlVerify Default, Verify and Download
+    Gui, GitHubUrl:Add, Button, x287 y314 w245 h38 +HwndLLARSGitHubCancelHwnd vLLARSGitHubCancelButton gGitHubUrlCancel, Cancel
+    LLARS_VisualRegisterButton(LLARSGitHubVerifyHwnd, "Verify and Download", true)
+    LLARS_VisualRegisterButton(LLARSGitHubCancelHwnd, "Cancel", true)
+    LLARS_VisualStyleControls(LLARSGitHubUrlHwnd)
+    Gui, GitHubUrl:Show, w560 h376 Center, Import from GitHub
+    LLARS_VisualFinish("GitHubUrl")
+    GuiControl, GitHubUrl:Focus, LLARSGitHubUrlInput
+}
+
+GitHubUrlCancel:
+GitHubUrlGuiClose:
+GitHubUrlGuiEscape:
+; A synchronous PowerShell stage may still be returning status. Do not
+; destroy its source dialog or resurrect the hidden form mid-transfer.
+if (LLARSGitHubBusy)
+    return
+Gui, GitHubUrl:Destroy
+LLARSGitHubUrlHwnd := 0
+; The source was not chosen, so return to Add a Script rather than showing
+; an import-only form with no file to import.
+Gosub, CustomClose
+Gosub, SelectorAddScript
+return
+
+GitHubUrlVerify:
+GuiControlGet, githubUrl, GitHubUrl:, LLARSGitHubUrlInput
+githubUrl := Trim(githubUrl)
+if (githubUrl = "")
+{
+    GuiControl, GitHubUrl:, LLARSGitHubUrlStatus, Paste a GitHub link above to continue.
+    GuiControl, GitHubUrl:Focus, LLARSGitHubUrlInput
     return
 }
-LLARS_CustomScriptsLoadManaged(managedChoice)
+if !RegExMatch(githubUrl, "^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/[A-Za-z0-9_./-]+)?/?$")
+{
+    GuiControl, GitHubUrl:, LLARSGitHubUrlStatus, Use a public github.com/owner/repository link (or an .ahk file link). Links with URL parameters or other hosts are not supported.
+    return
+}
+LLARSGitHubBusy := true
+GuiControl, GitHubUrl:Disable, LLARSGitHubVerifyButton
+GuiControl, GitHubUrl:Disable, LLARSGitHubCancelButton
+GuiControl, GitHubUrl:, LLARSGitHubUrlStatus, Verifying the link and downloading files. Nothing will be run.
+LLARS_VisualPaintReady(LLARSGitHubUrlHwnd)
+LLARS_GitHubCleanup()
+LLARSCustomSource := ""
+LLARSCustomGuideDraft := ""
+LLARSCustomGuideEdited := false
+GuiControl, CustomScripts:, LLARSCustomGuideStatus, Optional setup guide
+LLARSGitHubResult := LLARS_PackageTemp("github_result") . ".ini"
+helper := A_ScriptDir . "\Core\LLARS_GitHubImport.ps1"
+powershell := A_WinDir . "\System32\WindowsPowerShell\v1.0\powershell.exe"
+if (!FileExist(helper) || !FileExist(powershell))
+{
+    LLARSGitHubBusy := false
+    GuiControl, GitHubUrl:Enable, LLARSGitHubVerifyButton
+    GuiControl, GitHubUrl:Enable, LLARSGitHubCancelButton
+    GuiControl, GitHubUrl:, LLARSGitHubUrlStatus, GitHub import tools are missing. Re-extract the full LLARS installation.
+    return
+}
+cmd := """" . powershell . """ -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File """ . helper . """ -Action Stage -Url """ . githubUrl . """ -Result """ . LLARSGitHubResult . """"
+RunWait, %cmd%,, Hide UseErrorLevel
+exitCode := ErrorLevel
+status := LLARS_ConfigReadFile(LLARSGitHubResult, "Result", "Status", "ERROR")
+message := LLARS_ConfigReadFile(LLARSGitHubResult, "Result", "Message", "GitHub could not be downloaded.")
+if (exitCode != 0 || status != "OK")
+{
+    FileDelete, %LLARSGitHubResult%
+    LLARSGitHubBusy := false
+    GuiControl, GitHubUrl:Enable, LLARSGitHubVerifyButton
+    GuiControl, GitHubUrl:Enable, LLARSGitHubCancelButton
+    GuiControl, GitHubUrl:, LLARSGitHubUrlStatus, % "Could not download: " . message
+    return
+}
+LLARSGitHubStage := LLARS_ConfigReadFile(LLARSGitHubResult, "Result", "Stage", "")
+LLARSGitHubFolder := LLARS_ConfigReadFile(LLARSGitHubResult, "Result", "Folder", "")
+LLARSGitHubOwner := LLARS_ConfigReadFile(LLARSGitHubResult, "Result", "Owner", "")
+LLARSGitHubRepo := LLARS_ConfigReadFile(LLARSGitHubResult, "Result", "Repo", "")
+LLARSGitHubSHA := LLARS_ConfigReadFile(LLARSGitHubResult, "Result", "SHA", "")
+LLARSGitHubSourceUrl := LLARS_ConfigReadFile(LLARSGitHubResult, "Result", "SourceUrl", "")
+LLARSGitHubPreferred := LLARS_ConfigReadFile(LLARSGitHubResult, "Result", "Preferred", "")
+LLARSGitHubCount := LLARS_ConfigReadFile(LLARSGitHubResult, "Result", "Count", "0")
+LLARSGitHubFiles := LLARS_ConfigReadFile(LLARSGitHubResult, "Result", "Files", "0")
+LLARSGitHubBytes := LLARS_ConfigReadFile(LLARSGitHubResult, "Result", "Bytes", "0")
+LLARSGitHubScripts := []
+options := ""
+Loop, %LLARSGitHubCount%
+{
+    rel := LLARS_ConfigReadFile(LLARSGitHubResult, "Result", "Script" . A_Index, "")
+    LLARSGitHubScripts.Push(rel)
+    options .= (options = "" ? "" : "|") . rel
+}
+FileDelete, %LLARSGitHubResult%
+if !LLARS_GitHubStageValid()
+{
+    LLARS_GitHubCleanup()
+    LLARSGitHubBusy := false
+    GuiControl, GitHubUrl:Enable, LLARSGitHubVerifyButton
+    GuiControl, GitHubUrl:Enable, LLARSGitHubCancelButton
+    GuiControl, GitHubUrl:, LLARSGitHubUrlStatus, The downloaded files did not pass LLARS validation. Try a different public repository link.
+    return
+}
+LLARSGitHubBusy := false
+Gui, GitHubUrl:Destroy
+LLARSGitHubUrlHwnd := 0
+Gui, GitHubPick:Destroy
+Gui, GitHubPick:New, +Owner1 +OwnDialogs +AlwaysOnTop +ToolWindow +HwndLLARSGitHubPickHwnd, Select GitHub Script
+Gui, GitHubPick:Margin, 0, 0
+LLARS_VisualPrepare("GitHubPick")
+LLARS_VisualModalHeader("GitHubPick", 558, "SELECT DOWNLOADED SCRIPT")
+LLARS_VisualCard("GitHubPick", 12, 82, 534, 363)
+Gui, GitHubPick:Font, s12 Bold c152039, Segoe UI
+Gui, GitHubPick:Add, Text, x24 y95 w506 h30 BackgroundTrans, % LLARSGitHubOwner . "/" . LLARSGitHubRepo
+Gui, GitHubPick:Font, s10 Norm c24324A, Segoe UI
+Gui, GitHubPick:Add, Text, x24 y133 w505 h55 +Wrap BackgroundTrans, % "Commit: " . SubStr(LLARSGitHubSHA, 1, 12) . " | " . LLARSGitHubFiles . " files | " . Round(LLARSGitHubBytes / 1024) . " KB`nScripts can contain unsafe code. Inspect the repository before importing."
+Gui, GitHubPick:Font, s10 Bold c24324A, Segoe UI
+Gui, GitHubPick:Add, Text, x24 y196 w505 h24 BackgroundTrans, Choose a .ahk entry point:
+Gui, GitHubPick:Font, s11 Norm c24324A, Segoe UI
+Gui, GitHubPick:Add, DropDownList, x24 y225 w508 r8 vLLARSGitHubChoice Choose1, %options%
+if (LLARSGitHubPreferred != "")
+    GuiControl, GitHubPick:ChooseString, LLARSGitHubChoice, %LLARSGitHubPreferred%
+Gui, GitHubPick:Font, s10 Norm c24324A, Segoe UI
+Gui, GitHubPick:Add, Text, x24 y275 w506 h63 +Wrap BackgroundTrans, LLARS imports this script's containing folder and its assets. Parent-level dependencies are NOT copied. No network updates or code execution are enabled.
+Gui, GitHubPick:Font, s10 Bold c24324A, Segoe UI
+Gui, GitHubPick:Add, Button, x24 y349 w240 h36 +HwndLLARSGitHubUseHwnd gGitHubPickUse, Use Selected Script
+Gui, GitHubPick:Add, Button, x280 y349 w250 h36 +HwndLLARSGitHubPickCancelHwnd gGitHubPickCancel, Cancel Download
+Gui, GitHubPick:Add, Button, x24 y400 w240 h33 gGitHubPickView, View Downloaded Files
+Gui, GitHubPick:Add, Button, x280 y400 w250 h33 gGitHubPickOpen, Open GitHub Repository
+LLARS_VisualRegisterButton(LLARSGitHubUseHwnd, "Use Selected Script", true)
+LLARS_VisualRegisterButton(LLARSGitHubPickCancelHwnd, "Cancel Download", true)
+LLARS_VisualStyleControls(LLARSGitHubPickHwnd)
+Gui, GitHubPick:Show, w558 h457 Center, Select GitHub Script
+LLARS_VisualFinish("GitHubPick")
 return
 
-CustomBrowse:
-Gui, CustomScripts:Default
-Gui, +OwnDialogs
-FileSelectFile, selectedSource, 3,, Choose an LLARS-compatible script, AutoHotkey Script (*.ahk)
-if (selectedSource != "")
+GitHubPickUse:
+GuiControlGet, selectedRel, GitHubPick:, LLARSGitHubChoice
+selectedValid := false
+for _, rel in LLARSGitHubScripts
+    if (rel = selectedRel)
+        selectedValid := true
+if (!selectedValid || !LLARS_GitHubStageValid())
 {
-    if (LLARSCustomSelected != "")
-        LLARS_CustomScriptsResetForm()
-    LLARSCustomSource := selectedSource
-    SplitPath, selectedSource, sourceName, sourceFolder,, sourceBase
-    GuiControl, CustomScripts:, LLARSCustomPath, %selectedSource%
-    ; Preserve a manually typed display name/description when browsing.
-    GuiControlGet, existingName, CustomScripts:, LLARSCustomName
-    if (Trim(existingName) = "")
-        GuiControl, CustomScripts:, LLARSCustomName, % "Custom - " . sourceBase
+    LLARS_GitHubPickerAlert("The selected script is no longer available. Choose another entry or cancel the download.")
+    return
 }
+selectedSource := LLARSGitHubFolder . "\" . selectedRel
+if (!FileExist(selectedSource) || InStr(FileExist(selectedSource), "D") || !LLARS_ImportSafePath(selectedSource))
+{
+    LLARS_GitHubPickerAlert("That script could not be opened safely. Choose another entry or cancel the download.")
+    return
+}
+Gui, GitHubPick:Destroy
+LLARSGitHubPickHwnd := 0
+LLARSCustomSource := selectedSource
+LLARSCustomGuideDraft := ""
+LLARSCustomGuideEdited := false
+GuiControl, CustomScripts:, LLARSCustomGuideStatus, Optional setup guide
+SplitPath, selectedSource, sourceFile, sourceDirectory,, sourceBase
+GuiControl, CustomScripts:, LLARSCustomPath, % "GitHub: " . LLARSGitHubOwner . "/" . LLARSGitHubRepo . " / " . selectedRel
+GuiControl, CustomScripts:, LLARSCustomName, % "Custom - " . sourceBase
+GuiControl, CustomScripts:, LLARSCustomCategory, Custom
+GuiControl, CustomScripts:ChooseString, LLARSCustomDifficulty, Intermediate
+GuiControl, CustomScripts:, LLARSCustomAuthor, %LLARSGitHubOwner%
+GuiControl, CustomScripts:, LLARSCustomDescription, % "GitHub: " . LLARSGitHubOwner . "/" . LLARSGitHubRepo . " at " . SubStr(LLARSGitHubSHA, 1, 12) . ". Review the code and included files before opening."
+; The external details form is not made visible until validation and
+; script selection have both succeeded.
+Gui, CustomScripts:Show, w480 h575 Center, Import Scripts
+LLARS_VisualPaintReady(LLARSCustomHwnd)
 return
+
+LLARS_GitHubPickerAlert(message)
+{
+    global LLARSGitHubPickHwnd
+    Gui, GitHubPick:Default
+    Gui, +OwnDialogs +AlwaysOnTop
+    MsgBox, 0x40030, GitHub Import, %message%
+    LLARS_VisualPaintReady(LLARSGitHubPickHwnd)
+    Gui, 1:Default
+}
+
+GitHubPickView:
+if LLARS_GitHubStageValid()
+    Run, % "explorer.exe """ . LLARSGitHubFolder . """"
+return
+
+GitHubPickOpen:
+if (LLARSGitHubSourceUrl != "")
+    Run, %LLARSGitHubSourceUrl%
+return
+
+GitHubPickCancel:
+GitHubPickGuiClose:
+GitHubPickGuiEscape:
+Gui, GitHubPick:Destroy
+LLARSGitHubPickHwnd := 0
+LLARS_GitHubCleanup()
+LLARSCustomSource := ""
+LLARSCustomGuideDraft := ""
+LLARSCustomGuideEdited := false
+GuiControl, CustomScripts:, LLARSCustomGuideStatus, Optional setup guide
+GuiControl, CustomScripts:, LLARSCustomPath, No source selected
+; The user canceled selecting a downloaded file. Restore the source chooser,
+; not an empty final import form, and safely discard the temporary download.
+Gosub, CustomClose
+Gosub, SelectorAddScript
+return
+
+; GitHub downloads are temporary files only. The existing local importer
+; performs the final validation/copy/registration after user confirmation.
+LLARS_GitHubStageValid()
+{
+    global LLARSGitHubStage, LLARSGitHubFolder, LLARSGitHubSHA, LLARSGitHubCount, LLARSGitHubScripts
+    if (!RegExMatch(LLARSGitHubSHA, "i)^[0-9a-f]{40}$") || LLARSGitHubCount < 1 || LLARSGitHubCount > 75 || LLARSGitHubScripts.Length() != LLARSGitHubCount)
+        return false
+    prefix := RTrim(A_Temp, "\") . "\LLARS_GitHub_Stage_"
+    stageLower := LLARSGitHubStage
+    prefixLower := prefix
+    StringLower, stageLower, stageLower
+    StringLower, prefixLower, prefixLower
+    if (SubStr(stageLower, 1, StrLen(prefixLower)) != prefixLower || !RegExMatch(SubStr(stageLower, StrLen(prefixLower) + 1), "i)^[a-f0-9]{32}$"))
+        return false
+    folderLower := LLARSGitHubFolder
+    StringLower, folderLower, folderLower
+    if (SubStr(folderLower, 1, StrLen(stageLower) + 1) != stageLower . "\" || !LLARS_ImportSafePath(LLARSGitHubFolder))
+        return false
+    for _, script in LLARSGitHubScripts
+        if (script = "" || InStr(script, "|") || InStr(script, "..") || !RegExMatch(script, "i)\.ahk$") || !FileExist(LLARSGitHubFolder . "\" . script))
+            return false
+    return true
+}
+
+LLARS_GitHubOnExit(reason, code)
+{
+    LLARS_GitHubCleanup()
+}
+
+LLARS_GitHubCleanup()
+{
+    global LLARSGitHubStage, LLARSGitHubFolder, LLARSGitHubSourceUrl, LLARSGitHubScripts
+    if (LLARSGitHubStage != "")
+    {
+        prefix := RTrim(A_Temp, "\") . "\LLARS_GitHub_Stage_"
+        stageLower := LLARSGitHubStage
+        prefixLower := prefix
+        StringLower, stageLower, stageLower
+        StringLower, prefixLower, prefixLower
+        if (SubStr(stageLower, 1, StrLen(prefixLower)) = prefixLower && RegExMatch(SubStr(stageLower, StrLen(prefixLower) + 1), "i)^[a-f0-9]{32}$") && LLARS_ImportSafePath(LLARSGitHubStage))
+            FileRemoveDir, %LLARSGitHubStage%, 1
+    }
+    LLARSGitHubStage := ""
+    LLARSGitHubFolder := ""
+    LLARSGitHubSourceUrl := ""
+    LLARSGitHubScripts := []
+}
 
 CustomImport:
 if (LLARSCustomSource = "")
@@ -1418,61 +2007,193 @@ GuiControlGet, importDifficulty, CustomScripts:, LLARSCustomDifficulty
 GuiControlGet, importAuthor, CustomScripts:, LLARSCustomAuthor
 ; Package schema retains an internal legacy compatibility value, not a creator form field.
 importVersion := "1.0.0"
-if !LLARS_CustomScriptsConfirm("Import Custom Script", "Copy this script into managed imports?`n" . LLARSCustomSource . "`n`nA root-level .ahk is copied alone; other imports copy the containing folder. Review source before running it.`n`nContinue?")
+SplitPath, LLARSCustomSource, importFile
+importSource := (LLARSGitHubStage != "") ? ("GitHub: " . LLARSGitHubOwner . "/" . LLARSGitHubRepo) : ("Your PC: " . importFile)
+importGuide := LLARSCustomGuideEdited ? "Your written instructions" : "Included or starter instructions"
+importSummary := "Add this script to My Scripts?`n`n"
+importSummary .= "Name: " . importName . "`nAuthor: " . importAuthor . "`nFrom: " . importSource . "`n"
+importSummary .= "Setup guide: " . importGuide . "`n`n"
+importSummary .= "LLARS will copy the script and files in its folder. Files outside that folder are not included.`n`n"
+importSummary .= "Nothing will run during import. Only open scripts from authors you trust, after reviewing their code."
+if !LLARS_CustomScriptsConfirm("Add Script to LLARS", importSummary)
     return
 if !LLARS_ImportScript(A_ScriptDir, LLARSCustomSource, importName, importDifficulty, importDescription, importCategory, importError, importAuthor, importVersion)
 {
     LLARS_CustomScriptsAlert(48, "Custom Script Import", importError)
     return
 }
-if !LLARS_SelectorRefreshRegistry(importName, true)
+if !LLARS_SelectorRefreshRegistry("", true)
 {
-    LLARS_CustomScriptsAlert(48, "Custom Script Import", "The copied script was registered but the Selector could not refresh. Restart LLARS to reload the catalog.")
+    LLARS_GitHubCleanup()
+    LLARS_CustomScriptsAlert(48, "Custom Script Import", "The copied script was registered but the Launcher could not refresh. Restart LLARS to reload the catalog.")
     return
 }
-; Keep the Import Scripts dialog open and reset it, so each new import begins
-; with the same empty form and the default managed-selection placeholder.
-LLARS_CustomScriptsRefreshManagedPicker()
-LLARSCustomLastImported := importName
 importedRecord := LLARS_SelectorGetRecord(importName)
-createdGuide := LLARS_CustomInstructionsEnsure(importedRecord, guideError)
-LLARS_CustomScriptsResetForm()
-; A neutral import form can still open the last successful import's folder.
-; Keep the native button caption and visibility after the picker is rebuilt.
-GuiControl, CustomScripts:, LLARSCustomViewButton, View Folder
-GuiControl, CustomScripts:Show, LLARSCustomViewButton
-LLARS_VisualPaintReady(LLARSCustomHwnd)
+createdGuide := LLARSCustomGuideEdited ? LLARS_CustomInstructionsWrite(importedRecord, LLARSCustomGuideDraft, guideError) : LLARS_CustomInstructionsEnsure(importedRecord, guideError)
+; Close the complete import stack after a successful copy. The existing
+; My Scripts list is the only destination; no extra results/details screen,
+; reset form, or success MsgBox is shown.
+Gosub, CustomClose
+LLARS_SelectorShowImportedInMyScripts(importName)
 if (!createdGuide)
-    LLARS_CustomScriptsAlert(48, "Imported - Instructions Needed", "Imported without running code, but Instructions.txt could not be prepared: " . guideError . "`nChoose the new script under Manage existing, then try Edit Instructions.")
-else
-    LLARS_CustomScriptsAlert(64, "Custom Script Imported", "Added to My Scripts without running code. Its Instructions.txt is ready to edit. Click Edit Instructions to document required settings, steps and safety notes before sharing.")
+    LLARS_CustomScriptsAlert(48, "Imported - Instructions Needed", "The script was imported, but Instructions.txt could not be prepared: " . guideError . "`nUse My Scripts to edit its instructions.")
 return
 
 CustomInstructions:
-; Editing instructions is distinct from editing catalog metadata or running code.
-GuiControlGet, managedChoice, CustomScripts:, LLARSCustomManagedChoice
-if (managedChoice != "Select existing import")
-    guideName := managedChoice
-else if (LLARSCustomSelected != "")
-    guideName := LLARSCustomSelected
-else
-    guideName := LLARSCustomLastImported
-if (guideName = "")
+if (LLARSCustomSource = "")
 {
-    LLARS_CustomScriptsAlert(48, "Edit Instructions", "Import an .ahk first or choose one under Manage existing.")
+    LLARS_CustomScriptsAlert(48, "Setup Instructions", "Choose a script from your PC or GitHub before writing its setup instructions.")
     return
 }
-record := LLARS_SelectorGetRecord(guideName)
-if !LLARS_CustomInstructionsEnsure(record, guideError)
-{
-    LLARS_CustomScriptsAlert(48, "Edit Instructions", guideError)
-    return
-}
-guidePath := LLARS_PackageSourceFolder(record) . "\Instructions.txt"
-Run, % "notepad.exe """ . guidePath . """",, UseErrorLevel
-if (ErrorLevel)
-    LLARS_CustomScriptsAlert(48, "Edit Instructions", "Instructions.txt was created or found, but Windows could not open Notepad. Use View Folder to edit the file manually.")
+LLARS_CustomInstructionsDraftShow()
 return
+
+; Optional pre-import guide editor. The draft exists only in Launcher memory until
+; the user confirms Import .ahk. The source folder and GitHub staging area stay
+; byte-for-byte unchanged, including any original Instructions.txt.
+LLARS_CustomInstructionsDraftShow()
+{
+    global LLARSCustomSource, LLARSCustomGuideEdited, LLARSCustomGuideDraft, LLARSCustomGuideHwnd
+    global LLARSCustomGuideEditor
+    if (LLARSCustomSource = "" || !FileExist(LLARSCustomSource))
+    {
+        LLARS_CustomScriptsAlert(48, "Setup Instructions", "Choose an .ahk file first.")
+        return
+    }
+    SplitPath, LLARSCustomSource,, sourceFolder
+    sourceGuide := sourceFolder . "\Instructions.txt"
+    if (LLARSCustomGuideEdited)
+        content := LLARSCustomGuideDraft
+    else if FileExist(sourceGuide)
+    {
+        if (InStr(FileExist(sourceGuide), "D") || !LLARS_ImportSafePath(sourceGuide))
+        {
+            LLARS_CustomScriptsAlert(48, "Setup Instructions", "The source has an invalid Instructions.txt. Review the folder before importing.")
+            return
+        }
+        FileGetSize, guideBytes, %sourceGuide%
+        if (guideBytes > 65536)
+        {
+            LLARS_CustomScriptsAlert(48, "Setup Instructions", "The existing guide is too large for this editor. You can keep it unchanged and edit it after importing.")
+            return
+        }
+        FileRead, content, %sourceGuide%
+        if (ErrorLevel)
+        {
+            LLARS_CustomScriptsAlert(48, "Setup Instructions", "Could not read the source instructions.")
+            return
+        }
+    }
+    else
+    {
+        GuiControlGet, draftName, CustomScripts:, LLARSCustomName
+        content := LLARS_CustomInstructionsTemplate(Trim(draftName) = "" ? "My Script" : draftName)
+    }
+    Gui, CustomGuide:Destroy
+    Gui, CustomGuide:New, +OwnerCustomScripts +OwnDialogs +AlwaysOnTop +ToolWindow +HwndLLARSCustomGuideHwnd, Setup Instructions
+    Gui, CustomGuide:Margin, 0, 0
+    LLARS_VisualPrepare("CustomGuide")
+    LLARS_VisualModalHeader("CustomGuide", 590, "SETUP INSTRUCTIONS")
+    LLARS_VisualCard("CustomGuide", 12, 82, 566, 406)
+    Gui, CustomGuide:Font, s10 Norm c24324A, Segoe UI
+    Gui, CustomGuide:Add, Text, x24 y93 w542 h36 +Wrap BackgroundTrans, Optional: Describe setup, hotkeys, dependencies and how to stop the script. Save here before you import; the downloaded source is not changed.
+    Gui, CustomGuide:Add, Edit, x24 y138 w542 h296 +Multi +VScroll +WantTab vLLARSCustomGuideEditor, %content%
+    Gui, CustomGuide:Add, Button, x24 y448 w250 h31 gCustomGuideSave, Save for Import
+    Gui, CustomGuide:Add, Button, x293 y448 w273 h31 gCustomGuideCancel, Cancel
+    ; Keep Save and Cancel as native keyboard-accessible controls.
+    LLARS_VisualStyleControls(LLARSCustomGuideHwnd)
+    Gui, CustomGuide:Show, w590 h500 Center, Setup Instructions
+    LLARS_VisualFinish("CustomGuide")
+    ; AHK can select all pre-filled Edit text on initial focus. Leave the
+    ; guide intact and the caret at the beginning, ready for deliberate edits.
+    GuiControl, CustomGuide:Focus, LLARSCustomGuideEditor
+    GuiControlGet, guideEditHwnd, CustomGuide:Hwnd, LLARSCustomGuideEditor
+    if (guideEditHwnd)
+    {
+        DllCall("user32\SendMessageW", "Ptr", guideEditHwnd, "UInt", 0xB1, "Ptr", 0, "Ptr", 0, "Ptr") ; EM_SETSEL: no selection
+        DllCall("user32\SendMessageW", "Ptr", guideEditHwnd, "UInt", 0xB7, "Ptr", 0, "Ptr", 0, "Ptr") ; EM_SCROLLCARET
+    }
+}
+
+LLARS_CustomGuideAlert(message)
+{
+    global LLARSCustomGuideHwnd
+    Gui, CustomGuide:Default
+    Gui, +OwnDialogs +AlwaysOnTop
+    MsgBox, 0x40030, Setup Instructions, %message%
+    LLARS_VisualPaintReady(LLARSCustomGuideHwnd)
+    Gui, 1:Default
+}
+
+CustomGuideSave:
+GuiControlGet, guideText, CustomGuide:, LLARSCustomGuideEditor
+if (Trim(guideText) = "")
+{
+    LLARS_CustomGuideAlert("Add at least one instruction or choose Cancel to leave the guide unchanged.")
+    return
+}
+if (StrLen(guideText) > 32768)
+{
+    LLARS_CustomGuideAlert("Please shorten the setup guide to 32,768 characters or fewer.")
+    return
+}
+LLARSCustomGuideDraft := guideText
+LLARSCustomGuideEdited := true
+Gui, CustomGuide:Destroy
+LLARSCustomGuideHwnd := 0
+GuiControl, CustomScripts:, LLARSCustomGuideStatus, Guide ready to import
+LLARS_VisualPaintReady(LLARSCustomHwnd)
+return
+
+CustomGuideCancel:
+CustomGuideGuiClose:
+CustomGuideGuiEscape:
+Gui, CustomGuide:Destroy
+LLARSCustomGuideHwnd := 0
+LLARS_VisualPaintReady(LLARSCustomHwnd)
+return
+
+; Exactly the same starter text is used in the pre-import editor and for a
+; managed import without a supplied guide.
+LLARS_CustomInstructionsTemplate(name)
+{
+    content := "DRAFT - REVIEW BEFORE SHARING`r`n`r`n"
+    content .= name . "`r`n`r`n"
+    content .= "BEFORE YOU START`r`n- [Explain the purpose and prerequisites.]`r`n- [List the game/application and any dependencies.]`r`n`r`n"
+    content .= "SETUP REQUIREMENTS`r`n- [Document hotkeys, coordinates, colors, timers and required settings.]`r`n`r`n"
+    content .= "STEPS TO USE`r`n1. [Where to begin.]`r`n2. [What to configure.]`r`n3. [How to start, monitor and stop safely.]`r`n`r`n"
+    content .= "TROUBLESHOOTING / NOTES`r`n- [Known limitations and what to check if it fails.]`r`n"
+    return content
+}
+
+; Only write a user-approved draft into the newly registered managed copy.
+LLARS_CustomInstructionsWrite(record, content, ByRef error)
+{
+    error := ""
+    if !LLARS_ImportIsManaged(record)
+    {
+        error := "The imported script entry could not be found."
+        return false
+    }
+    folder := LLARS_PackageSourceFolder(record)
+    guide := folder . "\Instructions.txt"
+    ; A new Instructions.txt does not exist yet; validate the containing folder
+    ; and check the file itself only if it is already present.
+    if (!LLARS_ImportSafePath(folder) || (FileExist(guide) && (InStr(FileExist(guide), "D") || !LLARS_ImportSafePath(guide))))
+    {
+        error := "The copied instructions path is unsafe or not a file."
+        return false
+    }
+    file := FileOpen(guide, "w", "UTF-8")
+    if !IsObject(file)
+    {
+        error := "Could not save setup instructions to the imported script."
+        return false
+    }
+    file.Write(content)
+    file.Close()
+    return FileExist(guide) ? true : false
+}
 
 ; Create a guide only for a managed import. Keep an existing guide exactly as-is.
 ; This never runs, parses, or changes the imported script source.
@@ -1505,12 +2226,7 @@ LLARS_CustomInstructionsEnsure(record, ByRef error)
         }
         return true
     }
-    content := "DRAFT - REVIEW BEFORE SHARING`r`n`r`n"
-    content .= record.Name . "`r`n`r`n"
-    content .= "BEFORE YOU START`r`n- [Explain the purpose and prerequisites.]`r`n- [List the game/application and any dependencies.]`r`n`r`n"
-    content .= "SETUP REQUIREMENTS`r`n- [Document hotkeys, coordinates, colors, timers and required settings.]`r`n`r`n"
-    content .= "STEPS TO USE`r`n1. [Where to begin.]`r`n2. [What to configure.]`r`n3. [How to start, monitor and stop safely.]`r`n`r`n"
-    content .= "TROUBLESHOOTING / NOTES`r`n- [Known limitations and what to check if it fails.]`r`n"
+    content := LLARS_CustomInstructionsTemplate(record.Name)
     file := FileOpen(guide, "w", "UTF-8")
     if !IsObject(file)
     {
@@ -1522,103 +2238,20 @@ LLARS_CustomInstructionsEnsure(record, ByRef error)
     return FileExist(guide) ? true : false
 }
 
-CustomEdit:
-GuiControlGet, managedChoice, CustomScripts:, LLARSCustomManagedChoice
-if (managedChoice != "Select existing import")
-    LLARSCustomSelected := managedChoice
-if (LLARSCustomSelected = "")
-{
-    LLARS_CustomScriptsAlert(48, "Custom Scripts", "Choose an imported script under Manage existing before editing.")
-    return
-}
-selectedRecord := LLARS_SelectorGetRecord(LLARSCustomSelected)
-GuiControlGet, editName, CustomScripts:, LLARSCustomName
-GuiControlGet, editCategory, CustomScripts:, LLARSCustomCategory
-GuiControlGet, editDescription, CustomScripts:, LLARSCustomDescription
-GuiControlGet, editDifficulty, CustomScripts:, LLARSCustomDifficulty
-GuiControlGet, editAuthor, CustomScripts:, LLARSCustomAuthor
-; Preserve metadata in older imports without asking creators to edit a version.
-editVersion := selectedRecord.HasKey("Version") && selectedRecord.Version != "" ? selectedRecord.Version : "1.0.0"
-if !LLARS_ImportUpdateMetadata(A_ScriptDir, selectedRecord, editName, editDifficulty, editDescription, editCategory, editError, editAuthor, editVersion)
-{
-    LLARS_CustomScriptsAlert(48, "Custom Scripts", editError)
-    return
-}
-; Keep Favorites and Recent entries when an imported display name is edited.
-if (editName != LLARSCustomSelected)
-{
-    LLARS_SelectorFavorites := LLARS_SelectorReplacePreference(LLARS_SelectorFavorites, LLARSCustomSelected, editName)
-    LLARS_SelectorRecent := LLARS_SelectorReplacePreference(LLARS_SelectorRecent, LLARSCustomSelected, editName)
-    ; Refresh reloads Favorites/Recent from disk. Persist the rename BEFORE
-    ; refreshing, or the old name gets sanitized away and both lists lose it.
-    if !LLARS_SelectorSavePreferences()
-        LLARS_CustomScriptsAlert(48, "Custom Scripts", "Details were updated but Favorites/Recent could not be saved. Check LLARS Config.ini write permissions.")
-}
-if !LLARS_SelectorRefreshRegistry(editName, true)
-{
-    LLARS_CustomScriptsAlert(48, "Custom Scripts", "Details saved but refresh failed. Restart Selector.")
-    Gui, CustomScripts:Destroy
-    return
-}
-Gui, CustomScripts:Destroy
-LLARS_CustomScriptsAlert(64, "Custom Scripts", "Imported script details updated.")
-return
-
-CustomRemove:
-GuiControlGet, managedChoice, CustomScripts:, LLARSCustomManagedChoice
-if (managedChoice != "Select existing import")
-    LLARSCustomSelected := managedChoice
-if (LLARSCustomSelected = "")
-{
-    LLARS_CustomScriptsAlert(48, "Custom Scripts", "Choose an imported script under Manage existing before unregistering.")
-    return
-}
-selectedRecord := LLARS_SelectorGetRecord(LLARSCustomSelected)
-if !LLARS_CustomScriptsConfirm("Unregister Custom Script", "Remove '" . LLARSCustomSelected . "' from the Selector?`n`nIts folder, scripts, settings and assets will NOT be deleted.")
-    return
-if !LLARS_ImportUnregister(A_ScriptDir, selectedRecord, removeError)
-{
-    LLARS_CustomScriptsAlert(48, "Custom Scripts", removeError)
-    return
-}
-if !LLARS_SelectorRefreshRegistry()
-{
-    LLARS_CustomScriptsAlert(48, "Custom Scripts", "Registration removed but refresh failed. Restart Selector.")
-    Gui, CustomScripts:Destroy
-    return
-}
-Gui, CustomScripts:Destroy
-LLARS_CustomScriptsAlert(64, "Custom Scripts", "Registration removed. The original and copied files remain on disk.")
-return
-
-CustomView:
-GuiControlGet, managedChoice, CustomScripts:, LLARSCustomManagedChoice
-; The folder shortcut must NOT secretly select an entry for Edit/Unregister.
-; Keep the import form's placeholder and neutral selected state intact.
-if (managedChoice != "Select existing import")
-    viewName := managedChoice
-else if (LLARSCustomSelected != "")
-    viewName := LLARSCustomSelected
-else
-    viewName := LLARSCustomLastImported
-if (viewName = "")
-{
-    LLARS_CustomScriptsAlert(48, "Custom Scripts", "Choose an imported script under Manage existing before viewing its folder.")
-    return
-}
-selectedRecord := LLARS_SelectorGetRecord(viewName)
-if LLARS_ImportIsManaged(selectedRecord)
-{
-    importFolder := A_ScriptDir . "\" . selectedRecord.RootDirectory . "\" . selectedRecord.RelativeDirectory
-    Run, % "explorer.exe """ . importFolder . """"
-}
-return
-
 CustomClose:
 CustomScriptsGuiClose:
 CustomScriptsGuiEscape:
+Gui, GitHubUrl:Destroy
+LLARSGitHubUrlHwnd := 0
+Gui, GitHubPick:Destroy
+LLARSGitHubPickHwnd := 0
+Gui, CustomGuide:Destroy
+LLARSCustomGuideHwnd := 0
+LLARS_GitHubCleanup()
 Gui, CustomScripts:Destroy
 LLARSCustomHwnd := 0
+LLARSCustomGuideDraft := ""
+LLARSCustomGuideEdited := false
 return
 
 LLARS_SelectorReplacePreference(list, oldName, newName)
@@ -1910,7 +2543,10 @@ LLARS_SelectorOverviewOptions(record)
 
 LLARS_SelectorUpdateDetails()
 {
-    LLARS_HubDetailsUpdate()
+    ; Library owns the only script preview; the removed Details GUI is never built.
+    global LLARS_HubCurrentPage
+    if (LLARS_HubCurrentPage = "Library")
+        LLARS_HubPreviewUpdate()
 }
 
 ScriptSelect:
@@ -2426,9 +3062,7 @@ if !LLARS_ImportIsManaged(record)
     MsgBox, 0x40040, Script Launcher, Edit Import is available for managed imports. The Script Generator manages Creator project metadata.
     return
 }
-LLARS_CustomScriptsShow()
-LLARS_CustomScriptsLoadManaged(selectedScript)
-GuiControl, CustomScripts:ChooseString, LLARSCustomManagedChoice, %selectedScript%
+LLARS_EditImportedShow(selectedScript)
 return
 
 SelectorExportPackage:
@@ -2719,11 +3353,12 @@ if LLARS_LibraryBundleRun("Inspect", archivePath, "", "", libraryResult, probeEr
             MsgBox, 0x40030, Library Import, %importError%
         return
     }
-    LLARS_SelectorRefreshRegistry("", true)
-    GuiControl, 1:ChooseString, SelectorView, My Scripts
-    LLARS_HubFilter()
-    LLARS_HubPage("Library")
-    MsgBox, 0x40040, Library Imported, % "Installed " . importedNames.Length() . " personal scripts. Review their instructions and configuration before opening."
+    if !LLARS_SelectorRefreshRegistry("", true)
+    {
+        MsgBox, 0x40030, Library Import, Scripts were copied but the Launcher could not refresh. Restart LLARS to reload the catalog.
+        return
+    }
+    LLARS_SelectorShowImportedInMyScripts()
     return
 }
 FileDelete, %libraryResult%
@@ -2738,13 +3373,12 @@ if !LLARS_PackageImport(A_ScriptDir, archivePath, importedName, importError)
         MsgBox, 0x40030, Package Import, %importError%
     return
 }
-if !LLARS_SelectorRefreshRegistry(importedName, true)
+if !LLARS_SelectorRefreshRegistry("", true)
 {
-    MsgBox, 0x40030, Package Import, Package installed but the launcher could not refresh. Restart LLARS to see the new entry.
+    MsgBox, 0x40030, Package Import, Package installed but the Launcher could not refresh. Restart LLARS to see the new entry.
     return
 }
-LLARS_SelectorTabChanged(1)
-MsgBox, 0x40040, Package Imported, % "'" . importedName . "' is installed. Review its instructions and configuration before opening."
+LLARS_SelectorShowImportedInMyScripts(importedName)
 return
 
 
@@ -2920,7 +3554,10 @@ if (LLARSHeaderPrefsHwnd && DllCall("user32\IsWindow", "Ptr", LLARSHeaderPrefsHw
 if (LLARSCustomHwnd && DllCall("user32\IsWindow", "Ptr", LLARSCustomHwnd))
 {
     if WinActive("ahk_id " . LLARSCustomHwnd)
+    {
+        LLARS_GitHubCleanup()
         Gui, CustomScripts:Destroy
+    }
     return
 }
 ExitApp
