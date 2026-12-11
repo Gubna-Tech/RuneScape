@@ -680,6 +680,12 @@ LLARS_VisualNativeLauncherWindow(hwnd)
 LLARS_VisualNativeButtonWindow(hwnd)
 {
     global LLARSCustomHwnd, LLARSCustomGuideHwnd, LLARSGitHubUrlHwnd, LLARSGitHubPickHwnd
+    global LLARS_HelpHwnd
+    ; The Help Center's six ordinary navigation/search buttons must stay native:
+    ; owner-draw conversion left some controls as unlabeled rectangles on Windows.
+    ; Home and Close are the only Help controls explicitly styled by HWND.
+    if (hwnd && LLARS_HelpHwnd && hwnd = LLARS_HelpHwnd)
+        return true
     return LLARS_VisualNativeLauncherWindow(hwnd) || (hwnd && ((LLARSCustomHwnd && hwnd = LLARSCustomHwnd) || (LLARSCustomGuideHwnd && hwnd = LLARSCustomGuideHwnd) || (LLARSGitHubUrlHwnd && hwnd = LLARSGitHubUrlHwnd) || (LLARSGitHubPickHwnd && hwnd = LLARSGitHubPickHwnd)))
 }
 
@@ -902,6 +908,8 @@ LLARS_VisualSetLauncherActive(controlName, active)
 
 LLARS_VisualButtonRole(caption)
 {
+    if (caption = "Home")
+        return "launcher-home"
     ; A selected AHK launcher tab/rail button is still a native Button,
     ; but uses a persistent high-contrast active treatment.
     if (SubStr(caption, 1, 2) = "● ")

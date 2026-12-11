@@ -36,6 +36,9 @@
 ; Loads the shared LLARS visual system.
 #Include %A_LineFile%\..\LLARS_Visual.ahk
 
+; The same native Help Center used by the Launcher is available in every script.
+#Include %A_LineFile%\..\LLARS_HelpCenter.ahk
+
 ; Loads the main, RunCount, and Timer GUI builders.
 #Include %A_LineFile%\..\LLARS_GUI.ahk
 

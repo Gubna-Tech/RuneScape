@@ -51,8 +51,8 @@ LLARS_StartRun()
 
 	if (frcount = 0)
 		LLARS_CreateRunCountGUI()
-	GuiControl,, ScriptBlue, % LLARS_DisplayScriptName()
-	GuiControl,, State3, Running
+	GuiControl, 1:, ScriptBlue, % LLARS_DisplayScriptName()
+	GuiControl, 1:, State3, Running
 	LLARS_VisualShowStatus("blue")
 	DisableButton()
 	startcheck := 1
@@ -61,6 +61,8 @@ LLARS_StartRun()
 	LLARS_PAUSED := false
 	SetLLARSHOTKEYS("On")
 	runcount3 := runcount
+	; Sync the visible RunCount controls on GUI 1 before the first loop.
+	LLARS_RunCountPaintProgress(true)
 	StartTime := LLARS_NowMS()
 	LLARS_RunStartTick := StartTime
 	LLARS_RUN_TYPE := "RunCount"
@@ -76,8 +78,8 @@ LLARS_StartRun()
 	EstFinalSleepEndTick := 0
 	if (!CalculateScriptRuntime())
 	{
-		GuiControl,, EstLoopRemaining, Estimate Error
-		GuiControl,, EstRunRemaining, Estimate Error
+		GuiControl, 1:, EstLoopRemaining, Estimate Error
+		GuiControl, 1:, EstRunRemaining, Estimate Error
 		Gui, 1:Show
 		Sleep, 250
 		MsgBox, 262192, LLARS Estimate Error, Unable to calculate the estimated loop/run time.`n`nRunCount scripts need at least one enabled LLARS_Sleep("Sleep Section") or LLARS_RandomSleep() call inside the editable script section so LLARS can estimate the loop safely.`n`nThe automation loop will not start.
@@ -134,8 +136,8 @@ LLARS_StartUntilDoneRun()
 	LLARS_RUN_TYPE := "UntilDone"
 	LLARS_DeveloperAction("Until-Done Run Started")
 	LLARS_CreateUntilDoneGUI()
-	GuiControl,, ScriptBlue, % LLARS_DisplayScriptName()
-	GuiControl,, State3, Running
+	GuiControl, 1:, ScriptBlue, % LLARS_DisplayScriptName()
+	GuiControl, 1:, State3, Running
 	LLARS_VisualShowStatus("blue")
 	DisableButton()
 	SetLLARSHOTKEYS()
@@ -215,10 +217,10 @@ LLARS_StartTimerRun()
 	LLARS_RUN_TYPE := "Timer"
 	LLARS_DeveloperAction("Timed Run Started || " . timeToRunMinutes . " min")
 	LLARS_CreateTimerGUI()
-	GuiControl,, ScriptBlue, % LLARS_DisplayScriptName()
-	GuiControl,, State3, Running
+	GuiControl, 1:, ScriptBlue, % LLARS_DisplayScriptName()
+	GuiControl, 1:, State3, Running
 	LLARS_VisualShowStatus("blue")
-	GuiControl,, TimerCount, % LLARS_TimerRemainingText(endTime - LLARS_NowMS())
+	GuiControl, 1:, TimerCount, % LLARS_TimerRemainingText(endTime - LLARS_NowMS())
 	DisableButton()
 	SetLLARSHOTKEYS()
 	if IsFunc("LLARS_ActivateRuneScapeAtRunStart")
@@ -270,7 +272,7 @@ LLARS_TimerRemainingText(time)
 ; Resets shared counters and first-run flags before a new RunCount session.
 LLARS_ResetRunState()
 {
-	global count2, sleepcount, totalSleepTime, rightclick, clickcount
+	global count, count2, sleepcount, totalSleepTime, rightclick, clickcount
 	global LLARS_RunRuneScapeHwnd
 	global firstrun, prime, bobprime
 	global LLARS_DeveloperKeyStates
@@ -288,6 +290,8 @@ LLARS_ResetRunState()
 	LLARS_RandomSleepPendingRun := false
 	LLARS_RandomSleepPendingChance := ""
 	LLARS_RandomSleepPendingRoll := ""
+	; Reset the estimate numerator along with the displayed RunCount on re-run.
+	count := 0
 	count2 := 0
 	sleepcount := 0
 	totalSleepTime := 0
@@ -296,6 +300,36 @@ LLARS_ResetRunState()
 	firstrun := 0
 	prime := 0
 	bobprime := 0
+}
+
+; The main RunCount GUI and Developer Mode are separate AHK windows.
+; Never rely on the thread's default GUI when updating the main run counters.
+; The 250 ms estimate timer also calls this, so an interrupted GUI event cannot
+; leave a stale counter even though the authoritative run state advances.
+LLARS_RunCountPaintProgress(force := false)
+{
+	global count2, runcount3, LLARSMainGuiHwnd, LLARS_GUIRuntimeMode
+	global LLARS_RunCountProgressPaintCache
+	if (LLARS_GUIRuntimeMode != "running" || runcount3 < 1 || !LLARSMainGuiHwnd)
+		return false
+	if !DllCall("IsWindow", "Ptr", LLARSMainGuiHwnd, "Int")
+		return false
+
+	currentDisplay := count2 . " / " . runcount3
+	totalDisplay := runcount3 . ""
+	if (!IsObject(LLARS_RunCountProgressPaintCache) || LLARS_RunCountProgressPaintCache.Hwnd != LLARSMainGuiHwnd)
+		LLARS_RunCountProgressPaintCache := {Hwnd:LLARSMainGuiHwnd, Current:"", Total:""}
+	if (force || LLARS_RunCountProgressPaintCache.Current != currentDisplay)
+	{
+		GuiControl, 1:, Counter2, %currentDisplay%
+		LLARS_RunCountProgressPaintCache.Current := currentDisplay
+	}
+	if (force || LLARS_RunCountProgressPaintCache.Total != totalDisplay)
+	{
+		GuiControl, 1:, Counter, %totalDisplay%
+		LLARS_RunCountProgressPaintCache.Total := totalDisplay
+	}
+	return true
 }
 
 ; Marks the beginning of one RunCount loop and updates loop tracking.
@@ -329,10 +363,10 @@ LLARS_BeginLoop()
 
 	++count
 	++count2
-	GuiControl,, Counter, %count%
-	GuiControl,, Counter2, %count2% / %runcount3%
-	GuiControl,, ScriptBlue, % LLARS_DisplayScriptName()
-	GuiControl,, State3, Running
+	; Developer Mode can change the default GUI. Always update GUI 1.
+	LLARS_RunCountPaintProgress()
+	GuiControl, 1:, ScriptBlue, % LLARS_DisplayScriptName()
+	GuiControl, 1:, State3, Running
 	LLARS_VisualShowStatus("blue")
 	DisableButton()
 }
@@ -702,10 +736,10 @@ LLARS_RunComplete()
 		LLARS_AHI_ReleaseAllInput()
 	Logout()
 	SetTimer, UpdateEstimatedTime, Off
-	GuiControl,, EstLoopRemaining, 0h 0m 0s
-	GuiControl,, EstRunRemaining, 0h 0m 0s
-	GuiControl,, ScriptGreen, % LLARS_DisplayScriptName()
-	GuiControl,, State1, Finished
+	GuiControl, 1:, EstLoopRemaining, 0h 0m 0s
+	GuiControl, 1:, EstRunRemaining, 0h 0m 0s
+	GuiControl, 1:, ScriptGreen, % LLARS_DisplayScriptName()
+	GuiControl, 1:, State1, Finished
 	LLARS_VisualShowStatus("green")
 	EndTimeStamp := A_Hour ":" A_Min ":" A_Sec
 	EndTime := LLARS_NowMS()

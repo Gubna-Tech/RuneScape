@@ -15,6 +15,7 @@
 #Include %A_ScriptDir%\Core\LLARS_Visual.ahk
 #Include %A_ScriptDir%\Core\LLARS_LauncherGuideFormat.ahk
 #Include %A_ScriptDir%\Core\LLARS_LauncherUI.ahk
+#Include %A_ScriptDir%\Core\LLARS_HelpCenter.ahk
 LLARS_VisualEnsureIcon(A_ScriptDir)
 
 ; Confirms the complete LLARS project structure is available before the
@@ -209,6 +210,11 @@ LLARS_HubToolsOpen()
 return
 
 HubToolsSelected:
+if (A_GuiEvent = "ColClick")
+{
+    LLARS_HubToolsSortClick(A_EventInfo)
+    return
+}
 if (!LLARS_HubToolsUpdating && A_EventInfo > 0)
 {
     if (A_GuiEvent = "I" && InStr(ErrorLevel, "S"))
@@ -222,12 +228,26 @@ HubToolsSearchChanged:
 LLARS_HubToolsRefresh()
 return
 
+HubToolsFilterChanged:
+LLARS_HubToolsRefresh()
+return
+
+HubToolsClearSearch:
+GuiControl, 1:, HubToolsSearch,
+GuiControl, 1:Choose, HubToolsTypeFilter, 1
+LLARS_HubToolsRefresh()
+return
+
 HubToolsOverview:
 LLARS_HubToolsTabSwitch(1)
 return
 
 HubToolsInstructions:
 LLARS_HubToolsTabSwitch(2)
+return
+
+HubToolsFileInfo:
+LLARS_HubToolsTabSwitch(3)
 return
 
 HubToolsEdit:
@@ -675,16 +695,94 @@ HubSettingsFolder:
 Run, % "explorer.exe """ . A_ScriptDir . """"
 return
 
+HubSettingsHelpCenter:
+LLARS_HelpOpen("welcome")
+return
+
+LLARSHelpSearchChanged:
+LLARS_HelpBuildTree()
+return
+
+LLARSHelpClear:
+GuiControl, LLARSHelp:, LLARSHelpSearch,
+LLARS_HelpBuildTree()
+GuiControl, LLARSHelp:Focus, LLARSHelpSearch
+return
+
+LLARSHelpTreeEvent:
+if (A_GuiEvent = "S" || A_GuiEvent = "Normal" || A_GuiEvent = "DoubleClick")
+    LLARS_HelpTreeChosen(A_EventInfo, A_GuiEvent)
+return
+
+LLARSHelpHome:
+LLARS_HelpQuickNavigate("welcome")
+return
+
+LLARSHelpQuickStart:
+LLARS_HelpQuickNavigate("first-run")
+return
+
+LLARSHelpQuickFix:
+LLARS_HelpQuickNavigate("troubleshooting")
+return
+
+LLARSHelpQuickAPI:
+LLARS_HelpQuickNavigate("api-index")
+return
+
+LLARSHelpFontDown:
+LLARS_HelpChangeFont(-1)
+return
+
+LLARSHelpFontUp:
+LLARS_HelpChangeFont(1)
+return
+
+LLARSHelpBookmark:
+LLARS_HelpToggleBookmark()
+return
+
+LLARSHelpShortcutsButton:
+LLARS_HelpShowShortcuts()
+return
+
+LLARSHelpSearchPreview:
+LLARS_HelpOpenPreview()
+return
+
+LLARSHelpClose:
+LLARS_HelpClose()
+return
+
+LLARSHelpBack:
+LLARS_HelpStepHistory(-1)
+return
+
+LLARSHelpForward:
+LLARS_HelpStepHistory(1)
+return
+
+LLARSHelpGuiSize:
+LLARS_HelpResize(A_GuiWidth, A_GuiHeight, A_EventInfo)
+return
+
+LLARSHelpGuiClose:
+LLARSHelpGuiEscape:
+LLARS_HelpClose()
+return
+
 HubSettingsDiscord:
 Run, https://discord.gg/Wmmf65myPG
 return
 
 HubSettingsLicense:
-licensePath := A_ScriptDir . "\LICENSE"
-if FileExist(licensePath)
-    Run, % "notepad.exe """ . licensePath . """"
-else
-    MsgBox, 0x40030, LLARS - Project Help, LICENSE is missing. Use Verify Files to check this installation.
+LLARS_HubLicenseOpen()
+return
+
+LLARSLicenseClose:
+LicenseViewGuiClose:
+LicenseViewGuiEscape:
+LLARS_HubLicenseClose()
 return
 
 

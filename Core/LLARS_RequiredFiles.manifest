@@ -6,6 +6,8 @@ required	LLARS Config.ini
 required	Documentation/LLARS Config.ini
 required	LLARS Launcher.ahk
 required	Core/LLARS_LauncherUI.ahk
+required	Core/LLARS_HelpCenter.ahk
+required	Core/LLARS_HelpArticles.dat
 required	Core/LLARS_ToolHub.ahk
 required	Core/LLARS_LauncherGlobalHotkeysUI.ahk
 required	Core/LLARS.ahk

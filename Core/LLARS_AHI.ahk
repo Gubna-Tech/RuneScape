@@ -2944,6 +2944,31 @@ LLARS_AHI_ClientPointToAbsolute(x, y, ByRef absoluteX, ByRef absoluteY, runeScap
     return true
 }
 
+; An optional, read-only Developer Mode observer. AHI is loaded by the
+; Launcher too; it must never have a hard dependency on gameplay Labels.
+; A snapshot is taken only for a standalone move with Developer Mode open.
+LLARS_AHI_DeveloperTrailSnapshot(hwnd, ByRef startX, ByRef startY)
+{
+    global LLARS_DeveloperTrailEnabled, DeveloperGuiHwnd, LLARS_DeveloperTrailPending
+    startX := "", startY := ""
+    if (!LLARS_DeveloperTrailEnabled || !DeveloperGuiHwnd
+        || !DllCall("IsWindow", "Ptr", DeveloperGuiHwnd)
+        || IsObject(LLARS_DeveloperTrailPending)
+        || !IsFunc("LLARS_DeveloperTrailTransportMove"))
+        return false
+    return LLARS_AHI_CursorClientPoint(hwnd, startX, startY)
+}
+
+LLARS_AHI_DeveloperTrailMoved(shouldTrace, hwnd, startX, startY, x, y)
+{
+    if (!shouldTrace || !IsFunc("LLARS_DeveloperTrailTransportMove"))
+        return
+    ; Dynamic invocation is intentional: this shared module is loaded by
+    ; Launcher, which does not include gameplay-only Developer Mode Labels.
+    callback := Func("LLARS_DeveloperTrailTransportMove")
+    try callback.Call(hwnd, startX, startY, x, y)
+}
+
 ; Shared mouse movement backend.
 ;
 ; Fidelity rule:
@@ -2963,6 +2988,11 @@ LLARS_InputMouseMove(x, y, speed := "", runeScapeHwnd := "")
         LLARS_AHI_LogTransportFailure("Mouse", "RuneScape window unavailable or lost focus during movement")
         return false
     }
+
+    ; Developer-only observation for standalone LLARS movements. Full
+    ; NaturalClick/Anti-AFK paths already own Begin/Point/Commit recording,
+    ; so never collect an extra path while one is active.
+    traceStandalone := LLARS_AHI_DeveloperTrailSnapshot(hwnd, traceX, traceY)
 
     ; Standard mode also uses the SAME locked client origin. For the explicit
     ; NaturalClick points, SetCursorPos avoids active-window CoordMode drift.
@@ -2986,6 +3016,7 @@ LLARS_InputMouseMove(x, y, speed := "", runeScapeHwnd := "")
             CoordMode, Mouse, Client
         }
         LLARS_AHI_RecordTransport("mouse", "Standard AHK compatibility move | " . (speed = "" ? "Default speed" : "Speed=" . speed))
+        LLARS_AHI_DeveloperTrailMoved(traceStandalone, hwnd, traceX, traceY, x, y)
         return true
     }
 
@@ -3010,6 +3041,7 @@ LLARS_InputMouseMove(x, y, speed := "", runeScapeHwnd := "")
         if (speed != "" && speed != 0)
             transportText .= " | Requested speed=" . speed
         LLARS_AHI_RecordTransport("mouse", transportText)
+        LLARS_AHI_DeveloperTrailMoved(traceStandalone, hwnd, traceX, traceY, x, y)
         return true
     }
 
@@ -3021,6 +3053,7 @@ LLARS_InputMouseMove(x, y, speed := "", runeScapeHwnd := "")
             if (speed != "" && speed != 0)
                 retryTransport .= " | Requested speed=" . speed
             LLARS_AHI_RecordTransport("mouse", retryTransport . " | Rebound")
+            LLARS_AHI_DeveloperTrailMoved(traceStandalone, hwnd, traceX, traceY, x, y)
             return true
         }
         if (retryDetail != "")
