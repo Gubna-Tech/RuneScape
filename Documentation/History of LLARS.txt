@@ -1,0 +1,69 @@
+The History of LLARS
+
+How It Started
+
+LLARS started as my personal collection of AutoHotkey scripts for RuneScape. Originally, I was just writing scripts for things I wanted to automate myself, without much thought about turning them into something other people would use.
+
+As the collection grew, I started working on making the scripts easier for others to set up. Things like hotkeys, coordinates, and colors that I would normally configure directly in the code needed to be adjustable without knowing anything about AutoHotkey.
+
+That led to configuration files, setup windows, coordinate tools, and instructions. What started as a collection of personal scripts was gradually becoming something I could share with other players.
+
+The Early Years - 2023 to 2025
+
+LLARS was first uploaded to GitHub in 2023, but the work on the scripts had started before that.
+
+Over the next few years, I continued adding scripts, fixing problems, improving the interfaces, and finding ways to make everything easier to use.
+
+Eventually, the collection became large enough that having a Script Selector made more sense than having people dig through folders. It gave users a place to browse scripts, read descriptions, and get an idea of what was involved in setting them up.
+
+A lot of work went into those early versions. Each script had its own functionality and often its own supporting code. Improvements sometimes had to be made across several scripts individually, which became harder to maintain as the collection continued growing.
+
+By the end of v1, LLARS had come a long way from the scripts I originally wrote just for myself.
+
+LLARS v2 - Building a Framework
+
+In September 2026, I started moving LLARS in a different direction with v2.
+
+Instead of continuing to maintain so much repeated functionality inside individual scripts, I began building a shared framework that scripts could use.
+
+This brought things like configuration handling, mouse movement, input controls, and other common functionality into a shared Core.
+
+The Creator API was another big step. I wanted the framework to make it easier to develop new scripts, not just run the ones I had already made.
+
+NaturalClick, Developer Mode, better input handling, and other improvements continued building on that foundation.
+
+Making It Easier to Create Scripts
+
+As v2 developed, I spent more time working on tools that would make creating scripts easier.
+
+The Script Generator eventually grew into a more complete visual builder, allowing users to put together routines and configurations without needing to write everything manually.
+
+I also continued improving the documentation, script instructions, and configuration tools.
+
+One of the things I've always wanted from LLARS is for someone unfamiliar with AutoHotkey to be able to get started without feeling like they need to understand the entire project first.
+
+The LLARS Launcher - v2.4
+
+By December 2026, LLARS had grown beyond what the original Script Selector was designed to handle.
+
+The LLARS Launcher brought scripts, personal projects, tools, favorites, importing, exporting, and script creation together in one place.
+
+With v2.4.6, I added the offline Help Center, expanded Developer Mode mouse-path tracing, and continued refining NaturalClick.
+
+Looking back at those original scripts, it's pretty remarkable how much the project has changed. What was once a collection of individual files has become a framework with its own tools for creating, managing, and learning about scripts.
+
+Why I've Kept Working on It
+
+LLARS has always been a personal project that I chose to share.
+
+There has never been a price to use it, a monthly subscription, or a donation system. I've never set up a way for people to financially contribute to the project. I've just continued working on it because I enjoy improving it and making it useful.
+
+Over the years, there have been plenty of changes, rewrites, experiments, and problems to figure out. Some ideas worked out better than others, and there's always something that could use another improvement.
+
+I never originally planned for LLARS to become what it is today. It grew a little at a time, usually because I found something that could be done better or wanted to make something easier for people using it.
+
+I'm glad I kept working on it, and I hope it's been useful to the people who have tried it.
+
+Thanks for taking the time to check out LLARS and learn a little about where it came from.
+
+- Gubna
