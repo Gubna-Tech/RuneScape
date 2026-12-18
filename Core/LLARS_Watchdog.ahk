@@ -174,9 +174,7 @@ LLARS_WatchdogPixelMatchState(coordinateSection, colorSection, scope := "script"
     if (observed != color)
     {
         consecutiveRed[key] := 0
-        ; The previous version discarded *all* covered-window non-red reads,
-        ; so ResetCheck could not rearm until RuneScape gained focus. Accept
-        ; clear only after two distinct, non-throttled capture attempts.
+        ; Require two distinct captures before rearming a covered window.
         consecutiveClear[key] := Min(2, consecutiveClear.HasKey(key) ? consecutiveClear[key]+1 : 1)
         if (consecutiveClear[key] < 2)
             return -1

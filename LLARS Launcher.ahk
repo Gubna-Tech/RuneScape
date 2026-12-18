@@ -15,6 +15,7 @@
 #Include %A_ScriptDir%\Core\LLARS_Visual.ahk
 #Include %A_ScriptDir%\Core\LLARS_LauncherGuideFormat.ahk
 #Include %A_ScriptDir%\Core\LLARS_LauncherUI.ahk
+#Include %A_ScriptDir%\Core\LLARS_LauncherPreferences.ahk
 #Include %A_ScriptDir%\Core\LLARS_HelpCenter.ahk
 LLARS_VisualEnsureIcon(A_ScriptDir)
 
@@ -158,16 +159,15 @@ LLARS_SelectorLoadPreferences()
 ; Do not install a global Enter hotkey: it steals keyboard activation from
 ; navigation buttons, filtering controls and import dialogs.
 
-; Ctrl+F jumps directly to selector search.
-Hotkey, ^f, SelectorFocusSearch
-
-; Escape closes the selector.
-Hotkey, Esc, LauncherEscape
-
-
 ; Native AHK launcher. No PowerShell/XAML UI or independent selector.
 ; The validated LLARS catalog and existing action handlers remain authoritative.
 LLARS_HubBuild()
+; Scope these shortcuts to Launcher itself. Owned dialogs (including Help
+; Center) retain their native Escape handling and their own shortcut contexts.
+Hotkey, IfWinActive, % "ahk_id " . LLARSSelectorHwnd
+Hotkey, ^f, SelectorFocusSearch
+Hotkey, Esc, LauncherEscape
+Hotkey, IfWinActive
 return
 
 HubGoHome:
@@ -210,6 +210,8 @@ LLARS_HubToolsOpen()
 return
 
 HubToolsSelected:
+if (LLARS_HubCurrentPage != "Tools")
+    return
 if (A_GuiEvent = "ColClick")
 {
     LLARS_HubToolsSortClick(A_EventInfo)
@@ -225,10 +227,14 @@ if (!LLARS_HubToolsUpdating && A_EventInfo > 0)
 return
 
 HubToolsSearchChanged:
+if (LLARS_HubCurrentPage != "Tools")
+    return
 LLARS_HubToolsRefresh()
 return
 
 HubToolsFilterChanged:
+if (LLARS_HubCurrentPage != "Tools")
+    return
 LLARS_HubToolsRefresh()
 return
 
@@ -647,12 +653,63 @@ LLARS_HubPage("Settings")
 return
 
 HubSettingsHeader:
-Gosub, SelectorHeaderPreferences
+LLARS_LauncherAppearanceShow()
+return
+
+HubSettingsPreferences:
+LLARS_LauncherPrefsShow()
+return
+
+HubSettingsReset:
+LLARS_LauncherResetShow()
+return
+
+HubSettingsSystem:
+LLARS_LauncherSystemShow()
+return
+
+LLARSLauncherPrefsSave:
+LLARS_LauncherPrefsSave()
+return
+
+LLARSLauncherAppearanceHeader:
+LLARS_LauncherAppearancePreview()
+return
+
+LLARSLauncherAppearanceText:
+LLARS_LauncherAppearanceTextPreview()
+return
+
+LLARSLauncherAppearanceSave:
+LLARS_LauncherAppearanceSave()
+return
+
+LLARSLauncherResetApply:
+LLARS_LauncherResetApply()
+return
+
+LLARSLauncherSystemRefresh:
+LLARS_LauncherSystemRefresh()
+return
+
+LLARSLauncherSystemCopy:
+LLARS_LauncherSystemCopy()
+return
+
+LLARSLauncherPrefsClose:
+LauncherPrefsGuiClose:
+LauncherPrefsGuiEscape:
+LLARS_LauncherPrefsClose()
 return
 
 HubSettingsInput:
 LLARS_InputSettingsContext := "Launcher"
 Gosub, InputSettings
+return
+
+21GuiEscape:
+21GuiClose:
+Gosub, CloseInputSettings
 return
 
 HubSettingsTargeting:
@@ -779,6 +836,10 @@ HubSettingsLicense:
 LLARS_HubLicenseOpen()
 return
 
+HubSettingsHistory:
+LLARS_HubHistoryOpen()
+return
+
 LLARSLicenseClose:
 LicenseViewGuiClose:
 LicenseViewGuiEscape:
@@ -834,11 +895,15 @@ if LLARS_HubHomeSelect("Favorite")
 return
 
 HubLibraryChanged:
+if (LLARS_HubCurrentPage != "Library")
+    return
 LLARS_HubFilter()
 LLARS_HubNavigationUpdate()
 return
 
 HubLibrarySelected:
+if (LLARS_HubCurrentPage != "Library")
+    return
 if (A_GuiEvent = "ColClick")
 {
     SetTimer, HubLibraryPreviewDeferred, Off
@@ -972,6 +1037,12 @@ Gosub, SelectorClearFilters
 return
 
 LauncherEscape:
+if LLARS_LauncherPrefsDialogActive()
+{
+    if WinActive("ahk_id " . LLARSLauncherPrefsHwnd)
+        LLARS_LauncherPrefsClose()
+    return
+}
 if (LLARSSetupReviewHwnd && DllCall("user32\IsWindow", "Ptr", LLARSSetupReviewHwnd))
 {
     Gosub, SetupReviewClose
@@ -1619,6 +1690,8 @@ LLARS_SelectorLoadPreferences()
 
 LLARS_SelectorLoadWindowPosition(ByRef x, ByRef y)
 {
+	if !LLARS_LauncherPref("remember_position")
+		return false
 	configPath := A_ScriptDir . "\LLARS Config.ini"
 	x := LLARS_LauncherReadPreference(configPath, "window_x")
 	y := LLARS_LauncherReadPreference(configPath, "window_y")
@@ -1627,6 +1700,8 @@ LLARS_SelectorLoadWindowPosition(ByRef x, ByRef y)
 
 LLARS_SelectorSavePosition(hwnd)
 {
+	if !LLARS_LauncherPref("remember_position")
+		return true
 	if (!hwnd)
 		return false
 	WinGetPos, x, y,,, ahk_id %hwnd%
@@ -1709,12 +1784,6 @@ LLARS_SelectorRememberRecent(scriptName)
 	return true
 }
 
-; Applies live Search plus All/Favorites/Recent without maintaining a second script catalog.
-LLARS_SelectorApplyFilter()
-{
-    return LLARS_HubFilter()
-}
-
 LLARS_SelectorUpdateFavoriteButton()
 {
     LLARS_HubFavoriteUpdate()
@@ -1778,8 +1847,6 @@ LLARS_SelectorShowImportedInMyScripts(importName := "")
     }
 }
 
-; Header Appearance remains an optional Selector modal. No preview, Cancel or
-; settings navigation changes the active session theme or launch cursor.
 ; Script imports are opt-in and never run code while importing. The folder
 ; chooser copies the selected script's entire directory, preserving local INI
 ; files, relative includes and assets; registration and copying are separate.
@@ -2880,60 +2947,11 @@ LLARS_SelectorReplacePreference(list, oldName, newName)
     return result
 }
 
-SelectorHeaderPreferences:
-LLARS_HeaderPrefsShow()
-return
-
-HeaderPrefsPrevious:
-headerCatalog := LLARS_VisualHeaderCatalog()
-LLARSHeaderPrefsIndex := (LLARSHeaderPrefsIndex <= 1) ? headerCatalog.Length() : LLARSHeaderPrefsIndex - 1
-LLARS_HeaderPrefsPreviewChosen()
-return
-
-HeaderPrefsNext:
-headerCatalog := LLARS_VisualHeaderCatalog()
-LLARSHeaderPrefsIndex := Mod(LLARSHeaderPrefsIndex, headerCatalog.Length()) + 1
-LLARS_HeaderPrefsPreviewChosen()
-return
-
-HeaderPrefsSave:
-GuiControlGet, headerMode, HeaderPrefs:, LLARSHeaderPrefsMode
-StringLower, headerMode, headerMode
-headerItems := LLARS_VisualHeaderCatalog()
-if (LLARSHeaderPrefsIndex < 1 || LLARSHeaderPrefsIndex > headerItems.Length())
-{
-    Gui, HeaderPrefs:Default
-    Gui, +OwnDialogs +AlwaysOnTop
-    MsgBox, 262192, Header Appearance, The selected header is unavailable. Please reopen Header Style.
-    return
-}
-headerName := headerItems[LLARSHeaderPrefsIndex].Id
-if !LLARS_VisualHeaderSavePreferences(headerMode, headerName, preferenceError)
-{
-    MsgBox, 262192, Header Appearance, %preferenceError%
-    return
-}
-Gui, HeaderPrefs:Destroy
-Gui, 1:Default
-Gui, +OwnDialogs
-MsgBox, 262208, Header Appearance, Preference saved. Your active session keeps its current header; the next launch uses the new setting.
-return
-
-HeaderPrefsCancel:
-HeaderPrefsGuiClose:
-HeaderPrefsGuiEscape:
-Gui, HeaderPrefs:Destroy
-return
-
-SelectorFilterChanged:
-LLARS_SelectorApplyFilter()
-return
-
 SelectorFocusSearch:
-; Modal file pickers and confirmation boxes may own the focus. Never
-; let the global Enter/Ctrl+F hotkeys launch a script while either dialog exists.
+if LLARS_LauncherPrefsDialogActive()
+    return
+; Ignore pending actions while a child dialog owns the input.
 if ((LLARSSelectorAddHwnd && DllCall("user32\IsWindow", "Ptr", LLARSSelectorAddHwnd))
-    || (LLARSHeaderPrefsHwnd && DllCall("user32\IsWindow", "Ptr", LLARSHeaderPrefsHwnd))
     || (LLARSCustomHwnd && DllCall("user32\IsWindow", "Ptr", LLARSCustomHwnd))
     || (LLARSPackageExportHwnd && DllCall("user32\IsWindow", "Ptr", LLARSPackageExportHwnd))
     || WinExist("Instructions - ahk_class AutoHotkeyGUI"))
@@ -2965,7 +2983,7 @@ else
 LLARS_SelectorSavePreferences()
 GuiControlGet, selectorView, 1:, SelectorView
 if (selectorView = "Favorites")
-	LLARS_SelectorApplyFilter()
+	LLARS_HubFilter()
 else
 	LLARS_SelectorUpdateFavoriteButton()
 return
@@ -2976,7 +2994,7 @@ GuiControl, 1:ChooseString, SelectorView, All Scripts
 GuiControl, 1:ChooseString, SelectorCategory, All Categories
 GuiControl, 1:ChooseString, SelectorDifficulty, All Difficulties
 GuiControl, 1:ChooseString, SelectorScriptFamily, All Types
-LLARS_SelectorApplyFilter()
+LLARS_HubFilter()
 GuiControl, 1:Focus, SelectorSearch
 return
 
@@ -3996,8 +4014,6 @@ return
 
 ; Measure Segoe UI 10pt with native Windows word-wrap metrics. All values
 ; returned to the GUI use AHK logical units so 100/125/150% DPI stays aligned.
-; The old fixed frame was oversized for short descriptions and tempting to
-; shrink the text; this keeps the text size and fits the frame instead.
 LLARS_SelectorDescriptionHeight(description, logicalWidth, pointSize := 10, fontWeight := 400)
 {
     dpi := A_ScreenDPI ? A_ScreenDPI : 96
@@ -4058,13 +4074,13 @@ Select:
 ; still holding the clicked item when a delayed GUI event reaches this label.
 stagedScript := LLARS_HubLaunchRequestedName
 LLARS_HubLaunchRequestedName := ""
-; Do not launch while the read-only setup review dialog is open.
+; Do not launch while a Launcher preference or setup review dialog is open.
+if LLARS_LauncherPrefsDialogActive()
+    return
 if (LLARSSetupReviewHwnd && DllCall("user32\IsWindow", "Ptr", LLARSSetupReviewHwnd))
     return
-; Modal file pickers and confirmation boxes may own the focus. Never
-; let the global Enter/Ctrl+F hotkeys launch a script while either dialog exists.
+; Ignore pending actions while a child dialog owns the input.
 if ((LLARSSelectorAddHwnd && DllCall("user32\IsWindow", "Ptr", LLARSSelectorAddHwnd))
-    || (LLARSHeaderPrefsHwnd && DllCall("user32\IsWindow", "Ptr", LLARSHeaderPrefsHwnd))
     || (LLARSCustomHwnd && DllCall("user32\IsWindow", "Ptr", LLARSCustomHwnd))
     || (LLARSPackageExportHwnd && DllCall("user32\IsWindow", "Ptr", LLARSPackageExportHwnd))
     || WinExist("Instructions - ahk_class AutoHotkeyGUI"))
@@ -4133,6 +4149,7 @@ LaunchSelectedScript(ScriptDirectory, ScriptFile, ScriptDisplayName := "")
 	}
 
 	LLARS_SelectorRememberRecent(ScriptDisplayName)
+	LLARS_LauncherSaveSession()
 
 	; Keep one header theme across selector and selected script.
 	sessionHeaderTheme := LLARS_VisualHeaderVariantName()
@@ -4157,10 +4174,10 @@ return
 
 Exit:
 GuiClose:
-if (LLARSHeaderPrefsHwnd && DllCall("user32\IsWindow", "Ptr", LLARSHeaderPrefsHwnd))
+if LLARS_LauncherPrefsDialogActive()
 {
-    if WinActive("ahk_id " . LLARSHeaderPrefsHwnd)
-        Gui, HeaderPrefs:Destroy
+    if WinActive("ahk_id " . LLARSLauncherPrefsHwnd)
+        LLARS_LauncherPrefsClose()
     return
 }
 if (LLARSCustomHwnd && DllCall("user32\IsWindow", "Ptr", LLARSCustomHwnd))
@@ -4172,6 +4189,9 @@ if (LLARSCustomHwnd && DllCall("user32\IsWindow", "Ptr", LLARSCustomHwnd))
     }
     return
 }
+if !LLARS_LauncherConfirmExit()
+    return
+LLARS_LauncherSaveSession()
 ExitApp
 
 GitLink:

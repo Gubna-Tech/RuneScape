@@ -1,18 +1,11 @@
 ; LLARS runtime dashboard. Stable control IDs are part of the public script API.
 
-; User-facing presentation only; input and run logic remain separate.
-
-
-
-; Preserve native fonts, callbacks and control IDs. The dashboard body assets
-; omit the unused upper divider and ten pixels of top-card whitespace.
 LLARS_GUIRuntimeSize(value)
 {
     return Round(value * 0.89)
 }
 
-; Keep text and button control heights from the last accepted running layout;
-; only their positions and widths are made more compact.
+; Scale control heights separately to leave room for native text.
 LLARS_GUIRuntimeControlHeight(value)
 {
     return Round(value * 0.92)

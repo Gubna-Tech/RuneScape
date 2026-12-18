@@ -7,13 +7,12 @@ LLARS_HubBuild()
 {
     global LLARSSelectorHwnd, LLARSSelectorSearchHwnd, LLARS_SelectorMoving
     global LLARS_SelectorRegistry, ScriptTotal, scriptArray, LLARS_SelectorCategoryOptions
-    global LLARS_HubSelected, LLARS_HubCurrentPage, LLARS_HubCurrentTab, LLARS_HubIcons
+    global LLARS_HubSelected, LLARS_HubCurrentPage, LLARS_HubIcons
     global LLARS_HubPreviewTab, LLARS_HubPreviewReaderHwnd, LLARS_HubPreviewReaderDocument
-    global LLARS_HubPreviewReaderRich
+    global LLARS_HubPreviewReaderRich, LLARS_HubReaderDelta
     global LLARS_HubPreviewReaderText, LLARS_HubPreviewReaderScroll, LLARS_HubPreviewInfoText
     global LLARS_HubSortByDifficulty, LLARS_HubSortDescending, LLARS_HubSortBySource, LLARS_HubSortSourceUsersFirst
     global LLARS_SelectorRecent, LLARSSelectorCloseHwnd, LLARSSelectorHeaderButtonHwnd
-    global LLARSSelectorAddHwnd, LLARS_SelectorPaintCallback, LLARS_HubGuideHwnd, LLARS_HubGuideRich
     ; AHK v1 requires global or static bindings for named GUI controls
     ; created inside a function. These controls are shared with GUI actions.
     global HubRailHome, HubNavHome, HubRailLibrary, HubNavLibrary, HubRailFavorites
@@ -37,10 +36,10 @@ LLARS_HubBuild()
     global HubLegendMarkerEasy, HubLegendMarkerIntermediate, HubLegendMarkerHard
     global HubLibraryEmpty
     global HubSettingsTitle, HubSettingsIntro, HubSettingsLine
-    global HubSettingsPersonalTitle, HubSettingsAppearance, HubSettingsAppearanceNote
+    global HubSettingsPersonalTitle, HubSettingsAppearance, HubSettingsPreferencesButton, HubSettingsResetButton, HubSettingsSystemButton
     global HubSettingsInputTitle, HubSettingsInputButton, HubSettingsInputNote
     global HubSettingsMaintainTitle, HubSettingsVerifyButton, HubSettingsUpdateButton, HubSettingsFolderButton
-    global HubSettingsHelpTitle, HubSettingsDiscordButton, HubSettingsLicenseButton, HubSettingsHelpCenterButton
+    global HubSettingsHelpTitle, HubSettingsDiscordButton, HubSettingsLicenseButton, HubSettingsHistoryButton, HubSettingsHelpCenterButton
     global HubSettingsSharedTitle, HubSettingsHotkeysButton, HubSettingsTargetingWideButton, HubSettingsConfigButton, HubSettingsBackupButton
     global HubSettingsAboutPanel, HubSettingsAboutBorder, HubSettingsAboutTop, HubSettingsAboutDivider
     global HubSettingsAboutTitle, HubSettingsAboutAccent, HubSettingsAboutText, HubSettingsAboutText2, HubSettingsAboutLine3, HubSettingsAboutLine4
@@ -58,7 +57,6 @@ LLARS_HubBuild()
     global LLARS_HubToolsSelected, LLARS_HubToolsTab, LLARS_HubToolsRowMap, LLARS_HubToolsUpdating, LLARS_HubToolsSortColumn, LLARS_HubToolsSortDescending
     LLARS_HubSelected := ""
     LLARS_HubCurrentPage := "Home"
-    LLARS_HubCurrentTab := 1
     LLARS_HubPreviewTab := 1
     LLARS_HubToolsSelected := 0
     LLARS_HubToolsTab := 1
@@ -77,6 +75,9 @@ LLARS_HubBuild()
     Gui, 1:Default
     Gui, +LastFound +OwnDialogs +AlwaysOnTop -Caption +HwndLLARSSelectorHwnd +E0x40000
     Gui, Margin, 0, 0
+    LLARS_LauncherApplyBehavior()
+    readerDelta := LLARS_LauncherPref("reader_delta")
+    LLARS_HubReaderDelta := readerDelta
     LLARS_VisualPrepare("1")
     ; The launcher workspace is deliberately one white reading surface.
     ; VisualPrepare supplies default LLARS theme colors, so white must follow.
@@ -231,6 +232,7 @@ LLARS_HubBuild()
     Gui, Add, DropDownList, x400 y269 w209 r3 vSelectorScriptFamily gHubLibraryChanged Choose1, All Types|Standard|MES
     ; LVS_EX_LABELTIP (0x4000) lets Windows reveal the rare very long
     ; script name on hover without making the Setup column disappear.
+    Gui, Font, s10 Norm c152039, Segoe UI
     Gui, Add, ListView, x190 y307 w419 h444 vHubLibraryLV hwndLLARS_HubLibraryListHwnd gHubLibrarySelected AltSubmit -Multi NoSort +LV0x4000, Script Name|Setup|Source
     Gui, 1:ListView, HubLibraryLV
     LV_ModifyCol(1, 267)
@@ -308,7 +310,7 @@ LLARS_HubBuild()
     Gui, Add, Text, x895 y423 w125 h3 Disabled BackgroundADDE8A vHubToolsTabLineFileInfo
     Gui, Font, s10 Bold c40546A, Segoe UI
     Gui, Add, Text, x633 y436 w387 h24 vHubToolsHeading BackgroundFFFFFF, TOOL OVERVIEW
-    Gui, Font, s10 Norm c152039, Segoe UI
+    Gui, Font, % "s" . (10 + readerDelta) . " Norm c152039", Segoe UI
     Gui, Add, Edit, x633 y463 w387 h249 ReadOnly +Wrap +VScroll BackgroundFFFFFF vHubToolsReader,
     Gui, Font, s10 Bold c152039, Segoe UI
     Gui, Add, Button, x633 y724 w187 h37 gHubToolsEdit vHubToolsEdit, Edit Tool
@@ -324,11 +326,11 @@ LLARS_HubBuild()
     Gui, Add, Text, x230 y165 w770 h58 +Wrap vHubSettingsIntro BackgroundFFFFFF, Personalize the Launcher, review shared settings and maintain your installation. Global hotkey changes take effect when scripts restart.
     Gui, Add, Text, x230 y229 w770 h1 Disabled BackgroundDCE4ED vHubSettingsLine
     Gui, Font, s11 Bold c253952, Segoe UI
-    Gui, Add, Text, x230 y243 w770 h25 vHubSettingsPersonalTitle BackgroundFFFFFF, APPEARANCE
+    Gui, Add, Text, x230 y243 w770 h25 vHubSettingsPersonalTitle BackgroundFFFFFF, PERSONALIZATION
     Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Button, x230 y276 w218 h42 gHubSettingsHeader vHubSettingsAppearance, Header Appearance
-    Gui, Font, s11 Norm c152039, Segoe UI
-    Gui, Add, Text, x468 y277 w525 h42 +Wrap vHubSettingsAppearanceNote BackgroundFFFFFF, Choose a banner or rotate the 15 approved header designs.
+    Gui, Add, Button, x230 y276 w250 h42 gHubSettingsHeader vHubSettingsAppearance, Appearance Settings
+    Gui, Add, Button, x488 y276 w250 h42 gHubSettingsPreferences vHubSettingsPreferencesButton, Launcher Preferences
+    Gui, Add, Button, x746 y276 w250 h42 gHubSettingsReset vHubSettingsResetButton, Reset Preferences
     Gui, Font, s11 Bold c253952, Segoe UI
     Gui, Add, Text, x230 y339 w770 h24 vHubSettingsInputTitle BackgroundFFFFFF, INPUT && CONTROLS
     Gui, Font, s10 Bold c152039, Segoe UI
@@ -345,15 +347,17 @@ LLARS_HubBuild()
     Gui, Font, s11 Bold c253952, Segoe UI
     Gui, Add, Text, x230 y534 w770 h24 vHubSettingsMaintainTitle BackgroundFFFFFF, MAINTENANCE
     Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Button, x230 y568 w218 h42 gHubSettingsVerify vHubSettingsVerifyButton, Verify LLARS Files
-    Gui, Add, Button, x468 y568 w218 h42 gHubSettingsUpdate vHubSettingsUpdateButton, Latest Releases
-    Gui, Add, Button, x706 y568 w218 h42 gHubSettingsFolder vHubSettingsFolderButton, Project Folder
+    Gui, Add, Button, x230 y568 w184 h42 gHubSettingsVerify vHubSettingsVerifyButton, Verify LLARS Files
+    Gui, Add, Button, x424 y568 w184 h42 gHubSettingsUpdate vHubSettingsUpdateButton, Latest Releases
+    Gui, Add, Button, x618 y568 w184 h42 gHubSettingsFolder vHubSettingsFolderButton, Project Folder
+    Gui, Add, Button, x812 y568 w184 h42 gHubSettingsSystem vHubSettingsSystemButton, System Information
     Gui, Font, s11 Bold c253952, Segoe UI
-    Gui, Add, Text, x230 y644 w770 h24 vHubSettingsHelpTitle BackgroundFFFFFF, COMMUNITY && LICENSE
+    Gui, Add, Text, x230 y644 w770 h24 vHubSettingsHelpTitle BackgroundFFFFFF, COMMUNITY && ABOUT
     Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Button, x230 y676 w218 h42 gHubSettingsDiscord vHubSettingsDiscordButton, Discord Support
-    Gui, Add, Button, x468 y676 w218 h42 gHubSettingsLicense vHubSettingsLicenseButton, MIT License
-    Gui, Add, Button, x706 y676 w218 h42 gHubSettingsHelpCenter vHubSettingsHelpCenterButton, Help Center
+    Gui, Add, Button, x230 y676 w184 h42 gHubSettingsDiscord vHubSettingsDiscordButton, Discord Support
+    Gui, Add, Button, x424 y676 w184 h42 gHubSettingsLicense vHubSettingsLicenseButton, MIT License
+    Gui, Add, Button, x618 y676 w184 h42 gHubSettingsHistory vHubSettingsHistoryButton, History of LLARS
+    Gui, Add, Button, x812 y676 w184 h42 gHubSettingsHelpCenter vHubSettingsHelpCenterButton, Help Center
     ; Color-accented, text-first About strip, below (not inside) Community & License.
     ; Native controls supply the subtle color; no giant background illustration.
     Gui, Add, Text, x214 y740 w795 h82 Disabled BackgroundEFF8F4 vHubSettingsAboutPanel
@@ -424,13 +428,15 @@ LLARS_HubBuild()
     Gui, Font, s9 Bold c152039, Segoe UI
     Gui, Add, Button, x855 y356 w168 h27 gSelectorOpenConfig vHubPreviewReviewConfig, Review Configuration
     Gui, Font, s10 Bold c40546A, Segoe UI
-    Gui, Font, s11 Norm c152039, Segoe UI
+    Gui, Font, % "s" . (11 + readerDelta) . " Norm c152039", Segoe UI
     ; One scrollable reader keeps the original Setup text emphasis across tabs.
     LLARS_HubPreviewReaderRich := !!richModule
     if (LLARS_HubPreviewReaderRich)
         Gui, Add, Custom, ClassRICHEDIT50W x621 y385 w402 h379 +0x844 +VScroll vHubPreviewReader hwndLLARS_HubPreviewReaderHwnd
     else
         Gui, Add, Edit, x621 y385 w402 h379 ReadOnly +VScroll -WantReturn -E0x200 vHubPreviewReader hwndLLARS_HubPreviewReaderHwnd BackgroundFFFFFF,
+    if (LLARS_HubPreviewReaderRich && readerDelta != 0)
+        LLARS_LauncherReaderFormat(LLARS_HubPreviewReaderHwnd, 11 + readerDelta)
     ; Accept full imported instructions in both reader types.
     DllCall("user32\SendMessageW", "Ptr", LLARS_HubPreviewReaderHwnd, "UInt", 0x00C5, "Ptr", 500000, "Ptr", 0)
     Gui, Font, s10 Bold c152039, Segoe UI
@@ -450,8 +456,8 @@ LLARS_HubBuild()
     OnMessage(0x0232, "WM_EXITSIZEMOVE")
     OnMessage(0x007E, "WM_DISPLAYCHANGE")
     LLARS_HubRecentRefresh()
-    LLARS_HubFilter()
-    LLARS_HubPage("Home")
+    LLARS_LauncherApplyListFont(LLARS_LauncherPref("list_delta"))
+    startFocus := LLARS_LauncherStartPage()
     if LLARS_SelectorLoadWindowPosition(posX, posY)
         showWhere := "w1040 h824 x" . posX . " y" . posY
     else
@@ -464,24 +470,24 @@ LLARS_HubBuild()
     LLARS_VisualMainIcon(LLARSSelectorHwnd, A_ScriptDir)
     CheckPOS(LLARSSelectorHwnd)
     LLARS_SelectorSavePosition(LLARSSelectorHwnd)
-    GuiControl, 1:Focus, HubNavHome
     LLARS_HubPaintActionButtons()
     LLARS_VisualPaintReady(LLARSSelectorHwnd)
+    ; A direct Library startup must render the reader after the first visible
+    ; window paint, just like navigation from Home.
+    if (LLARS_HubCurrentPage = "Library")
+        LLARS_HubPage("Library")
+    GuiControl, 1:Focus, %startFocus%
 }
 
 LLARS_HubPage(page)
 {
-    global LLARS_HubCurrentPage, LLARS_HubSelected, LLARS_HubGuideRich
+    global LLARS_HubCurrentPage, LLARS_HubSelected
     global LLARS_HubPreviewReaderDocument, LLARSTools
     ; Only left-rail pages exist. No script selection or save operation may
     ; create a standalone Script Details/Results page.
     if (page != "Home" && page != "Library" && page != "Settings" && page != "Tools")
         page := "Library"
     LLARS_HubCurrentPage := page
-    if (page = "Home")
-        LLARS_HubRecentRefresh()
-    if (page = "Tools")
-        LLARS_HubToolsRefresh()
     if (page = "Library")
     {
         GuiControlGet, chosenLibraryView, 1:, SelectorView
@@ -506,7 +512,7 @@ LLARS_HubPage(page)
         , "HubHomeSafeTitle", "HubHomeSafeDescription", "HubHomeLocalTitle", "HubHomeLocalDescription"]
     library := ["HubLibrarySurface", "HubLibraryTitle", "HubLibrarySubtitle", "SelectorSearch", "HubLibraryClear", "SelectorView", "SelectorCategory", "SelectorDifficulty", "SelectorScriptFamily", "HubLibraryLV", "HubLibraryCount", "HubDifficultyLegendTitle", "HubLibraryLegendEasy", "HubLibraryLegendIntermediate", "HubLibraryLegendHard", "HubLegendMarkerEasy", "HubLegendMarkerIntermediate", "HubLegendMarkerHard", "HubLibraryEmpty", "HubPreviewFavorite", "HubPreviewLaunch", "HubPreviewDivider", "HubPreviewDividerTop", "HubPreviewName", "HubPreviewSource", "HubPreviewCategory", "HubPreviewRequiresLabel", "HubPreviewDifficultyEasy", "HubPreviewDifficultyIntermediate", "HubPreviewDifficultyHard", "HubPreviewAuthor", "HubPreviewTabOverview", "HubPreviewTabGuide", "HubPreviewTabInfo", "HubPreviewLineOverview", "HubPreviewLineGuide", "HubPreviewLineInfo", "HubPreviewDescHead", "HubPreviewGuideHead", "HubPreviewInfoHead", "HubPreviewExport", "HubPreviewEdit", "HubPreviewCheckGitHub", "HubPreviewNotes", "HubPreviewReviewConfig", "HubPreviewReader", "HubPreviewConfig"]
     tools := ["HubToolsTitle", "HubToolsIntro", "HubToolsCount", "HubToolsFilterLabel", "HubToolsSearch", "HubToolsClear", "HubToolsTypeFilter", "HubToolsLV", "HubToolsEmpty", "HubToolsName", "HubToolsType", "HubToolsStatus", "HubToolsPathLabel", "HubToolsPath", "HubToolsTabOverview", "HubToolsTabInstructions", "HubToolsTabFileInfo", "HubToolsTabLineOverview", "HubToolsTabLineInstructions", "HubToolsTabLineFileInfo", "HubToolsHeading", "HubToolsReader", "HubToolsEdit", "HubToolsOpenFolder", "HubToolsCopyPath", "HubToolsLaunch", "HubToolsDivider"]
-    settings := ["HubSettingsSurface", "HubSettingsTitle", "HubSettingsIntro", "HubSettingsLine", "HubSettingsPersonalTitle", "HubSettingsAppearance", "HubSettingsAppearanceNote", "HubSettingsInputTitle", "HubSettingsInputButton", "HubSettingsInputNote", "HubSettingsSharedTitle", "HubSettingsHotkeysButton", "HubSettingsTargetingWideButton", "HubSettingsConfigButton", "HubSettingsBackupButton", "HubSettingsMaintainTitle", "HubSettingsVerifyButton", "HubSettingsUpdateButton", "HubSettingsFolderButton", "HubSettingsHelpTitle", "HubSettingsDiscordButton", "HubSettingsLicenseButton", "HubSettingsHelpCenterButton", "HubSettingsAboutPanel", "HubSettingsAboutBorder", "HubSettingsAboutTop", "HubSettingsAboutDivider", "HubSettingsAboutTitle", "HubSettingsAboutAccent", "HubSettingsAboutText", "HubSettingsAboutText2", "HubSettingsAboutLine3", "HubSettingsAboutLine4"]
+    settings := ["HubSettingsSurface", "HubSettingsTitle", "HubSettingsIntro", "HubSettingsLine", "HubSettingsPersonalTitle", "HubSettingsAppearance", "HubSettingsPreferencesButton", "HubSettingsResetButton", "HubSettingsInputTitle", "HubSettingsInputButton", "HubSettingsInputNote", "HubSettingsSharedTitle", "HubSettingsHotkeysButton", "HubSettingsTargetingWideButton", "HubSettingsConfigButton", "HubSettingsBackupButton", "HubSettingsMaintainTitle", "HubSettingsVerifyButton", "HubSettingsUpdateButton", "HubSettingsFolderButton", "HubSettingsSystemButton", "HubSettingsHelpTitle", "HubSettingsDiscordButton", "HubSettingsLicenseButton", "HubSettingsHistoryButton", "HubSettingsHelpCenterButton", "HubSettingsAboutPanel", "HubSettingsAboutBorder", "HubSettingsAboutTop", "HubSettingsAboutDivider", "HubSettingsAboutTitle", "HubSettingsAboutAccent", "HubSettingsAboutText", "HubSettingsAboutText2", "HubSettingsAboutLine3", "HubSettingsAboutLine4"]
     for _, item in home
     {
         if (page = "Home")
@@ -541,9 +547,7 @@ LLARS_HubPage(page)
     LLARS_HubRefreshButtons()
     LLARS_HubPaintActionButtons()
     if (page = "Tools")
-    {
-        LLARS_HubToolsShowSelected()
-    }
+        LLARS_HubToolsRefresh()
     if (page = "Library")
     {
         ; Full-window LLARS_VisualPaintReady uses RDW_ERASE|RDW_ALLCHILDREN.
@@ -653,7 +657,7 @@ LLARS_HubToolsSortClick(column)
 
 LLARS_HubToolsRefresh(pick := 0)
 {
-    global LLARSTools, LLARS_HubToolsSelected, LLARS_HubToolsTab
+    global LLARSTools, LLARS_HubToolsSelected, LLARS_HubToolsTab, LLARS_HubCurrentPage
     global LLARS_HubToolsRowMap, LLARS_HubToolsUpdating, LLARS_HubToolsSortColumn, LLARS_HubToolsSortDescending
     LLARS_ToolsLoad()
     count := LLARSTools.Length()
@@ -722,14 +726,15 @@ LLARS_HubToolsRefresh(pick := 0)
         heading .= "  (showing " . visible . ")"
     heading .= "    ·    Sort: " . (LLARS_HubToolsSortColumn = 1 ? "Name" : (LLARS_HubToolsSortColumn = 2 ? "Type" : "Status")) . (LLARS_HubToolsSortDescending ? " ↓" : " ↑")
     GuiControl, 1:, HubToolsCount, %heading%
-    if (visible)
-        GuiControl, 1:Hide, HubToolsEmpty
-    else
+    if (!visible)
     {
         message := count ? "No matching tools. Clear the search or choose All Types." : "No tools yet. Choose Add a Tool on the left to register your first file."
         GuiControl, 1:, HubToolsEmpty, %message%
-        GuiControl, 1:Show, HubToolsEmpty
     }
+    if (LLARS_HubCurrentPage = "Tools" && !visible)
+        GuiControl, 1:Show, HubToolsEmpty
+    else
+        GuiControl, 1:Hide, HubToolsEmpty
     if (!LLARS_HubToolsTab)
         LLARS_HubToolsTab := 1
     LLARS_HubToolsShowSelected()
@@ -761,6 +766,9 @@ LLARS_HubToolsShowSelected()
     global LLARSTools, LLARS_HubToolsSelected, LLARS_HubToolsTab
     if (!IsObject(LLARSTools) || LLARS_HubToolsSelected < 1 || LLARS_HubToolsSelected > LLARSTools.Length())
     {
+        for _, control in ["HubToolsTabLineOverview", "HubToolsTabLineInstructions", "HubToolsTabLineFileInfo"]
+            GuiControl, 1:Hide, %control%
+        GuiControl, 1:, HubToolsHeading, TOOL OVERVIEW
         GuiControl, 1:, HubToolsName, No tools registered
         GuiControl, 1:, HubToolsType,
         GuiControl, 1:, HubToolsStatus,
@@ -784,13 +792,14 @@ LLARS_HubToolsShowSelected()
 
 LLARS_HubToolsTabSwitch(tab)
 {
-    global LLARSTools, LLARS_HubToolsSelected, LLARS_HubToolsTab
+    global LLARSTools, LLARS_HubToolsSelected, LLARS_HubToolsTab, LLARS_HubCurrentPage
     LLARS_HubToolsTab := (tab >= 1 && tab <= 3) ? tab : 1
     for _, control in ["HubToolsTabLineOverview", "HubToolsTabLineInstructions", "HubToolsTabLineFileInfo"]
         GuiControl, 1:Hide, %control%
     lines := ["HubToolsTabLineOverview", "HubToolsTabLineInstructions", "HubToolsTabLineFileInfo"]
     selectedLine := lines[LLARS_HubToolsTab]
-    GuiControl, 1:Show, %selectedLine%
+    if (LLARS_HubCurrentPage = "Tools" && IsObject(LLARSTools) && LLARS_HubToolsSelected > 0 && LLARS_HubToolsSelected <= LLARSTools.Length())
+        GuiControl, 1:Show, %selectedLine%
     headings := ["TOOL OVERVIEW", "SETUP AND USAGE INSTRUCTIONS", "REGISTERED FILE INFORMATION"]
     heading := headings[LLARS_HubToolsTab]
     GuiControl, 1:, HubToolsHeading, %heading%
@@ -948,8 +957,7 @@ LLARS_HubHomeSetVisible(control, show)
         GuiControl, 1:Hide, %control%
 }
 
-; Home lists are shortcuts into the accepted Library, not an alternate
-; Script Details surface. The existing launch guard remains authoritative.
+; Home shortcuts use the same selection and launch checks as the Library.
 LLARS_HubHomeSelect(source, clickedRow := 0)
 {
     control := (source = "Recent") ? "HubRecentList" : "HubHomeFavoritesList"
@@ -1187,8 +1195,6 @@ LLARS_HubFilter()
     GuiControl, 1:, HubLibraryCount, % "Showing " . count . " of " . ScriptTotal . " scripts"
     if (count)
     {
-        GuiControl, 1:Show, HubPreviewFavorite
-        GuiControl, 1:Hide, HubLibraryEmpty
         if !LLARS_HubLibraryHighlight(LLARS_HubSelected)
         {
             LV_Modify(1, "Select Focus")
@@ -1199,8 +1205,6 @@ LLARS_HubFilter()
     else
     {
         LLARS_HubSelected := ""
-        GuiControl, 1:Hide, HubPreviewFavorite
-        GuiControl, 1:Show, HubLibraryEmpty
     }
     if (LLARS_HubCurrentPage = "Library")
         LLARS_HubPreviewUpdate()
@@ -1344,13 +1348,12 @@ LLARS_HubLibraryPointerUp(wParam, lParam, msg, hwnd)
 
 LLARS_HubSelect(name)
 {
-    global LLARS_HubSelected, LLARS_HubCurrentTab, LLARS_HubCurrentPage, LLARS_HubPreviewTab, scriptArray
+    global LLARS_HubSelected, LLARS_HubCurrentPage, LLARS_HubPreviewTab, scriptArray
     global LLARS_HubPreviewReaderDocument, LLARS_HubPreviewReaderText, LLARS_HubPreviewReaderScroll
     if !IsObject(LLARS_SelectorGetRecord(name))
         return false
     if (LLARS_HubSelected != name)
     {
-        LLARS_HubCurrentTab := 1
         LLARS_HubPreviewTab := 1
         LLARS_HubPreviewReaderDocument := ""
         LLARS_HubPreviewReaderText := ""
@@ -1585,10 +1588,10 @@ LLARS_HubPreviewActivate()
 ; One read-only document viewer for all Library tabs, with a plain fallback.
 LLARS_HubPreviewLoadReader(rec)
 {
-    global LLARS_HubPreviewTab, LLARS_HubPreviewReaderHwnd, LLARS_HubPreviewReaderRich
+    global LLARS_HubPreviewTab, LLARS_HubPreviewReaderHwnd, LLARS_HubPreviewReaderRich, LLARS_HubReaderDelta
     global LLARS_HubPreviewReaderDocument, LLARS_HubPreviewReaderText
-    global LLARS_HubPreviewReaderScroll, LLARS_HubPreviewInfoText
-    if (!IsObject(rec) || !LLARS_HubPreviewReaderHwnd)
+    global LLARS_HubPreviewReaderScroll, LLARS_HubPreviewInfoText, LLARS_HubCurrentPage
+    if (LLARS_HubCurrentPage != "Library" || !IsObject(rec) || !LLARS_HubPreviewReaderHwnd)
         return
     titleHeight := Max(46, Min(76, LLARS_SelectorDescriptionHeight(rec.Name, 395, 16, 700)))
     delta := titleHeight - 46
@@ -1611,6 +1614,8 @@ LLARS_HubPreviewLoadReader(rec)
         {
             ; Clear the previous document before formatting the selected one.
             DllCall("user32\SetWindowTextW", "Ptr", LLARS_HubPreviewReaderHwnd, "WStr", "")
+            if (LLARS_HubReaderDelta != 0)
+                LLARS_LauncherReaderFormat(LLARS_HubPreviewReaderHwnd, 11 + LLARS_HubReaderDelta)
             if (LLARS_HubPreviewTab = 3)
                 LLARS_LauncherInfoFormat(LLARS_HubPreviewReaderHwnd, text)
             else
@@ -1904,31 +1909,61 @@ LLARS_HubPersonalNotesSave(text)
 }
 
 
-; Display the exact installed license in a native LLARS reader. This window
-; does not launch Notepad, alter the license, or change Settings/About.
-LLARS_HubLicenseOpen()
+; The Settings readers share the same native window and layout. The MIT
+; license remains an exact read of the installed LICENSE file; project history
+; comes from a separate, read-only local document.
+LLARS_HubHistoryOpen()
 {
-    global LLARS_HubLicenseHwnd, LLARS_HubLicenseCloseHwnd, LLARS_HubLicenseTextHwnd
+    return LLARS_HubLicenseOpen("history")
+}
+
+LLARS_HubLicenseOpen(view := "license")
+{
+    global LLARS_HubLicenseHwnd, LLARS_HubLicenseCloseHwnd, LLARS_HubLicenseTextHwnd, LLARS_HubInfoMode
     if (LLARS_HubLicenseHwnd && DllCall("user32\IsWindow", "Ptr", LLARS_HubLicenseHwnd))
     {
-        Gui, LicenseView:Show
-        WinActivate, % "ahk_id " . LLARS_HubLicenseHwnd
-        DllCall("user32\SetFocus", "Ptr", LLARS_HubLicenseCloseHwnd, "Ptr")
-        return true
+        if (LLARS_HubInfoMode = view)
+        {
+            Gui, LicenseView:Show
+            WinActivate, % "ahk_id " . LLARS_HubLicenseHwnd
+            DllCall("user32\SetFocus", "Ptr", LLARS_HubLicenseCloseHwnd, "Ptr")
+            return true
+        }
+        ; Switching topics must not accidentally show the other document.
+        LLARS_HubLicenseClose()
     }
-    licensePath := A_ScriptDir . "\LICENSE"
-    if !FileExist(licensePath)
+    if (view = "history")
     {
-        MsgBox, 0x40030, LLARS - License, LICENSE is missing. Use Verify Files to check this installation.
+        documentPath := A_ScriptDir . "\Documentation\History of LLARS.txt"
+        readerTitle := "History of LLARS"
+        readerNote := "From personal scripts to the LLARS framework and Launcher."
+        windowTitle := "About & History of LLARS"
+    }
+    else
+    {
+        documentPath := A_ScriptDir . "\LICENSE"
+        readerTitle := "MIT License"
+        readerNote := "The full license included with this LLARS installation."
+        windowTitle := "LLARS MIT License"
+    }
+    if !FileExist(documentPath)
+    {
+        if (view = "history")
+            MsgBox, 0x40030, LLARS - History, History of LLARS is missing. Use Verify Files to check this installation.
+        else
+            MsgBox, 0x40030, LLARS - License, LICENSE is missing. Use Verify Files to check this installation.
         return false
     }
-    FileRead, licenseText, %licensePath%
-    if (ErrorLevel || licenseText = "")
+    FileRead, readerText, %documentPath%
+    if (ErrorLevel || readerText = "")
     {
-        MsgBox, 0x40030, LLARS - License, The installed LICENSE could not be read.
+        if (view = "history")
+            MsgBox, 0x40030, LLARS - History, The installed History of LLARS could not be read.
+        else
+            MsgBox, 0x40030, LLARS - License, The installed LICENSE could not be read.
         return false
     }
-    ; Launcher uses AlwaysOnTop; own the reader to it and display at the same level.
+    ; Launcher uses AlwaysOnTop; the reader is owned by its main window.
     Gui, LicenseView:New, +Owner1 +AlwaysOnTop +HwndLLARS_HubLicenseHwnd +OwnDialogs
     Gui, LicenseView:Margin, 0, 0
     Gui, LicenseView:Color, F3F6FB, FFFFFF
@@ -1936,21 +1971,21 @@ LLARS_HubLicenseOpen()
     Gui, LicenseView:Font, s21 Bold cFFFFFF, Segoe UI
     Gui, LicenseView:Add, Text, x16 y8 w728 h40 Center BackgroundTrans, LLARS
     Gui, LicenseView:Font, s11 Bold cFFFFFF, Segoe UI
-    Gui, LicenseView:Add, Text, x16 y47 w728 h26 Center BackgroundTrans, MIT License
+    Gui, LicenseView:Add, Text, x16 y47 w728 h26 Center BackgroundTrans, %readerTitle%
     LLARS_VisualCard("LicenseView", 18, 120, 724, 458)
     Gui, LicenseView:Font, s18 Bold c173E57, Segoe UI
-    Gui, LicenseView:Add, Text, x40 y137 w680 h35 BackgroundTrans, MIT License
+    Gui, LicenseView:Add, Text, x40 y137 w680 h35 BackgroundTrans, %readerTitle%
     Gui, LicenseView:Font, s9 Norm c526783, Segoe UI
-    Gui, LicenseView:Add, Text, x40 y180 w680 h24 BackgroundTrans, The full license included with this LLARS installation.
+    Gui, LicenseView:Add, Text, x40 y180 w680 h24 BackgroundTrans, %readerNote%
     Gui, LicenseView:Font, s10 Norm c24324A, Consolas
-    Gui, LicenseView:Add, Edit, x40 y215 w680 h335 ReadOnly +VScroll -HScroll -WantReturn +HwndLLARS_HubLicenseTextHwnd, %licenseText%
+    Gui, LicenseView:Add, Edit, x40 y215 w680 h335 ReadOnly +VScroll -HScroll -WantReturn +HwndLLARS_HubLicenseTextHwnd, %readerText%
     Gui, LicenseView:Font, s10 Bold c24324A, Segoe UI
     Gui, LicenseView:Add, Button, x596 y594 w124 h40 gLLARSLicenseClose +HwndLLARS_HubLicenseCloseHwnd, Close
-    Gui, LicenseView:Show, w760 h650 Center, LLARS MIT License
+    Gui, LicenseView:Show, w760 h650 Center, %windowTitle%
+    LLARS_HubInfoMode := view
     LLARS_VisualFinish("LicenseView")
     LLARS_VisualRegisterButton(LLARS_HubLicenseCloseHwnd, "Close", true)
-    ; The read-only Edit receives first focus on Show and may select its entire
-    ; contents. Deselect and focus Close instead, without touching LICENSE.
+    ; Do not leave the reader text selected on opening. Focus Close instead.
     DllCall("user32\SendMessageW", "Ptr", LLARS_HubLicenseTextHwnd, "UInt", 0xB1, "Ptr", 0, "Ptr", 0)
     DllCall("user32\SendMessageW", "Ptr", LLARS_HubLicenseTextHwnd, "UInt", 0x115, "Ptr", 6, "Ptr", 0)
     WinActivate, % "ahk_id " . LLARS_HubLicenseHwnd
@@ -1960,7 +1995,10 @@ LLARS_HubLicenseOpen()
 
 LLARS_HubLicenseClose()
 {
-    global LLARS_HubLicenseHwnd
+    global LLARS_HubLicenseHwnd, LLARS_HubLicenseCloseHwnd, LLARS_HubLicenseTextHwnd, LLARS_HubInfoMode
     Gui, LicenseView:Destroy
     LLARS_HubLicenseHwnd := 0
+    LLARS_HubLicenseCloseHwnd := 0
+    LLARS_HubLicenseTextHwnd := 0
+    LLARS_HubInfoMode := ""
 }

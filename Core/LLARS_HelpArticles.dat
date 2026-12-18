@@ -175,7 +175,7 @@ See [Window Targeting](#/article/window-targeting), [Input Settings](#/article/i
 - [Window Targeting and focus](#/article/window-targeting)
 - [Troubleshooting home](#/article/troubleshooting)
 - [Input Settings: AHI and Standard input](#/article/input-settings)
-launcher-tourThe Launcher: a complete tourLauncherAll main Launcher areas and how they relate.library-list,tools-overview,settings-mapThe left navigation groups different workflows. **Home** provides a starting point and recent/favorite shortcuts. **Script Library** is the main searchable catalog. **Favorites** and **My Scripts** are library views, not separate script engines.
+launcher-tourThe Launcher: a complete tourLauncherAll main Launcher areas and how they relate.library-list,tools-overview,settings-map,launcher-preferences,system-information,reset-preferences,header-appearanceThe left navigation groups different workflows. **Home** provides a starting point and recent/favorite shortcuts. **Script Library** is the main searchable catalog. **Favorites** and **My Scripts** are library views, not separate script engines.
 
 ## Scripts
 - **Add a Script:** import an existing compatible script or package.
@@ -190,7 +190,7 @@ See [Window Targeting](#/article/window-targeting), [Input Settings](#/article/i
 - **My Tools** searches, filters, sorts and previews your registered tools. Selection is not execution.
 
 ## Settings
-Input Settings, Global Hotkeys, Window Targeting, configuration, backup, file verification, releases, project folder, community and the offline **Help Center** are under Settings. The About information remains separate.
+Launcher Preferences, Appearance Settings, Reset Preferences, Input Settings, Global Hotkeys, Window Targeting, backups, System Information, file verification, releases, the project folder and the offline **Help Center** are under Settings. The MIT License and History of LLARS are also available there.
 
 See [Library tables](#/article/library-list), [Tools and Apps](#/article/tools-overview), [Settings map](#/article/settings-map).
 
@@ -297,17 +297,17 @@ See [Add a Script](#/article/add-script), [Personal files](#/article/personal-da
 - [Add a Script: import safely](#/article/add-script)
 - [Security, privacy and imported code](#/article/security)
 - [Where your data is stored](#/article/personal-data)
-settings-mapSettings: every major controlLauncherFind appearance, input, targeting, backup, maintenance and community actions.input-settings,window-targeting,backup-restore,verify-filesThe Launcher **Settings & Support** page is grouped by purpose:
+settings-mapSettings: every major controlLauncherFind appearance, input, targeting, backup, maintenance and community actions.input-settings,window-targeting,backup-restore,verify-files,launcher-preferences,reset-preferences,system-information,header-appearanceThe Launcher **Settings & Support** page is grouped by purpose:
 
 | Area | Controls |
 |---|---|
-| Appearance | Header Appearance |
+| Personalization | Appearance Settings; Launcher Preferences; Reset Preferences |
 | Input & Controls | Input Settings |
 | LLARS-wide Configuration | Global Hotkeys; Window Targeting; View LLARS Config; Backup Config + Notes |
-| Maintenance | Verify LLARS Files; Latest Releases; Project Folder |
-| Community & License | Discord Support; MIT License; **Help Center** |
+| Maintenance | Verify LLARS Files; Latest Releases; Project Folder; System Information |
+| Community & About | Discord Support; MIT License; History of LLARS; Help Center |
 
-**About LLARS** displays the existing author/local-first information and is unchanged by this Help Center update.
+Use [Launcher Preferences](#/article/launcher-preferences) to choose the startup page and window behavior. [Appearance Settings](#/article/header-appearance) controls header artwork and reading/list text size. [Reset Preferences](#/article/reset-preferences) restores selected preference groups without replacing your script data. [System Information](#/article/system-information) shows a local diagnostic report.
 
 The Help Center is an offline read-only reference. Opening articles never starts a script, installs a driver, changes a preference or launches a registered tool.
 
@@ -316,12 +316,90 @@ The Help Center is an offline read-only reference. Opening articles never starts
 - [Window Targeting and focus](#/article/window-targeting)
 - [Backup Config + Notes and restore](#/article/backup-restore)
 - [Verify LLARS Files and repair a release](#/article/verify-files)
-header-appearanceLauncher header appearanceLauncherChoose among the bundled header designs.settings-map,verify-filesOpen **Settings → Header Appearance** to choose a bundled header design. This affects the look of the Launcher, not the active script's logic or input coordinates.
+header-appearanceAppearance Settings: headers and Launcher textLauncherChoose artwork, rotation and readable text sizes for the Launcher.header appearance, banner, artwork, fixed, sequential, random, font, text size, list, reader, accessibilitysettings-map,verify-files,launcher-preferences,reset-preferencesOpen **Settings → Appearance Settings** to choose the header artwork and Launcher text sizes.
 
-All bundled header art remains inside `Assets/UI`. Missing images can be checked via **[Verify LLARS Files](#/article/verify-files)**. If a theme change appears to have no effect, close and reopen the Launcher to distinguish a saved preference from an incomplete redraw.
+## Header artwork
+- **Sequential:** rotate in order through the available header designs.
+- **Random:** select an available design at random on a new session.
+- **Fixed:** keep the selected design. Choosing another design in the drop-down switches to Fixed and refreshes its preview.
+
+The selected header is saved in the shared configuration. The already drawn Launcher keeps its current banner; a new header session uses the saved setting. Header Appearance also remains available from a script's Setup menu.
+
+## Reading and list text
+- **Script and tool reading panes:** Smaller, Default, Large, Extra large. Applies to the Script Library reader and the My Tools information and instruction panes.
+- **Script and tool lists:** Smaller, Default, Large. Applies to the Script Library and My Tools list rows. Larger text may show fewer rows; long labels may be truncated in narrow columns.
+- Compare the two previews independently. List rows use 9 pt, 10 pt or 12 pt.
+
+Click **Save Appearance** to update list rows immediately. Open Script Library or My Tools to see the change. Reopen Launcher to apply reading pane changes. Cancel leaves saved settings unchanged. Help Center has its own A- / A+ controls.
+
+All artwork remains inside `Assets/UI`. Missing images can be checked via [Verify LLARS Files](#/article/verify-files). If you cannot see a change, reopen Launcher and check the preference.
 
 ## Continue exploring
+- [Launcher Preferences](#/article/launcher-preferences)
+- [Reset Preferences](#/article/reset-preferences)
 - [Settings: every major control](#/article/settings-map)
+launcher-preferencesLauncher Preferences: startup and window behaviorLauncherChoose the opening page, remember filters or window position, control topmost and exit confirmation.preferences, startup page, last visited, favorites, topmost, always on top, filters, window position, confirm exitsettings-map,launcher-tour,header-appearance,reset-preferences,shared-configOpen **Settings → Launcher Preferences**. The dialog controls the Launcher only, not how an individual script runs.
+
+## Startup and browsing
+Choose Home, Script Library, Favorites, My Scripts, My Tools, Settings or Last visited page. Last visited page remembers the destination when you close Launcher or open a script. The new startup selection takes effect the next time Launcher opens.
+
+**Remember Library and My Tools filters** saves the last selected category, setup difficulty, Standard/MES filter, and My Tools file type on normal exit or when opening a script. Search text is not saved. The startup page determines whether the Script Library displays All Scripts, Favorites or My Scripts. If a saved category no longer exists, Launcher uses All Categories.
+
+## Window behavior
+- **Remember Launcher window position:** start at the last saved position. Turn it off to start centered. Launcher still checks monitor bounds.
+- **Keep Launcher above other windows:** toggle its topmost behavior. This does not change the separate script windows or targeting settings.
+- **Ask before closing Launcher:** enable a confirmation when you select Exit LLARS or press Escape in Launcher. Canceling the confirmation leaves Launcher open.
+
+Click **Save Preferences** to store the choices. Cancel closes the dialog without saving. A backup of LLARS Config.ini includes the saved preferences.
+
+## Example
+To open straight to Favorites on a laptop, choose Favorites as the startup page and disable Remember Launcher window position. Save, close Launcher and reopen it. Its script configuration files and favorites are not altered.
+
+## Continue exploring
+- [Appearance Settings](#/article/header-appearance)
+- [Reset Preferences](#/article/reset-preferences)
+- [System Information](#/article/system-information)
+reset-preferencesReset Preferences: restore selected defaultsMaintenanceReset Launcher settings, appearance or window positions without losing scripts or their configuration.reset, defaults, restore, launcher, preferences, positions, appearancesettings-map,launcher-preferences,header-appearance,backup-restore,shared-configOpen **Settings → Reset Preferences**. Choose one or more groups and click **Reset Selected**. Confirm the prompt to apply the reset.
+
+| Group | What changes |
+|---|---|
+| Launcher behavior and saved filters | Home startup page; no saved filters; remembers position; topmost on; exit confirmation off. Clears remembered category, difficulty, variant and tool-type filters. |
+| Appearance settings | Sequential header rotation and default reading/list text sizes. |
+| Saved window positions | Centers Launcher and sets the script and Developer Mode GUI positions back to the shipped defaults (0, 0). |
+
+List text resets immediately. Startup and reading pane changes take effect the next time Launcher opens. The Launcher position is centered immediately when that option is selected.
+
+## What is not reset?
+This action is not a factory reset of LLARS. It does not delete or change your scripts, script-local Config.ini values, shared hotkeys, input backend, window targeting, favorites, recently viewed scripts, tools, notes, or Help Center bookmarks and reading history.
+
+Cancel or choose No at the confirmation prompt to leave all settings unchanged. If the configuration could not be saved, the existing file is kept.
+
+## Example
+If Launcher opens off-screen after switching monitors, choose only Saved window positions. This restores the window positions without changing artwork, hotkey assignments or other preferences.
+
+## Continue exploring
+- [Launcher Preferences](#/article/launcher-preferences)
+- [Appearance Settings](#/article/header-appearance)
+- [Backup Config + Notes and restore](#/article/backup-restore)
+system-informationSystem Information and local support reportMaintenanceInspect LLARS version, AutoHotkey, Windows build, monitor layout, DPI, memory, input backend and Launcher preferences.system information, diagnostic, report, copy, windows, build, DPI, monitor, resolution, architecture, AutoHotInterceptionsettings-map,verify-files,input-settings,troubleshooting-evidence,coordinate-referenceOpen **Settings → System Information** to view a local snapshot.
+
+The report shows:
+- LLARS version, number of script library entries, AutoHotkey version and interpreter bitness.
+- Windows version, build, edition, architecture, processor count and physical memory where available.
+- Monitor count, primary display, desktop coordinate bounds and the system DPI reported to the Launcher process.
+- Configured input backend, active Launcher route, driver registration and AHI runtime file presence.
+- Current Launcher behavior preferences.
+
+**Refresh** reads the current values again. **Copy Report** copies the visible report to the clipboard; you decide whether to share it. The report does not include your user name, computer name, installation paths or input device identifiers.
+
+## Interpreting the report
+A negative monitor coordinate is normal when a monitor sits to the left or above the primary display. The DPI shown is the system DPI reported to Launcher, not a measurement of every monitor's scaling. AHI file presence is not proof that its driver or routes are working. Use [Input Settings](#/article/input-settings) for route details or [Verify LLARS Files](#/article/verify-files) to check the installation.
+
+System Information is read-only. It does not install or repair drivers, send input, launch scripts or upload data.
+
+## Continue exploring
+- [Collect useful troubleshooting evidence](#/article/troubleshooting-evidence)
+- [Coordinates and screen alignment](#/article/config-coordinates)
 - [Verify LLARS Files and repair a release](#/article/verify-files)
 setup-workflowScript Setup and Check SetupConfigurationComplete typed settings before running and understand required fields.config-reference,first-run,troubleshooting,config-coordinates,config-colors,config-hotkeys,config-timingEach script has its own setup requirements and typically a local `Config.ini`. Open the selected script via **Open Script / Setup**, then consult its **Instructions**. The Setup UI exposes typed editors, so normal users generally do not need to hand-edit INI files.
 
@@ -451,9 +529,9 @@ API authors can use `LLARS_ConfigEnabled` and typed reads to respect conditional
 ## Continue exploring
 - [Understanding Config.ini and typed settings](#/article/config-reference)
 - [Missing or invalid configuration values](#/article/config-errors)
-shared-configShared LLARS configurationConfigurationInstallation-wide settings versus each activity script.settings-map,backup-restore,api-indexThe root **`LLARS Config.ini`** contains installation-wide preferences. Per-script files usually sit beside the `.ahk` activity script. Do not mix the two just because both filenames contain Config.
+shared-configShared LLARS configurationConfigurationInstallation-wide settings versus each activity script.settings-map,backup-restore,api-index,launcher-preferences,reset-preferencesThe root **`LLARS Config.ini`** contains installation-wide preferences. Per-script files usually sit beside the `.ahk` activity script. Do not mix the two just because both filenames contain Config.
 
-Use **Settings → View LLARS Config** to inspect shared settings. Keep a backup before editing. Advanced scripts can select the shared scope explicitly through documented configuration API parameters; the usual default is the script scope.
+Use **Settings → View LLARS Config** to inspect shared settings. Launcher Preferences and Appearance Settings also save their values in the `[Launcher]` section; header rotation remains in `[GUI Header]`. Use the native settings and Reset Preferences rather than editing those keys by hand. Keep a backup before editing. Advanced scripts can select the shared scope explicitly through documented configuration API parameters; the usual default is the script scope.
 
 Refer to [Settings](#/article/settings-map), [Config API](#/article/api-index) and [Backup/restore](#/article/backup-restore).
 
@@ -980,7 +1058,7 @@ Offline use is still possible for existing scripts; fetching GitHub updates requ
 3. Recover from a trusted release ZIP while **preserving user files and personal configuration**.
 4. Repeat Verify Files after repair.
 
-The Help Center assets are required in 2.4.6. If Settings reports a missing local Help Center, check `Core/LLARS_HelpCenter.ahk` and `Core/LLARS_HelpArticles.dat` and then run Verify LLARS Files.
+The offline Help Center requires both its reader and article library. If Settings reports a missing local Help Center, check `Core/LLARS_HelpCenter.ahk` and `Core/LLARS_HelpArticles.dat` and then run Verify LLARS Files.
 
 ## Continue exploring
 - [Install and launch LLARS](#/article/installation)
@@ -1195,7 +1273,7 @@ See [Which Creator API function should I use?](#/article/creator-api-choose) for
 - [Troubleshooting home](#/article/troubleshooting)
 - [Welcome to LLARS](#/article/welcome)
 - [Install and launch LLARS](#/article/installation)
-shared-config-fieldsShared Config.ini: shipped field indexReference DeskExact sections and defaults from the bundled root LLARS Config.ini.ini default hotkey targeting headers random sleepconfig-reference,global-hotkeys,settings-mapThis table shows the **shipped defaults**, not personal saved values. Settings can change these; never overwrite your own settings to troubleshoot.
+shared-config-fieldsShared Config.ini: shipped field indexReference DeskExact sections and defaults from the bundled root LLARS Config.ini.ini default hotkey targeting headers random sleepconfig-reference,global-hotkeys,settings-map,launcher-preferences,header-appearance,reset-preferencesThis table shows the **shipped defaults**, not personal saved values. Settings can change these; never overwrite your own settings to troubleshoot.
 
 ## Start
 
@@ -1280,6 +1358,20 @@ See [Which Creator API function should I use?](#/article/creator-api-choose) for
 | `window_y` | *(blank; configure when required)* |
 | `favorites` | *(blank; configure when required)* |
 | `recent` | *(blank; configure when required)* |
+| `startup_page` | `Home` |
+| `last_page` | `Home` |
+| `remember_filters` | `0` |
+| `remember_position` | `1` |
+| `always_on_top` | `1` |
+| `confirm_exit` | `0` |
+| `library_category` | `All Categories` |
+| `library_difficulty` | `All Difficulties` |
+| `library_family` | `All Types` |
+| `tools_type` | `All Types` |
+| `reader_delta` | `0` |
+| `list_delta` | `0` |
+
+The `reader_delta` value adjusts reading text in points. The `list_delta` values -1, 0 and 1 select 9, 10 and 12 pt respectively. Saved filters are used only when filter memory is enabled. Use the Launcher Preferences and Appearance Settings dialogs to change these values.
 
 ## GUI Header
 
@@ -1308,12 +1400,22 @@ For type validation see [Configuration Reference](#/article/config-reference) an
 - [Understanding Config.ini and typed settings](#/article/config-reference)
 - [Global Hotkeys](#/article/global-hotkeys)
 - [Settings: every major control](#/article/settings-map)
-dialog-message-indexLauncher and Core dialog message indexReference DeskSource-backed dialog wording and relevant troubleshooting routes.error warning dialog popup MsgBox diagnostictroubleshooting,config-errors,tools-troubleshooting,creator-troubleshooting,ahi-troubleshooting,focus-troubleshooting,startup-troubleshootingThis index collects static, literal user dialogs from the public Launcher, Creator and Core source. Some messages contain runtime-generated details and therefore have no single fixed wording. Always record the *actual message* and the current workflow when requesting help.
+dialog-message-indexLauncher and Core dialog message indexReference DeskSource-backed dialog wording and relevant troubleshooting routes.error warning dialog popup MsgBox diagnostictroubleshooting,config-errors,tools-troubleshooting,creator-troubleshooting,ahi-troubleshooting,focus-troubleshooting,startup-troubleshooting,launcher-preferences,header-appearance,reset-preferences,system-informationThis index collects static, literal user dialogs from the public Launcher, Creator and Core source. Some messages contain runtime-generated details and therefore have no single fixed wording. Always record the *actual message* and the current workflow when requesting help.
 
 **When a dialog appears:** follow its instructions, read the related troubleshooting topic, and do not retry game-facing input until the target/setup state is understood.
 
 | Source module | Literal dialog text | Start diagnosis |
 |---|---|---|
+| `Core/LLARS_LauncherPreferences.ahk` | Close the LLARS Launcher? | [Launcher Preferences](#/article/launcher-preferences) |
+| `Core/LLARS_LauncherPreferences.ahk` | Could not prepare the settings file. Check folder permissions. | [Launcher Preferences](#/article/launcher-preferences) |
+| `Core/LLARS_LauncherPreferences.ahk` | Settings could not be saved. The existing configuration was not replaced. | [Launcher Preferences](#/article/launcher-preferences) |
+| `Core/LLARS_LauncherPreferences.ahk` | Select an available header and rotation mode. | [Appearance Settings](#/article/header-appearance) |
+| `Core/LLARS_LauncherPreferences.ahk` | Appearance saved. List text has been updated. Reading panes update when Launcher reopens. | [Appearance Settings](#/article/header-appearance) |
+| `Core/LLARS_LauncherPreferences.ahk` | Select at least one group to reset. | [Reset Preferences](#/article/reset-preferences) |
+| `Core/LLARS_LauncherPreferences.ahk` | Restore the selected preference groups to their defaults? Your scripts and saved script configurations will not be changed. | [Reset Preferences](#/article/reset-preferences) |
+| `Core/LLARS_LauncherPreferences.ahk` | Selected preferences restored. Startup and reading pane changes apply when Launcher reopens. | [Reset Preferences](#/article/reset-preferences) |
+| `Core/LLARS_LauncherPreferences.ahk` | Could not copy the report. | [System Information](#/article/system-information) |
+| `Core/LLARS_LauncherPreferences.ahk` | Report copied to the clipboard. | [System Information](#/article/system-information) |
 | `LLARS Launcher.ahk` | LLARS found a previous Standard input setting that was not explicitly approved. /  / That setting has been rejected. AHI is required unless you deliberately choose Standard in Input Settings and acknowledge the warning. /  / Automation will not start if AHI is unavailable. | [Troubleshoot](#/article/troubleshooting) |
 | `LLARS Launcher.ahk` | Select a script from the list first. | [Troubleshoot](#/article/troubleshooting) |
 | `LLARS Launcher.ahk` | The selected Creator script file is missing. | [Troubleshoot](#/article/troubleshooting) |
@@ -1331,12 +1433,13 @@ For type validation see [Configuration Reference](#/article/config-reference) an
 | `LLARS Launcher.ahk` | Could not create the setup instructions file. | [Troubleshoot](#/article/troubleshooting) |
 | `LLARS Launcher.ahk` | Windows could not open the instructions in Notepad. | [Troubleshoot](#/article/troubleshooting) |
 | `LLARS Launcher.ahk` | Backup completed. Existing backups were rotated by LLARS's standard backup tool. | [Troubleshoot](#/article/troubleshooting) |
-| `LLARS Launcher.ahk` | LICENSE is missing. Use Verify Files to check this installation. | [Troubleshoot](#/article/troubleshooting) |
+| `Core/LLARS_LauncherUI.ahk` | LICENSE is missing. Use Verify Files to check this installation. | [Verify LLARS Files](#/article/verify-files) |
+| `Core/LLARS_LauncherUI.ahk` | The installed LICENSE could not be read. | [Verify LLARS Files](#/article/verify-files) |
+| `Core/LLARS_LauncherUI.ahk` | History of LLARS is missing. Use Verify Files to check this installation. | [Verify LLARS Files](#/article/verify-files) |
+| `Core/LLARS_LauncherUI.ahk` | The installed History of LLARS could not be read. | [Verify LLARS Files](#/article/verify-files) |
 | `LLARS Launcher.ahk` | Select an existing .ahk file to continue. | [Troubleshoot](#/article/troubleshooting) |
 | `LLARS Launcher.ahk` | The Script Generator is missing from the Templates folder. | [Troubleshoot](#/article/troubleshooting) |
 | `LLARS Launcher.ahk` | Could not open the Script Generator. Check that AutoHotkey and the Templates folder are available. | [Troubleshoot](#/article/troubleshooting) |
-| `LLARS Launcher.ahk` | The selected header is unavailable. Please reopen Header Style. | [Troubleshoot](#/article/troubleshooting) |
-| `LLARS Launcher.ahk` | Preference saved. Your active session keeps its current header; the next launch uses the new setting. | [Troubleshoot](#/article/troubleshooting) |
 | `LLARS Launcher.ahk` | Could not open the script's Config.ini. | [Troubleshoot](#/article/troubleshooting) |
 | `LLARS Launcher.ahk` | The selected script is missing or outside the supported script folders. | [Troubleshoot](#/article/troubleshooting) |
 | `LLARS Launcher.ahk` | Edit Import is available for managed imports. The Script Generator manages Creator project metadata. | [Troubleshoot](#/article/troubleshooting) |
