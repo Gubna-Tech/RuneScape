@@ -3151,9 +3151,7 @@ Gui Dev: Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true
 Gui Dev: Font, % LLARS_ThemeFont("s14 Bold cFFFFFF"), Segoe UI
 Gui Dev: Add, Text, x5 y4 w550 h24 Center BackgroundTrans, LLARS
 Gui Dev: Font, % LLARS_ThemeFont("s10 Bold cDCE7F4"), Segoe UI
-Gui Dev: Add, Text, x5 y28 w550 h18 Center BackgroundTrans, Developer Mode
-Gui Dev: Font, % LLARS_ThemeFont("s10 Bold cDCE7F4"), Segoe UI
-Gui Dev: Add, Text, x5 y45 w550 h18 Center BackgroundTrans, %scriptname%
+Gui Dev: Add, Text, x5 y30 w550 h30 Center BackgroundTrans, % "Developer Mode — " . scriptname
 
 if (LLARS_RUNNING)
 {
@@ -3352,9 +3350,7 @@ Gui Dev: Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true
 Gui Dev: Font, % LLARS_ThemeFont("s14 Bold cFFFFFF"), Segoe UI
 Gui Dev: Add, Text, x5 y4 w550 h25 Center BackgroundTrans, LLARS
 Gui Dev: Font, % LLARS_ThemeFont("s10 Bold cDCE7F4"), Segoe UI
-Gui Dev: Add, Text, x5 y29 w550 h18 Center BackgroundTrans, Developer Mode - Lightweight
-Gui Dev: Font, % LLARS_ThemeFont("s10 Bold cDCE7F4"), Segoe UI
-Gui Dev: Add, Text, x5 y47 w550 h18 Center BackgroundTrans, %scriptname%
+Gui Dev: Add, Text, x5 y30 w550 h30 Center BackgroundTrans, % "Developer Mode - Lightweight — " . scriptname
 
 Gui Dev: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 
@@ -3488,9 +3484,7 @@ LLARS_VisualCard("Audit", 12, 378, 516, 43)
 Gui Audit: Font, % LLARS_ThemeFont("s14 Bold cFFFFFF"), Segoe UI
 Gui Audit: Add, Text, x5 y5 w530 h26 Center BackgroundTrans, LLARS
 Gui Audit: Font, % LLARS_ThemeFont("s11 Bold cDCE7F4"), Segoe UI
-Gui Audit: Add, Text, x5 y30 w530 h19 Center BackgroundTrans, Timing Audit
-Gui Audit: Font, % LLARS_ThemeFont("s10 Norm cDCE7F4"), Segoe UI
-Gui Audit: Add, Text, x5 y51 w530 h19 Center BackgroundTrans, Last 500 audit actions. Newest first.
+Gui Audit: Add, Text, x5 y36 w530 h27 Center BackgroundTrans, Timing Audit — latest 500 actions (newest first)
 Gui Audit: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui Audit: Add, Text, x20 y87 w42 h22 +0x200, Filter:
 Gui Audit: Add, Edit, x64 y86 w326 h23 gDeveloperTimingAuditFilterChanged vDeveloperTimingAuditFilter

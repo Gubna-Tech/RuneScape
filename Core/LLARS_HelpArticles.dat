@@ -190,7 +190,7 @@ See [Window Targeting](#/article/window-targeting), [Input Settings](#/article/i
 - **My Tools** searches, filters, sorts and previews your registered tools. Selection is not execution.
 
 ## Settings
-Launcher Preferences, Appearance Settings, Reset Preferences, Input Settings, Global Hotkeys, Window Targeting, backups, System Information, file verification, releases, the project folder and the offline **Help Center** are under Settings. The MIT License and History of LLARS are also available there.
+Launcher Preferences, Appearance Settings, Reset Preferences, Input Settings, Global Hotkeys, Window Targeting, backups, System Information, file verification, releases, the project folder and the offline **Help Center** are under Settings. The MIT License and History of LLARS are also available there. Both open in a formatted, scrollable reader that follows the Launcher reading-text size and current color theme. Viewing either document does not edit the installed file.
 
 See [Library tables](#/article/library-list), [Tools and Apps](#/article/tools-overview), [Settings map](#/article/settings-map).
 
@@ -636,7 +636,7 @@ Developer Mode displays **commanded** path geometry; it is not proof of physical
 
 ## Tune movement
 Open [Movement Studio](#/article/naturalclick-studio) in Launcher Settings to adjust movement, compare paths and save repeatable tests.
-naturalclick-studioMovement StudioInput & TargetingPreview mouse paths, change movement and compare saved tests before applying anything.mouse movement studio naturalclick controls tuning test guide preview pathsstudio-controls,studio-paths,studio-compare,studio-profiles,input-settings## Start here
+naturalclick-studioMovement StudioInput & TargetingPreview mouse paths, change movement and compare saved tests before applying anything.mouse movement studio naturalclick controls tuning test guide preview pathsstudio-controls,studio-paths,studio-compare,studio-profiles,input-settings,studio-analysis,studio-test-conditions,studio-graph-settings,studio-inspector,studio-validation,studio-exports## Start here
 Open **Launcher > Settings > Input & Controls > Movement Studio**. Studio previews planned movements on the dark canvas without moving or clicking your mouse. Orange is LLARS Original and teal is your current draft.
 1. **Essentials** is the starting page. Adjust **Speed**, **Curvature** or **Smoothness**. The preview updates as you make changes. Set a value to 100% to restore its original behavior.
 2. Choose a direction, distance and path count above the preview. For example, select Horizontal, 150 px and 10 paths.
@@ -647,14 +647,20 @@ Open **Launcher > Settings > Input & Controls > Movement Studio**. Studio previe
 ## Where are the other controls?
 - **Path shape** contains all seven controls for the shape of the path. **Timing** contains all four travel-time controls. Values shared with Essentials are the same settings. Changing pages never resets an adjustment.
 - **Profile actions** contains Save as new profile, Save to selected profile, Rename, Delete, Import, Export and Reload active settings.
-- **Show graphs** is checked by default when there is room for the speed and acceleration plots. **Expand preview** opens the larger inspection view.
+- **Show graphs** is checked by default when there is room for the speed and acceleration plots. **Expand preview** opens the larger inspection view. **Tools...** opens the analysis, test setup, graph configuration, inspection, validation and export tools from either preview.
 ## What changes my scripts?
-The top-right status shows whether the preview matches your active settings or how many settings differ. Apply to Scripts changes the active values. Reload active settings in Profile actions restores the applied values for preview. Close discards unsaved edits. Your named tests and profiles remain available.
+The top-right status shows whether the preview matches your active settings or how many settings differ. Apply to Scripts changes the active values. Reload active settings in Profile actions restores the applied values for preview. Close asks whether to discard invalid or unapplied edits; closing never applies changes. Your named tests and profiles remain available.
 ## Learn more
 - [What each movement slider changes](#/article/studio-controls)
 - [Test patterns, playback and graphs](#/article/studio-paths)
 - [Saving, comparing and recalling tests](#/article/studio-compare)
 - [Profiles, sharing and restoring defaults](#/article/studio-profiles)
+- [Movement analysis dashboard and metric definitions](#/article/studio-analysis)
+- [Test conditions and batch analysis](#/article/studio-test-conditions)
+- [Graph settings and interpreting the curves](#/article/studio-graph-settings)
+- [Path Inspector: zoom, pan and individual samples](#/article/studio-inspector)
+- [Movement validation and diagnostic findings](#/article/studio-validation)
+- [Exporting preview images and test data](#/article/studio-exports)
 - [Input Settings and device routing](#/article/input-settings)
 ## Three different states: draft, saved and applied
 The editor is a safe experiment area. It reads the active movement settings when opened, but edits do not change what running scripts use. A profile is a named copy of the eleven settings; a test also retains the conditions that produced the paths. Saving either is not the same as applying a change. The bold Preview only status and red unapplied-settings count show how many slider values differ from the currently applied settings, not the number of unsaved profiles. When you reopen Studio, the editor loads the applied values and selects the applied named profile if it still exists.
@@ -665,6 +671,9 @@ Use **Reload active settings** to abandon an experiment without touching the act
 3. Restore 100%, then try Speed at 115%. Watch the graph and compare average milliseconds. An apparently similar path can take a different amount of time.
 4. Repeat at 600 px with the other values restored. A short-reach change may have little effect at this distance. Record the test conditions as well as the slider change, so that later comparisons are meaningful.
 5. Reload your baseline before trying another adjustment. If a result suits your intended workflow, save it as a profile. You can continue experimenting without applying it.
+## Analyze a test
+Open **Tools... > Movement analysis** in Studio or Expanded Preview. Choose a test and a reference. The table reports mean, minimum and maximum planned travel time; maximum estimated speed and acceleration; total travelled distance divided by total duration for average speed; straight-line distance divided by actual travelled distance for efficiency; maximum perpendicular deviation; timing coefficient of variation (population standard deviation divided by mean); and the mean count of turns of at least 30 degrees between nonzero sample steps. Turn counts can be influenced by pixel rounding and sampling.
+Differences are relative percentages, not percentage points. A positive difference means the selected measurement is higher than the reference, not necessarily better. Differences are available only for the same direction, path count, random seed and ordered endpoints. An unavailable or zero reference is shown as N/A rather than dividing by zero. The Analysis window is read-only; it does not apply settings or change tests.
 ## What the Studio cannot measure
 The preview works with planned points and step durations. No input device is activated and no actual window or target is clicked. It does not measure system scheduling, HID transport, target recognition, window focus, click confirmation, or application response time. A faster planned path is not a guarantee of a faster or more reliable script. The real runtime keeps its own safety bounds and uses its normal randomness. A replayed preview sequence is for comparison only, not a reusable sequence for input automation.
 If a script behaves differently after applying a profile, compare it against the original settings in a controlled environment. Check the selected input backend and target configuration separately; do not compensate for a routing or focus problem with movement sliders.
@@ -677,7 +686,22 @@ If a script behaves differently after applying a profile, compare it against the
 
 
 **Side by side is the default** when opening Movement Studio. Change **View** to Overlay, Side by side or Bend detail in either the main studio or the expanded preview. The two selectors stay synchronized.
-studio-controlsMovement Studio controlsInput & TargetingChoose which slider to adjust and see what each percentage means.speed curves curvature drift short long fine wind corridor acceleration deceleration timing smoothnessstudio-compare,studio-paths,naturalclick-studio## How to adjust one thing at a time
+
+## Which tool should I use?
+Open **Tools...** from the main Studio or Expanded Preview. The dedicated tool chooser groups its actions by purpose. Select a button to open a tool; Close or Escape returns to the preview. None of these tools applies movement settings.
+
+| What you want to learn | Where to go |
+|---|---|
+| Compare measured duration, speed, efficiency and variation | [Movement analysis](#/article/studio-analysis) |
+| Repeat a controlled test or compare many distances and angles | [Test conditions and Batch analysis](#/article/studio-test-conditions) |
+| Inspect an exact value, zoom a chart or choose a different graph | [Graph settings](#/article/studio-graph-settings) |
+| Examine a single path or point, including its coordinates and pace | [Path inspector](#/article/studio-inspector) |
+| Check the generated plan for bounds, timing and step-limit problems | [Validate movement](#/article/studio-validation) |
+| Compare each of the eleven settings with Original and Applied | [Profile comparison](#/article/studio-profiles) |
+| Save a picture, measurements, sample data or a report locally | [Export results](#/article/studio-exports) |
+
+Use **Save test** to keep repeatable experimental conditions, **Save as new profile** to keep the eleven slider values and **Apply to Scripts** only when you want those values to be active.
+studio-controlsMovement Studio controlsInput & TargetingChoose which slider to adjust and see what each percentage means.speed curves curvature drift short long fine wind corridor acceleration deceleration timing smoothnessstudio-compare,studio-paths,naturalclick-studio,studio-analysis,studio-test-conditions,studio-profiles## How to adjust one thing at a time
 Start on Essentials for the three most common adjustments. Open Path shape or Timing to access every setting. Drag a slider or type a whole number in its percentage box. Point at a setting to read its valid range and explanation in the guidance area. **100%** restores the original value. **Reset** changes one row. **Reset all** restores all eleven values for preview, including the hidden controls on the other pages.
 ## Path shape
 - **Short bend (0–180)** adds a bow to nearby movements. Try 150 px. The effect fades out by 350 px.
@@ -710,16 +734,18 @@ Acceleration changes departure pace; deceleration changes approach behavior. Com
 ## When a change seems ineffective
 First verify the correct tab and percentage box, then keep the same seed (do not select New paths). Match the distance to the control being tested. Turn off other saved comparisons temporarily and inspect one path if traces overlap. Expect some controls to interact and some settings to be limited by the planner. Return to 100% one control at a time to identify the cause; do not judge a setting from a single newly randomized path.
 
-studio-pathsStudio paths, playback and graphsInput & TargetingRead the path display and inspect individual movements.diagonal horizontal vertical custom random targets inspect graphs speed acceleration offset bend timingstudio-compare,naturalclick-studio## Choose a pattern
+## Compare the measurements, not just the shapes
+Use [Test conditions](#/article/studio-test-conditions) to lock a seed, then open [Movement analysis](#/article/studio-analysis) to compare the resulting measurements. Use [Profile comparison](#/article/studio-profiles) to distinguish the editable percentages from the applied settings; the two tables answer different questions.
+studio-pathsStudio paths, playback and graphsInput & TargetingRead the path display and inspect individual movements.diagonal horizontal vertical custom random targets inspect graphs speed acceleration offset bend timingstudio-compare,naturalclick-studio,studio-graph-settings,studio-inspector,studio-test-conditions## Choose a pattern
 **Paths** sets the number of paths from 10 to 25. Choose a distance in pixels. Full width uses the primary work area minus 100 px, up to 2400 px. Saved tests remember the actual distance.
 - **Horizontal** draws left to right in rows, starting at the top.
 - **Vertical** draws top to bottom in columns.
 - **Diagonal** varies the start, finish, direction and slope. Each movement gets a separate cell. The requested distance stays the same apart from pixel rounding.
-- **Random targets** chooses a new pair of points for each cell. **New Paths** generates a different set.
+- **Random targets** chooses a new pair of points for each cell. **New paths** generates a different set when the seed is unlocked; a locked seed repeats the same endpoints.
 - **Custom** repeats your Start X / Y and End X / Y in separate cells. X increases to the right and Y increases down. Use coordinates from 0 to 2400 with a separation of 3 to 2400 pixels. Random and Custom set distance from their endpoints.
 ## Watch or inspect
-**Play test** starts or resumes playback. The button becomes **Pause test** while playing. **Restart** plays again from the beginning. Drag the timeline to see any moment. The time readout shows the current position and total synchronized playback duration in seconds. **Show all** jumps to the end. In Bend detail it also returns to Overlay so you can see every path.
-**Show graphs** shows or hides the speed and acceleration plots. Graphs are on by default. Uncheck Show graphs for more path space. On short views graphs may be hidden automatically. **Expand preview** opens a larger view with both graphs. Change Direction, Distance, Paths, View or Compare to original directly in that window. Custom direction displays the coordinate inputs. New paths generates a fresh set. The time slider, playback controls and Inspect work without returning to the Studio. Both windows share the same preview settings. A green ring marks the start. A matching red ring appears at the finish when the path is complete. Pick a path number under **Inspect** to isolate it. Choose **All paths** to return. In Bend detail, choose **Follow playback** and press **Restart** to watch each path in order. **Back** or Escape returns to Studio.
+**Play test** starts or resumes playback. The button becomes **Pause test** while playing. **Restart** plays again from the beginning. Drag the timeline to see any moment. The time readout shows the current position and total synchronized playback duration in seconds. **Show all** jumps to the end. In Bend detail it restores your previous overview mode (Side by side or Overlay) so you can see every path.
+**Show graphs** shows or hides the configured plots. Speed and acceleration are the starting graph choices and graphs are on by default. See [Graph settings](#/article/studio-graph-settings) to choose other measures. Uncheck Show graphs for more path space. On short views graphs may be hidden automatically. **Expand preview** opens a larger view with the configured graphs if enabled. Change Direction, Distance, Paths, View or Compare to original directly in that window. Custom direction displays the coordinate inputs. New paths generates a fresh set. The time slider, playback controls and Inspect work without returning to the Studio. Both windows share the same preview settings. A green ring marks the start. A matching red ring appears at the finish when the path is complete. Pick a path number under **Inspect** to isolate it. Choose **All paths** to return. In Bend detail, choose **Follow playback** and press **Restart** to watch each path in order. **Back** or Escape returns to Studio.
 ## Read the numbers
 - **ms avg** is average planned travel time in milliseconds. **Bend** is the average of each path’s greatest sideways distance from its direct line. Lower values mean straighter paths. Inspect shows individual values.
 - **Speed** shows pixels per second. **Acceleration** shows how fast speed changes. Above the middle line the pointer speeds up. Below it the pointer slows down. The vertical marker follows playback.
@@ -733,10 +759,12 @@ Random targets selects endpoint pairs within a bounded sample area, so each row 
 The direct distance between two endpoints is not necessarily the travelled distance. A path that bends can be longer; the preview totals sum planned travel across the current test. The Bend statistic is the mean of the largest absolute perpendicular offset of each path, not the sum of all offsets or the amount of every small correction. In Bend detail the plot uses a signed sideways offset relative to the direct route, and the legend reports the inspected path instead of an average.
 The horizontal axis of the speed and acceleration plots is time within the selected path; compared traces share a duration scale. The vertical speed value represents planned pixels per second; acceleration represents a change in speed in pixels per second squared. Both are computed from sampled points and planned step durations. Rapid small changes or pixel rounding can make acceleration spiky even when the path looks relatively smooth. Compare patterns across several paths rather than treating an isolated peak as proof of a problem. The speed peak and acceleration magnitude shown in the headers are the largest displayed values for that path across the included tests; isolating one test changes the displayed scale.
 ## Understand synchronized playback
-The current-preview total travel time under the main canvas sums current path durations. The timeline instead sums the longest participating duration for each path position. When one trace finishes first, it waits at its endpoint so the next paths start together. The solid graph ends at the actual duration; the dashed continuation shows the remaining synchronized idle time. Both graphs retain the same time axis, so a faster trace is never stretched to look like a slower one. That is why the playback total can exceed the current-preview travel total. The green ring marks the beginning and the red ring appears on completion. In the expanded window, Inspect can select one path while the graph still shows the corresponding test traces.
+The current-preview total travel time under the main canvas sums current path durations. The timeline instead sums the longest participating duration for each path position. When one trace finishes first, it waits at its endpoint so the next paths start together. The solid graph ends at the actual duration; the dashed continuation shows the remaining synchronized idle time. In elapsed-time mode, the graphs retain the same time axis, so a faster trace ends earlier. Percentage mode instead compares each path at the same fraction of its own duration. That is why the playback total can exceed the current-preview travel total. The green ring marks the beginning and the red ring appears on completion. In the expanded window, Inspect can select one path while the graph still shows the corresponding test traces.
 If the graph looks flat or paths are crowded, isolate one test or use Bend detail. Increase window space or reduce the number of paths. Opening a native drop-down temporarily defers bitmap repainting while the list is visible; closing it restores the current preview. Changing conditions in either window updates the same underlying draft and comparison; Back returns to the Studio without applying anything.
 
-studio-compareSave, compare and reload testsInput & TargetingKeep up to 80 named tests and compare four at once with the current preview and original.compare side by side overlay bend detail color save test recall load delete new paths sample seedstudio-profiles,naturalclick-studio## Save a test
+## Inspect a path more closely
+The overview fits paths into the layout; it is not a literal screen-pixel view. Open **Tools... > Path inspector** to inspect a single path at uniform scale, zoom, pan, display a ruler and select individual samples. To constrain the preview to a specific simulated viewport, use [Test conditions](#/article/studio-test-conditions). For the meaning of each chart and its hover/seek controls, read [Graph settings](#/article/studio-graph-settings). [Path Inspector guide](#/article/studio-inspector).
+studio-compareSave, compare and reload testsInput & TargetingKeep up to 80 named tests and compare four at once with the current preview and original.compare side by side overlay bend detail color save test recall load delete new paths sample seedstudio-profiles,naturalclick-studio,studio-analysis,studio-test-conditions,studio-graph-settings,studio-exports## Save a test
 **Save test** records all eleven movement settings, the pattern, path count, distance, custom coordinates when used, and the random choices needed to recreate the test. Give it a unique name up to 16 characters. Short names are easier to read. The list survives closing Studio and restarting LLARS.
 ## Pick the tests to show
 Click **Saved tests** and check up to four names. Click **Show comparison**. **Clear checks** followed by **Show comparison** hides the saved paths without deleting anything. To delete a test, select its row, click **Delete selected** and confirm.
@@ -745,14 +773,14 @@ Click a name in the key to see its paths and graphs alone. Click it again to res
 ## Choose a view
 - **Overlay** puts matching paths on the same drawing. A wider orange line behind teal means both paths follow the same route there. If several tests overlap, click a name to inspect that test alone.
 - **Bend detail** magnifies one path at a time. Read left to right from start to finish, even for vertical or diagonal tests. The center line is the direct route. The numbers show sideways distance in pixels on a shared scale. Negative means left of the travel direction and positive means right. Use **Previous** and **Next** or choose **Expand preview** and select a path. The key now reports that path alone. Playback advances through the paths. This view changes only the drawing.
-- **Side by side** gives each result a separate panel. The speed and acceleration graphs share a scale so you can compare timing.
+- **Side by side** gives each result a separate panel. Each configured graph shares its scale across visible tests, so you can compare corresponding measures.
 - Different directions, line counts, distances or endpoints automatically use separate panels. A shorter test has no data for later path numbers.
 ## Repeat a test
 Open **Saved tests**, click a name and choose **Load selected**, or double-click the name. The test restores the exact slider values, count, distance and direction. The comparison checkboxes are independent of the selected row. Saved tests stay unchanged. Give an edited version a new name to save it separately.
-Changing a slider reuses the same random choices. **New Paths** replaces those choices for the current preview only. To isolate the effect of one slider, reload the same test before making edits.
+Changing a slider reuses the same random choices. **New Paths** replaces those choices when the seed is unlocked for the current preview only. To isolate the effect of one slider, reload the same test before making edits.
 [Profiles and active settings](#/article/studio-profiles) or [return to Studio](#/article/naturalclick-studio).
 ## A fair before-and-after test
-Use identical direction, path count, endpoints and random choices when the question is how one setting affects geometry or timing. Studio uses a repeatable sample sequence for preview only. Changing a slider retains the sequence; New paths changes it. Random targets also derives endpoints from that sequence, so two random sets may have different lengths and directions even if the same percentages were used.
+Use identical direction, path count, endpoints and random choices when the question is how one setting affects geometry or timing. Studio uses a repeatable sample sequence for preview only. Changing a slider retains the sequence; New paths changes it when the seed is unlocked. Random targets also derives endpoints from that sequence, so two random sets may have different lengths and directions even if the same percentages were used.
 A practical naming scheme such as Base150, Curve75150 and Speed115150 helps you remember which condition differs. Names may be at most 16 characters, begin with a letter or digit, and use letters, digits, spaces, periods, underscores and hyphens. Keep a baseline result in the list before editing. When a comparison is unclear, load the baseline, change one control and save the new version under a different name.
 ## When overlay is not appropriate
 Overlay is a comparison of matching geometry. Studio switches to side-by-side when it detects different layouts (direction, count, reach, custom endpoints or random-target sequence). The projected panes fit the available area independently: do not compare visual pixel width between separate panels as though the panes were a ruler. Instead, use average time, bend in pixels and the speed/acceleration scales.
@@ -761,7 +789,21 @@ The default comparison below the main preview reports relative average time and 
 The saved-test list holds up to 80 named tests; up to four can be included alongside Current and the optional Original comparison. A short name is preferable to a long name because the legend shares the available width among displayed tests. Loading a test and checking a test are separate actions. Loading restores that experiment's draft and conditions; checking it adds a comparison trace. Clearing checks does not delete data. Deleting a saved test does not remove a movement profile or alter applied script settings.
 Saved tests store the parameters necessary to reconstruct the preview, not screenshots or actual cursor recordings. Rebuilding a test in a later version that changes the planner can produce a different result; use the same LLARS version for strict before-and-after validation.
 
-studio-profilesStudio profiles and active settingsInput & TargetingStore a reusable movement style, share it and restore the original settings.save as import export llmotion profile reset apply active settings scriptsinput-settings,studio-compare,naturalclick-studio## Choose what to keep
+## Graph settings
+Choose **Tools... > Graph settings** in the main or expanded preview. Use speed, acceleration, distance travelled, signed lateral deviation, velocity distribution or hide either graph. One visible graph uses the whole width. Elapsed time shares the longest participating duration; dashes identify idle after a shorter sample ends. Movement completed (%) aligns each trace by its own duration; the colored playback markers may reach 100% at different times. The zoom range limits the visible interval without altering samples. Velocity distribution bins completed intervals by speed, using percent of those intervals on the vertical axis; it does not use the time zoom.
+Hover over a graph to inspect the nearest recorded sample from each participating trace, or click a time graph to seek. On a percentage graph, clicking uses the first visible trace as the time reference. A distribution graph is not a timeline. Simulated viewport dimensions are saved with new tests when enabled; older tests retain their original standard preview bounds.
+
+## Export test results
+Open **Tools... > Export results** in either preview and select an output. Choose a new filename in a local folder.
+- **Preview image (PNG)** renders the current path canvas, including its legend, visible graphs, view mode, isolated test and playback position. It does not capture your desktop.
+- **Measurements (CSV)** contains one row per path for all loaded comparison tests, including conditions, geometry, duration, speed, acceleration, turn count, planner step limits and validation result.
+- **Test data (JSON)** records the test name, seed, direction, requested reach, optional simulated viewport, eleven slider settings, actual endpoints, estimated time and sample coordinates, speed and acceleration in a versioned schema.
+- **Comparison report (Markdown)** records test conditions, summary metrics, profile values and percentage differences from LLARS Original where conditions match. Unmatched comparisons and zero references have no percentage difference.
+The numeric exports include all currently loaded comparison layers even if one is isolated in the drawing. Files are created locally and existing files are never knowingly overwritten. No internet connection or telemetry is required. Exporting does not save a profile, modify a saved test or apply any movement settings.
+
+## More detailed comparisons
+Use [Movement analysis](#/article/studio-analysis) for matched percentage differences, [Test conditions and Batch analysis](#/article/studio-test-conditions) for controlled experiments across distances, and [Graph settings](#/article/studio-graph-settings) for hover values and alternate plot types. See [Export results](#/article/studio-exports) for the exact differences between an image, a per-path CSV, raw JSON samples and a summary report.
+studio-profilesStudio profiles and active settingsInput & TargetingStore a reusable movement style, share it and restore the original settings.save as import export llmotion profile reset apply active settings scriptsinput-settings,studio-compare,naturalclick-studio,studio-analysis,studio-test-conditions## Choose what to keep
 **Save test** stores the setup needed to repeat an experiment. A **profile** stores just the eleven sliders for use with any pattern.
 ## Manage profiles
 Open **Profile actions** next to the profile selector.
@@ -794,6 +836,167 @@ For backup, close running LLARS processes before manually copying LLARS Config.i
 If a name is rejected, check length and characters and ensure it does not duplicate a profile. Active settings and LLARS Original are reserved. If the save fails, confirm LLARS Config.ini exists in the installation root and is writable. Do not delete the configuration just to clear an invalid profile.
 If a naming or export dialog opens, finish or cancel that dialog before returning to the main Studio. The dialog belongs to Movement Studio. If a saved profile appears to have no effect in an otherwise working script, load it, verify the Preview only count, select Apply to Scripts, and restart the script. Changing a profile does not alter device routing; check Input Settings if the problem concerns the input backend.
 
+## Editing and comparing
+**Undo slider change** and **Redo slider change** in Profile actions restore recent valid slider snapshots for the current editing session. Up to 60 changes are retained; smooth slider drags may be combined as one edit. Selecting a different profile or reloading active settings starts a new history. These commands do not undo a save, rename, deletion or Apply to Scripts. **Reset current category** restores every slider shown in Essentials, Path shape or Timing to 100%; shared controls also change on other tabs. Closing with invalid or unapplied values asks whether to discard the preview.
+**Duplicate selected profile** copies the selected stored values, not unsaved slider changes. Save as new profile stores the preview. **Edit profile description** saves an optional local description of up to 160 characters. A duplicate or rename carries the description to the new name. Descriptions are separate from runtime profile values and are displayed in **Compare profile settings** alongside the preview, original and applied values. The difference column shows percentage points from Original. Profile descriptions are local metadata, not part of the existing .llmotion format.
+
+## Read the Profile comparison table
+Open **Tools... > Profile comparison** from either preview, or choose **Compare profile settings** in Profile actions. Every one of the eleven controls has an Original, Preview and Applied column. Change is the preview value minus 100 percentage points. For example, Preview 125% and Applied 110% means the preview differs from Original by +25 pp and from applied settings by 15 points. The table does not calculate how much faster a path will be. It also does not save, apply or overwrite the profile. If a saved profile is selected, its local description is shown below the table. Select Close to return to your draft.
+For the actual effect of the percentages on paths, use [Movement analysis](#/article/studio-analysis) and [Profile-independent test conditions](#/article/studio-test-conditions).
+studio-analysisMovement Studio: analysis dashboardInput & TargetingRead the ten measurements, select a reference and interpret differences under matching conditions.movement analysis dashboard measurements average travel time min max duration peak speed average speed efficiency deviation timing variation coefficient of variation acceleration direction changes reference matched N/A statisticsnaturalclick-studio,studio-test-conditions,studio-graph-settings,studio-profiles,studio-validation,studio-inspector## Open the dashboard
+In Movement Studio or Expanded Preview, choose **Tools... > Movement analysis**. Generate a valid preview first. The dashboard pauses playback and uses the generated paths already loaded in the comparison. The Selected test list contains Current, LLARS Original when enabled and the saved comparisons you have included. Choose Reference to compare against one of those tests or None to read a single set of measurements.
+
+The legend's visual isolation does not delete other loaded tests. Choose the actual test name in the dashboard. The line above the table identifies the number of paths, direction, seed and simulated viewport if set.
+
+## What each measurement means
+| Measurement | Interpretation |
+|---|---|
+| Average travel time (ms) | Sum of planned travel times divided by path count. 1000 ms is one second. |
+| Minimum / maximum travel time (ms) | Shortest and longest planned durations in that set; useful for identifying the spread of results. |
+| Peak speed (px/s) | Largest estimated speed measured in any sample in the selected test. |
+| Average speed (px/s) | Total travelled distance divided by combined duration; longer-duration paths contribute proportionally. |
+| Path efficiency (%) | 100 × combined straight-line distance / combined travelled distance. 100% means a direct route; a lower number means more distance travelled. |
+| Maximum deviation (px) | Largest absolute perpendicular distance from the direct route among all paths, not the average Bend value in the main legend. |
+| Timing variation (CV, %) | Population standard deviation of the durations divided by their mean, multiplied by 100. Zero means equal durations in that sample set. |
+| Peak acceleration (px/s²) | Largest absolute magnitude of estimated acceleration or deceleration. |
+| Direction changes (avg.) | Mean count of direction changes of at least 30 degrees between nonzero sample steps. Pixel rounding can affect the count. |
+
+## Interpret the Difference column
+A relative difference is 100 × (Selected − Reference) / Reference. If the mean reference time is 500 ms and the selected time is 400 ms, the difference is −20%. This does not mean a decrease of 20 percentage points in a slider. For path efficiency, selected 95% versus reference 100% gives −5%; the efficiency values themselves differ by 5 points.
+
+The dashboard checks that the seed, direction, number of paths, ordered endpoints and simulated viewport match. If conditions differ, the absolute values remain available but Difference reads N/A. This prevents a change of distance or layout being mistaken for a profile effect. A zero reference also gives N/A rather than dividing by zero. To compare a newly loaded experiment fairly, first reload its original saved test and change only one slider.
+
+## A practical comparison
+1. Enable Compare to original, select a fixed direction and distance, then open [Test conditions](#/article/studio-test-conditions) and lock the seed.
+2. Generate the baseline, save the test, then alter one setting and open Movement analysis.
+3. Select Current and LLARS Original. Look at duration and geometry together: a time difference does not necessarily imply a shape difference.
+4. Repeat across distances or use Batch analysis. Examine an unexpectedly large deviation or abrupt turn with [Path Inspector](#/article/studio-inspector) or [Movement validation](#/article/studio-validation).
+
+These measurements describe a simulated plan. They are not a rating of movement quality, a measurement of physical hardware, or a guarantee of application response. The dashboard never moves the cursor, applies a profile or tests a live target.
+studio-test-conditionsMovement Studio: test conditions and batch analysisInput & TargetingControl test seeds and simulated viewports, repeat experiments and compare many distance/direction groups.test conditions seed reproducible lock randomization viewport screen size batch analysis samples groups distances angles horizontal vertical diagonal run stop invalid repeat same testnaturalclick-studio,studio-analysis,studio-compare,studio-inspector,studio-validation## Lock the conditions before comparing
+A test is made from a path pattern, distance or endpoints, number of paths, a preview random seed, optional simulated viewport and the eleven movement settings. The seed selects a repeatable simulated sequence. It is not a runtime input recording.
+
+In **Tools... > Test conditions**:
+1. Enter a whole-number seed from 1 to 1,000,000,000. Enable **Lock seed for New paths** if New paths should regenerate using the same seed.
+2. Optionally enable **Simulate a specific viewport** and supply width and height from 320 to 2400 pixels each. For example, 1920 × 1080 represents preview bounds of X 0–1919 and Y 0–1079.
+3. Choose **Apply conditions**. If the current distance or endpoints cannot fit the new bounds, the dialog reports the problem and restores the old valid preview. Choose a shorter distance or a larger viewport. Cancel preserves the old setup.
+
+Slider changes always reuse the current seed, whether or not the lock is selected. With the lock off, New paths changes the seed; with it on, New paths repeats it. If you change the direction, distance or number of paths, the geometry changes even if the seed stays the same. The viewport changes simulation coordinates only; it does not resize your physical display or alter the script's target configuration.
+
+For a simulated viewport, Full width follows available direction-specific extent with a margin. Horizontal and vertical fixed distances must fit the selected bounds. Diagonal endpoints are rounded to integer coordinates. Random targets chooses endpoint pairs inside the sample area; Custom uses the coordinates entered in Studio. Saved tests keep conditions as well as the slider values; saved profiles do not. [Saving and recalling tests](#/article/studio-compare).
+
+## Batch analysis without drawing hundreds of paths
+Choose **Tools... > Batch analysis**. It takes a snapshot of the current valid settings, seed and viewport when the tool opens and compares that snapshot with LLARS Original. The grouped table is separate from the on-screen preview, so there is no need to draw all the samples.
+
+- **Distances:** 75–300 px tests 75, 150 and 300. 300–1200 px tests 300, 600 and 1200. 75–1200 px tests all five distinct distances.
+- **Directions:** Horizontal, Vertical, Diagonal or All three. Diagonal uses varying simulated angles. Random targets and Custom are not included in the batch mode.
+- **Samples per combination:** 10, 25 or 50 for each profile at each selected distance and direction.
+
+Choose **Run batch**. Each row reports a direction/distance combination, N per profile, Current ms and Original ms (mean travel duration), Time delta in percent, current path efficiency and current maximum deviation in pixels. The same deterministic conditions are used for Current and Original within each row. An invalid group is marked Not valid and the completion message identifies the last problem; no invalid group is silently counted as a success.
+
+At the largest selection, five distances × three directions × 50 samples gives 750 simulated paths for Current and 750 for Original. Use **Stop batch** to stop between groups; completed rows remain visible. Rerunning starts a new table. Close the tool to return to the original preview. No actual cursor movement occurs and the batch does not change applied settings.
+
+## Read the results
+Use [Movement analysis](#/article/studio-analysis) for individual test measurements. A batch helps identify how results vary across distance and direction; it is not a score or recommendation. If you want to examine a particular row's geometry, close the batch and recreate that distance/direction in the main preview using the same seed. Then use [Path Inspector](#/article/studio-inspector) or save an individual test.
+studio-graph-settingsMovement Studio: graph settings and playbackInput & TargetingChoose chart types, time or completion axes, zoom ranges, and inspect graph values without altering the plan.graph settings speed acceleration distance travelled lateral deviation velocity distribution histograms bins graph zoom axis time elapsed percentage completed markers hover seek playback graphs hiddennaturalclick-studio,studio-paths,studio-analysis,studio-inspector,studio-compare## Choose the graphs
+In the main or expanded preview, select **Tools... > Graph settings**. Choose the Left / first graph and Right / second graph, then select Update graphs. Speed and Acceleration are the initial choices. Set either to Hidden to give the other the available width. Both Hidden removes the graphs. The main Show graphs checkbox toggles their overall visibility; use Expanded Preview if the main window is too small to show plots. Changing a graph never changes the profile or regenerates movement.
+
+## Understand the five plot types
+| Graph | What the vertical values mean |
+|---|---|
+| Speed | Estimated pace in pixels per second (px/s). |
+| Acceleration | Estimated change in speed in px/s². Positive is speeding up; negative is slowing down. |
+| Distance travelled | Accumulated travelled distance in pixels, from zero at the first point to the full path length at the finish. |
+| Lateral deviation | Signed perpendicular displacement in pixels from the direct start-to-finish line. For the direction of travel, negative is left and positive is right in screen coordinates. |
+| Velocity distribution | Share of completed equal-duration sample intervals in each of ten speed bins. The horizontal axis is speed, the vertical axis is percentage, not time. |
+
+These are planned measurements. Speed and acceleration are estimates calculated from sampled movement and durations, not physical measurements from an input device. Small pixel rounding changes can create sharp acceleration changes. Inspect several paths before interpreting a single peak.
+
+## Elapsed time or movement completed
+**Elapsed time** aligns participating paths by time in milliseconds; the longest participating path determines the common scale. Shorter traces finish sooner. Dashed continuations indicate synchronized idle after a shorter path completed, not additional generated samples. Distance and lateral deviation retain their final values during idle; speed and acceleration return to zero.
+**Movement completed (%)** aligns 0% at each path's start and 100% at its own end. This compares the stages of movement when durations differ. Markers can reach 100% at different wall-clock times. Neither mode changes the plan.
+
+The Zoom range lets you display Full movement, First half, Middle half, Last half, First quarter or Last quarter. This is the visible portion of the selected time/progress axis, not a speed modification. Distribution plots ignore the time/progress axis and zoom range because their horizontal axis represents speed bins. The y-axis and color key correspond to the participating tests; isolating a test can change the plotted scale.
+
+## Hover and seek
+Move the pointer over a graph to see the nearest sampled value for each participating trace. For an elapsed-time graph, the tooltip identifies the time and marks a shorter completed path as idle. For a percentage graph, it identifies the selected fraction. A distribution tooltip reports the bin limits and percentage of intervals in that bin.
+Click a time or completion plot to pause and seek within the displayed path; percentage seeking uses the first visible trace as its time reference. The playback marker and path preview follow the new position. Distribution plots do not seek. Use the main timeline to navigate the sequence of paths, or Expanded Preview's Inspect list to focus on a path. Click a legend entry to isolate it and click again to restore all shown traces.
+
+For exact sample coordinates and a geometrically uniform view, use [Path Inspector](#/article/studio-inspector). For aggregate metrics rather than one path's graph, use [Movement analysis](#/article/studio-analysis).
+studio-inspectorMovement Studio: Path InspectorInput & TargetingExamine a single generated path, use zoom and pan, and navigate every sample with the lower slider or pointer.path inspector inspect samples sample slider scrub click drag pan wheel scroll zoom fit actual pixels 1:1 ruler grid direction arrows speed acceleration coordinate readout reset viewnaturalclick-studio,studio-paths,studio-graph-settings,studio-analysis,studio-validation## Open a path for inspection
+Choose **Tools... > Path inspector** from the main or expanded preview. The tool pauses playback and uses the loaded generated test paths. Select Test (Current, LLARS Original or an included saved comparison) and Path to inspect its geometry. A new test/path starts at its first sample. Nothing here changes the movement profile or the underlying test.
+
+The main preview fits paths into rows, columns or cells. Path Inspector instead uses one uniform scale for both axes, so a bend, ruler and grid represent the actual simulated geometry.
+
+## Navigate the drawing
+- **Fit to view:** initially fits the path in the available plot. Zoom ranges from 5% to 1600% of that fitted scale; the percentage is not a percentage of your monitor resolution.
+- **Actual pixels (1:1):** one rendered screen pixel per simulated path pixel. Long paths may extend beyond the visible region. The zoom slider is disabled in this mode only; pan and sample navigation remain usable.
+- **Drag** inside the plot to pan. Moving the horizontal or vertical pan sliders provides an alternate way to reposition it. When zoomed in, drag the plot to bring a different portion into view.
+- **Scroll** over the plot to zoom at the pointer. Scrolling from Actual pixels switches to adjustable Fit to view zoom. At its limits, pan may be clamped to the allowed range.
+- **Reset view** selects Fit to view, 100% zoom, centered horizontal and vertical pan, and returns to sample 1. It does not reset the profile.
+
+Straight-line reference draws a direct route between the endpoints. Pixel grid and ruler show simulated distances at the current uniform scale. Direction arrows indicate travel direction, not the orientation of the screen. Green marks the start and red the endpoint. Toggle any overlay to declutter the view.
+
+## Inspect an exact sample
+Click near a plotted path point to select its nearest sample. A crosshair marks the selected location. The lower **sample slider** navigates from sample 1 to the final sample of the path. Drag the thumb to navigate the path, click the track to move by a page of samples, or focus it with Tab and use arrow keys to move one sample at a time; Home and End go to the first and last sample. The thumb, crosshair and readout describe the same selected sample. Unlike the zoom slider, this slider remains available in Actual pixels (1:1).
+
+The readout contains:
+- Sample number and total samples, such as 106 / 190.
+- Elapsed planned time since that path started (ms).
+- X and Y coordinates in simulated pixels. X increases to the right; Y increases down.
+- Estimated speed (px/s) and acceleration (px/s²) at that sample. A negative acceleration means the path is slowing.
+
+For a dense path, neighboring projected points can occupy the same screen pixel. Zoom in or use the sample slider to access individual samples without trying to click an exact pixel. A click away from the path does not select a new sample. Dragging pans rather than selecting a point.
+
+## Use path colors
+Color path by **Test color** shows the selected test's identity from the comparison legend. **Speed** assigns colors according to speed relative to that path's maximum; use the visible speed scale and the readout for precise values. **Acceleration / deceleration** distinguishes slowing, near-zero acceleration and speeding up; the bottom legend indicates the meaning of the colors. These visualization choices do not change the generated path.
+
+The inspector shows simulated points and estimated timing. For a full path time-series, use [Graph settings](#/article/studio-graph-settings). To check whether the generated plan violates numeric limits, use [Movement validation](#/article/studio-validation). Close or Escape returns to the same preview without applying anything.
+studio-validationMovement Studio: validation and diagnosticsInput & TargetingRead Pass, Advisory and Error results and understand what the simulated path checks can and cannot verify.validate movement validation pass advisory error diagnostics bounds coordinate endpoint sample interval timing maximum step limit abrupt turn 90 degrees details trace troubleshootingnaturalclick-studio,studio-analysis,studio-inspector,studio-test-conditions,studio-exports,input-settings## Check the loaded generated paths
+Choose **Tools... > Validate movement** after generating a valid preview. The tool checks all currently loaded comparison paths: Current, enabled Original and included saved comparisons, even if the drawing isolates one test. No live cursor motion or runtime target is involved.
+
+The header counts all checked paths, paths with an error, paths with an advisory but no error, and passing paths. The table lists the test name and path number, result, maximum step in pixels, planner step limit in pixels and planned interval in milliseconds. Select a row to read the full findings in Selected path details beneath the table. If there are several findings, scroll the read-only details field.
+
+## What the checks cover
+- **Endpoints and coordinates:** each path has integer start/end coordinates and a consistent sequence of integer sampled coordinates. The first and final points must equal the requested endpoints.
+- **Reach and bounds:** the endpoint separation must be within the supported planner reach. All points must remain inside the active simulated viewport, if specified, or inside the planner's preview bounds.
+- **Planned timing:** travel duration is checked against the supported 55–2700 ms range. The sample count and interval must fit the planner's step budget; an interval below about 6 ms is flagged.
+- **Sample integrity:** the number of speed and acceleration entries must match the point count. Speed must be nonnegative and graph values must be valid numbers.
+- **Path length and step limit:** accumulated segment distance must agree with the recorded length and be at least the direct distance. The largest step between adjacent points is compared with the planner's distance-dependent cap.
+- **Abrupt turns:** a direction change of at least 90 degrees between adjoining steps of at least two pixels is recorded as an advisory observation. It is not, by itself, an error.
+
+## Interpret the result
+**Pass:** none of the listed numerical checks found an issue.
+**Advisory:** the numerical checks passed, but one or more abrupt turns were observed. Pixel rounding and small step changes can produce sharp sampled turns.
+**Error:** one or more integrity or limit checks failed. Read the full details; the maximum step and limit columns are useful when the finding concerns step size.
+
+An advisory is information, not a reason to select an extreme value or bypass a limit. Validation does not repair or alter a profile automatically. If a result seems unexpected, keep the test conditions, inspect the specific path, and compare the same test with LLARS Original. If an error is reproducible, do not treat the preview as validated; restore a known valid preview and retain the test conditions for troubleshooting. Export a CSV or JSON if you need to examine the exact data locally.
+
+## Scope and limitations
+A passing simulated path is not proof of real input-device behavior, target focus, operating-system timing, application compatibility, or successful clicks. Movement Studio does not test those things. Input configuration is separate. See [Input Settings](#/article/input-settings) for routing and [Path Inspector](#/article/studio-inspector) for individual samples.
+studio-exportsMovement Studio: export results and data formatsInput & TargetingSave a local PNG, CSV, JSON or Markdown comparison and understand which data each contains.export results png preview image csv measurements spreadsheet json raw test data samples markdown report file local privacy save export filename original referencenaturalclick-studio,studio-compare,studio-analysis,studio-inspector,studio-validation,studio-profiles,studio-test-conditions## Export a generated test
+From either preview, choose **Tools...** and select an option under Export results. Playback pauses while the file picker is open. Select a local folder and a new filename; the correct extension is added if necessary. Cancel does not create a file. Existing files are preserved; choose a different filename if the destination exists.
+A successful export is announced in the Studio status area. No data is uploaded, no new profile is saved, and no settings are applied as part of an export.
+
+## Choose the appropriate format
+| Format | Contents and use |
+|---|---|
+| Preview image (PNG) | Rendered preview canvas as currently configured: legend, paths, visible graphs, view, isolation and playback position. Useful for documenting what you are looking at. It is not a desktop screenshot. |
+| Measurements (CSV) | One row per path for every currently loaded comparison test. Suitable for sorting/filtering paths in a local spreadsheet. Includes seed, simulated viewport, ordered endpoints, duration, direct and travelled distance, efficiency, average/peak speed, deviation, peak acceleration, turn count, step limits and validation result. |
+| Test data (JSON) | Versioned schema 1 with test names, conditions, all eleven settings, endpoints, duration, length, deviation, step limit and sample arrays. Each sample is in the declared order: time_ms, x_px, y_px, speed_px_s, acceleration_px_s2. The simulated_viewport_px field is null when no simulated viewport was selected. |
+| Comparison report (Markdown) | Readable metric tables and settings for each loaded test, with relative differences from LLARS Original when its conditions match and reference values are nonzero. N/A is used otherwise. |
+
+The numeric and report exports include all loaded comparison layers, not just a visually isolated trace. To export only one test's data, adjust the comparison checkboxes and Compare to original, then regenerate or load the desired test. For an image, use Show all to render all paths at their completed position, or seek to a particular moment first. An image of a fitted overview is not a literal pixel-scale measurement; charts and numerical exports retain units.
+
+## A repeatable export workflow
+1. Use [Test conditions](#/article/studio-test-conditions) to lock the seed and note your direction, requested distance, path count and simulated viewport.
+2. Save the baseline test, change one setting and include the intended comparisons.
+3. Use [Movement analysis](#/article/studio-analysis) or [Movement validation](#/article/studio-validation) to review the data. Export a Markdown report for summary results and a CSV or JSON for more detailed local examination.
+4. Save a PNG if you also want a visual record of the comparison. Use descriptive filenames so that you can associate the image, measurements and test conditions later.
+
+Exported files are documentation/analysis outputs, not importable profiles or executable scripts. To reuse the eleven movement values, use Profile actions > Export current values (.llmotion). To reproduce the simulated test within Studio, use Save test. See [Studio profiles and active settings](#/article/studio-profiles).
+
+All output remains local. The exports represent simulated paths and estimated timing; they contain no recorded physical cursor movements. Review a file before sharing it if you chose names or coordinates you consider private.
 ahi-troubleshootingAHI / Interception troubleshootingTroubleshootingDiagnose missing devices, blocked or misrouted input without unsafe guesswork.input-settings,focus-troubleshooting,api-index**Symptom:** keyboard works but mouse input does not; the AHI setup reports no compatible device; or input is blocked.
 
 ## Safe checks

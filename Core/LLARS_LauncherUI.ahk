@@ -15,6 +15,7 @@ LLARS_HubBuild()
     global LLARS_SelectorRecent, LLARSSelectorCloseHwnd, LLARSSelectorHeaderButtonHwnd
     ; AHK v1 requires global or static bindings for named GUI controls
     ; created inside a function. These controls are shared with GUI actions.
+    global LLARS_HubRailControls
     global HubRailHome, HubNavHome, HubRailLibrary, HubNavLibrary, HubRailFavorites
     global HubNavFavorites, HubRailMyScripts, HubNavMyScripts
     global HubRailSettings, HubNavSettings, HubNavMyTools, HubRailMyTools, HubNavBorderMyTools
@@ -84,89 +85,131 @@ LLARS_HubBuild()
     Gui, Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true)
     LLARS_VisualBanner("1", 1040, 95)
     Gui, Font, % LLARS_ThemeFont("s22 Bold cFFFFFF"), Segoe UI
-    Gui, Add, Text, x259 y4 w522 h40 Center BackgroundTrans, LLARS
-    Gui, Font, % LLARS_ThemeFont("s10 Bold cFFFFFF"), Segoe UI
-    Gui, Add, Text, x189 y45 w662 h21 Center BackgroundTrans, Local Library of Automated Routines and Scripts
+    Gui, Add, Text, x259 y10 w522 h40 Center BackgroundTrans, LLARS
+    Gui, Font, % LLARS_ThemeFont("s13 Bold cFFFFFF"), Segoe UI
+    Gui, Add, Text, x189 y50 w662 h25 Center BackgroundTrans, Launcher
     ; The mountain artwork is brand space, not a cluster of window controls.
     ; Navigation, creation and window actions all live in the same usable rail.
-    ; Using dark text on a pale rail is intentional: disabled Static controls
-    ; do not reliably paint a dark background under some Windows themes.
-    Gui, Add, Text, % LLARS_ThemeOptions("x0 y95 w181 h729 Disabled BackgroundF2F6FA hwndllarsThemeFillHwnd")
-    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"F2F6FA")
+    ; The themed GUI already has the rail's surface color; do not place a
+    ; full-height Static window over the navigation area. Classic retains its
+    ; pale rail with sibling clipping and an explicit background z-order.
+    LLARS_HubRailControls := []
+    railDecorations := [], railBackground := 0
+    if !LLARS_ThemeEnabled()
+        Gui, Add, Text, x0 y95 w181 h729 Disabled BackgroundF2F6FA +0x04000000 hwndrailBackground
     Gui, Add, Text, % LLARS_ThemeOptions("x180 y95 w1 h729 Disabled BackgroundD7E0EB hwndllarsThemeFillHwnd")
+    LLARS_HubRailControls.Push(llarsThemeFillHwnd)
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"D7E0EB")
     Gui, Font, % LLARS_ThemeFont("s10 Bold c40546A"), Segoe UI
     Gui, Font, % LLARS_ThemeFont("s10 Norm c15253E"), Segoe UI
     ; Evenly sized navigation buttons and consistent spacing within each group.
-    Gui, Add, Text, % LLARS_ThemeOptions("x6 y111 w4 h38 Hidden Disabled Background3A9966 vHubRailHome hwndllarsThemeFillHwnd")
+    Gui, Add, Text, % LLARS_ThemeOptions("x6 y111 w4 h38 Hidden Disabled +0x04000000 Background3A9966 vHubRailHome hwndllarsThemeFillHwnd")
+    railDecorations.Push(llarsThemeFillHwnd)
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"3A9966")
     Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
-    Gui, Add, Text, % LLARS_ThemeOptions("x11 y109 w160 h42 Hidden Disabled BackgroundA5D98A vHubNavBorderHome hwndllarsThemeFillHwnd")
+    Gui, Add, Text, % LLARS_ThemeOptions("x11 y109 w160 h42 Hidden Disabled +0x04000000 BackgroundA5D98A vHubNavBorderHome hwndllarsThemeFillHwnd")
+    railDecorations.Push(llarsThemeFillHwnd)
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"A5D98A")
     Gui, Add, Button, x13 y111 w156 h38 gHubGoHome +0xB hwndHubNavHomeHwnd vHubNavHome, Home
+    LLARS_HubRailControls.Push(HubNavHomeHwnd)
     LLARS_VisualRegisterButton(HubNavHomeHwnd, "Home", true)
     Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
-    Gui, Add, Text, % LLARS_ThemeOptions("x6 y153 w4 h38 Hidden Disabled Background3A9966 vHubRailLibrary hwndllarsThemeFillHwnd")
+    Gui, Add, Text, % LLARS_ThemeOptions("x6 y153 w4 h38 Hidden Disabled +0x04000000 Background3A9966 vHubRailLibrary hwndllarsThemeFillHwnd")
+    railDecorations.Push(llarsThemeFillHwnd)
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"3A9966")
     Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
-    Gui, Add, Text, % LLARS_ThemeOptions("x11 y151 w160 h42 Hidden Disabled BackgroundA5D98A vHubNavBorderLibrary hwndllarsThemeFillHwnd")
+    Gui, Add, Text, % LLARS_ThemeOptions("x11 y151 w160 h42 Hidden Disabled +0x04000000 BackgroundA5D98A vHubNavBorderLibrary hwndllarsThemeFillHwnd")
+    railDecorations.Push(llarsThemeFillHwnd)
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"A5D98A")
-    Gui, Add, Button, x13 y153 w156 h38 gHubGoLibrary vHubNavLibrary, Script Library
+    Gui, Add, Button, x13 y153 w156 h38 gHubGoLibrary vHubNavLibrary hwndhubRailItem, Script Library
+    LLARS_HubRailControls.Push(hubRailItem)
     Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
-    Gui, Add, Text, % LLARS_ThemeOptions("x6 y195 w4 h38 Hidden Disabled Background3A9966 vHubRailFavorites hwndllarsThemeFillHwnd")
+    Gui, Add, Text, % LLARS_ThemeOptions("x6 y195 w4 h38 Hidden Disabled +0x04000000 Background3A9966 vHubRailFavorites hwndllarsThemeFillHwnd")
+    railDecorations.Push(llarsThemeFillHwnd)
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"3A9966")
     Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
-    Gui, Add, Text, % LLARS_ThemeOptions("x11 y193 w160 h42 Hidden Disabled BackgroundA5D98A vHubNavBorderFavorites hwndllarsThemeFillHwnd")
+    Gui, Add, Text, % LLARS_ThemeOptions("x11 y193 w160 h42 Hidden Disabled +0x04000000 BackgroundA5D98A vHubNavBorderFavorites hwndllarsThemeFillHwnd")
+    railDecorations.Push(llarsThemeFillHwnd)
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"A5D98A")
-    Gui, Add, Button, x13 y195 w156 h38 gHubGoFavorites vHubNavFavorites, Favorites
+    Gui, Add, Button, x13 y195 w156 h38 gHubGoFavorites vHubNavFavorites hwndhubRailItem, Favorites
+    LLARS_HubRailControls.Push(hubRailItem)
     Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
-    Gui, Add, Text, % LLARS_ThemeOptions("x6 y237 w4 h38 Hidden Disabled Background3A9966 vHubRailMyScripts hwndllarsThemeFillHwnd")
+    Gui, Add, Text, % LLARS_ThemeOptions("x6 y237 w4 h38 Hidden Disabled +0x04000000 Background3A9966 vHubRailMyScripts hwndllarsThemeFillHwnd")
+    railDecorations.Push(llarsThemeFillHwnd)
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"3A9966")
     Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
-    Gui, Add, Text, % LLARS_ThemeOptions("x11 y235 w160 h42 Hidden Disabled BackgroundA5D98A vHubNavBorderMyScripts hwndllarsThemeFillHwnd")
+    Gui, Add, Text, % LLARS_ThemeOptions("x11 y235 w160 h42 Hidden Disabled +0x04000000 BackgroundA5D98A vHubNavBorderMyScripts hwndllarsThemeFillHwnd")
+    railDecorations.Push(llarsThemeFillHwnd)
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"A5D98A")
-    Gui, Add, Button, x13 y237 w156 h38 gHubGoMyScripts vHubNavMyScripts, My Scripts
+    Gui, Add, Button, x13 y237 w156 h38 gHubGoMyScripts vHubNavMyScripts hwndhubRailItem, My Scripts
+    LLARS_HubRailControls.Push(hubRailItem)
     Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
     Gui, Add, Text, % LLARS_ThemeOptions("x13 y290 w156 h1 Disabled BackgroundD7E0EB hwndllarsThemeFillHwnd")
+    LLARS_HubRailControls.Push(llarsThemeFillHwnd)
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"D7E0EB")
     Gui, Font, % LLARS_ThemeFont("s10 Bold c40546A"), Segoe UI
     Gui, Add, Text, % LLARS_ThemeOptions("x13 y298 w156 h21 +0x1 BackgroundF2F6FA hwndllarsThemeFillHwnd"), BUILD && SHARE
+    LLARS_HubRailControls.Push(llarsThemeFillHwnd)
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"F2F6FA")
     Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
-    Gui, Add, Button, x13 y322 w156 h38 gSelectorAddScript, Add a Script
-    Gui, Add, Button, x13 y364 w156 h38 gSelectorCreateScript, Create a Script
-    Gui, Add, Button, x13 y406 w156 h38 gSelectorEditScripts, Edit Scripts
-    Gui, Add, Button, x13 y448 w156 h38 gHubShareScripts, Share Scripts
+    Gui, Add, Button, x13 y322 w156 h38 gSelectorAddScript hwndhubRailItem, Add a Script
+    LLARS_HubRailControls.Push(hubRailItem)
+    Gui, Add, Button, x13 y364 w156 h38 gSelectorCreateScript hwndhubRailItem, Create a Script
+    LLARS_HubRailControls.Push(hubRailItem)
+    Gui, Add, Button, x13 y406 w156 h38 gSelectorEditScripts hwndhubRailItem, Edit Scripts
+    LLARS_HubRailControls.Push(hubRailItem)
+    Gui, Add, Button, x13 y448 w156 h38 gHubShareScripts hwndhubRailItem, Share Scripts
+    LLARS_HubRailControls.Push(hubRailItem)
     Gui, Add, Text, % LLARS_ThemeOptions("x13 y503 w156 h1 Disabled BackgroundD7E0EB hwndllarsThemeFillHwnd")
+    LLARS_HubRailControls.Push(llarsThemeFillHwnd)
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"D7E0EB")
     Gui, Font, % LLARS_ThemeFont("s10 Bold c40546A"), Segoe UI
     Gui, Add, Text, % LLARS_ThemeOptions("x13 y511 w156 h21 +0x1 BackgroundF2F6FA hwndllarsThemeFillHwnd"), TOOLS && APPS
+    LLARS_HubRailControls.Push(llarsThemeFillHwnd)
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"F2F6FA")
     Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
-    Gui, Add, Button, x13 y536 w156 h38 gHubAddTool, Add a Tool
-    Gui, Add, Button, x13 y578 w156 h38 gHubEditTools, Edit Tools
+    Gui, Add, Button, x13 y536 w156 h38 gHubAddTool hwndhubRailItem, Add a Tool
+    LLARS_HubRailControls.Push(hubRailItem)
+    Gui, Add, Button, x13 y578 w156 h38 gHubEditTools hwndhubRailItem, Edit Tools
+    LLARS_HubRailControls.Push(hubRailItem)
     Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
-    Gui, Add, Text, % LLARS_ThemeOptions("x6 y620 w4 h38 Hidden Disabled Background3A9966 vHubRailMyTools hwndllarsThemeFillHwnd")
+    Gui, Add, Text, % LLARS_ThemeOptions("x6 y620 w4 h38 Hidden Disabled +0x04000000 Background3A9966 vHubRailMyTools hwndllarsThemeFillHwnd")
+    railDecorations.Push(llarsThemeFillHwnd)
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"3A9966")
-    Gui, Add, Text, % LLARS_ThemeOptions("x11 y618 w160 h42 Hidden Disabled BackgroundA5D98A vHubNavBorderMyTools hwndllarsThemeFillHwnd")
+    Gui, Add, Text, % LLARS_ThemeOptions("x11 y618 w160 h42 Hidden Disabled +0x04000000 BackgroundA5D98A vHubNavBorderMyTools hwndllarsThemeFillHwnd")
+    railDecorations.Push(llarsThemeFillHwnd)
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"A5D98A")
     Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
-    Gui, Add, Button, x13 y620 w156 h38 gHubMyTools vHubNavMyTools, My Tools
+    Gui, Add, Button, x13 y620 w156 h38 gHubMyTools vHubNavMyTools hwndhubRailItem, My Tools
+    LLARS_HubRailControls.Push(hubRailItem)
     Gui, Add, Text, % LLARS_ThemeOptions("x13 y674 w156 h1 Disabled BackgroundD7E0EB hwndllarsThemeFillHwnd")
+    LLARS_HubRailControls.Push(llarsThemeFillHwnd)
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"D7E0EB")
     Gui, Font, % LLARS_ThemeFont("s10 Bold c40546A"), Segoe UI
     Gui, Add, Text, % LLARS_ThemeOptions("x13 y682 w156 h20 +0x1 BackgroundF2F6FA hwndllarsThemeFillHwnd"), PREFERENCES
+    LLARS_HubRailControls.Push(llarsThemeFillHwnd)
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"F2F6FA")
     Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
-    Gui, Add, Text, % LLARS_ThemeOptions("x6 y707 w4 h38 Hidden Disabled Background3A9966 vHubRailSettings hwndllarsThemeFillHwnd")
+    Gui, Add, Text, % LLARS_ThemeOptions("x6 y707 w4 h38 Hidden Disabled +0x04000000 Background3A9966 vHubRailSettings hwndllarsThemeFillHwnd")
+    railDecorations.Push(llarsThemeFillHwnd)
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"3A9966")
-    Gui, Add, Text, % LLARS_ThemeOptions("x11 y705 w160 h42 Hidden Disabled BackgroundA5D98A vHubNavBorderSettings hwndllarsThemeFillHwnd")
+    Gui, Add, Text, % LLARS_ThemeOptions("x11 y705 w160 h42 Hidden Disabled +0x04000000 BackgroundA5D98A vHubNavBorderSettings hwndllarsThemeFillHwnd")
+    railDecorations.Push(llarsThemeFillHwnd)
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"A5D98A")
     Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
     Gui, Add, Button, x13 y707 w156 h38 gHubGoSettings vHubNavSettings hwndLLARSSelectorHeaderButtonHwnd, Settings
+    LLARS_HubRailControls.Push(LLARSSelectorHeaderButtonHwnd)
     Gui, Add, Button, x13 y774 w156 h38 +0xB gExit hwndLLARSSelectorCloseHwnd, Exit LLARS
+    LLARS_HubRailControls.Push(LLARSSelectorCloseHwnd)
     LLARS_VisualRegisterButton(LLARSSelectorCloseHwnd, "Exit LLARS", true)
     Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
+
+    ; Send the background/selection accents behind the actual interactive
+    ; controls, retaining the original position and size.
+    for _, decoration in railDecorations
+        DllCall("user32\SetWindowPos","Ptr",decoration,"Ptr",1,"Int",0,"Int",0,"Int",0,"Int",0,"UInt",0x13)
+    if (railBackground)
+        DllCall("user32\SetWindowPos","Ptr",railBackground,"Ptr",1,"Int",0,"Int",0,"Int",0,"Int",0,"UInt",0x13)
 
     ; Compatibility data source for the existing setup, launch, favorite,
     ; Creator import, and package actions. Hidden—not the visible library UI.
@@ -541,7 +584,10 @@ LLARS_HubBuild()
         showWhere := "w1040 h824 x" . posX . " y" . posY
     else
         showWhere := "w1040 h824 Center"
-    ; The launcher deliberately retains Windows-native button painting.
+    ; Register the themed buttons and synchronous native draw handler while
+    ; the window is still hidden. Avoid converting controls on first paint.
+    LLARS_VisualAttachStudioPaint(LLARSSelectorHwnd)
+    LLARS_VisualStyleControls(LLARSSelectorHwnd)
     launcherWindowTitle := "LLARS Launcher v" . LLARS_GetVersion()
     Gui, Show, %showWhere%, %launcherWindowTitle%
     LLARS_VisualWindow(LLARSSelectorHwnd)
@@ -556,6 +602,7 @@ LLARS_HubBuild()
     if (LLARS_HubCurrentPage = "Library")
         LLARS_HubPage("Library")
     GuiControl, 1:Focus, %startFocus%
+    LLARS_HubPaintRail()
 }
 
 LLARS_HubPage(page)
@@ -919,7 +966,22 @@ LLARS_HubRefreshButtons()
         ; Native buttons keep their captions when pages are hidden/shown.
         ; A redraw is still useful for non-button header and detail controls.
         LLARS_VisualPaintReady(LLARSSelectorHwnd)
+        LLARS_HubPaintRail()
     }
+}
+
+LLARS_HubPaintRail()
+{
+    global LLARS_HubRailControls, LLARSSelectorHwnd
+    if (!IsObject(LLARS_HubRailControls) || !LLARSSelectorHwnd || !DllCall("user32\IsWindowVisible","Ptr",LLARSSelectorHwnd))
+        return
+    ; Repaint the actual foreground controls after the parent's full paint.
+    ; This includes category labels/dividers, not only owner-drawn buttons.
+    for _, control in LLARS_HubRailControls
+        if (DllCall("user32\IsWindow","Ptr",control)
+            && DllCall("user32\GetParent","Ptr",control,"Ptr")=LLARSSelectorHwnd
+            && DllCall("user32\IsWindowVisible","Ptr",control))
+            DllCall("user32\RedrawWindow","Ptr",control,"Ptr",0,"Ptr",0,"UInt",0x105)
 }
 
 LLARS_HubNavigationUpdate()
@@ -2044,26 +2106,38 @@ LLARS_HubLicenseOpen(view := "license")
             MsgBox, 0x40030, LLARS - License, The installed LICENSE could not be read.
         return false
     }
-    ; Launcher uses AlwaysOnTop; the reader is owned by its main window.
+    ; Keep the installed document intact; style only its reading surface.
+    displayText := LLARS_LauncherDocumentText(readerText,view)
+    layout := LLARS_LauncherDocumentLayout()
+    width := layout.w, height := layout.h
+    closeX := Floor((width-124)/2), footerY := height-49, readerH := height-236
     Gui, LicenseView:New, +Owner1 +AlwaysOnTop +HwndLLARS_HubLicenseHwnd +OwnDialogs
     Gui, LicenseView:Margin, 0, 0
-    Gui, LicenseView:Color, % LLARS_ThemeWindow("F3F6FB"), % LLARS_ThemeWindow("FFFFFF",true)
-    LLARS_VisualBanner("LicenseView", 760, 105)
-    Gui, LicenseView:Font, % LLARS_ThemeFont("s21 Bold cFFFFFF"), Segoe UI
-    Gui, LicenseView:Add, Text, x16 y8 w728 h40 Center BackgroundTrans, LLARS
+    LLARS_VisualPrepare("LicenseView")
+    LLARS_VisualBanner("LicenseView", width, 84)
+    Gui, LicenseView:Font, % LLARS_ThemeFont("s20 Bold cFFFFFF"), Segoe UI
+    Gui, LicenseView:Add, Text, % "x16 y8 w" . (width-32) . " h34 Center BackgroundTrans", LLARS
     Gui, LicenseView:Font, % LLARS_ThemeFont("s11 Bold cFFFFFF"), Segoe UI
-    Gui, LicenseView:Add, Text, x16 y47 w728 h26 Center BackgroundTrans, %readerTitle%
-    LLARS_VisualCard("LicenseView", 18, 120, 724, 458)
-    Gui, LicenseView:Font, % LLARS_ThemeFont("s18 Bold c173E57"), Segoe UI
-    Gui, LicenseView:Add, Text, x40 y137 w680 h35 BackgroundTrans, %readerTitle%
-    Gui, LicenseView:Font, % LLARS_ThemeFont("s9 Norm c526783"), Segoe UI
-    Gui, LicenseView:Add, Text, x40 y180 w680 h24 BackgroundTrans, %readerNote%
-    Gui, LicenseView:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Consolas
-    Gui, LicenseView:Add, Edit, x40 y215 w680 h335 ReadOnly +VScroll -HScroll -WantReturn +HwndLLARS_HubLicenseTextHwnd, %readerText%
+    Gui, LicenseView:Add, Text, % "x16 y43 w" . (width-32) . " h26 Center BackgroundTrans", %readerTitle%
+    LLARS_VisualCard("LicenseView",18,98,width-36,height-158)
+    Gui, LicenseView:Font, % LLARS_ThemeFont("s10 Norm c526783"), Segoe UI
+    Gui, LicenseView:Add, Text, % "x38 y113 w" . (width-76) . " h38 +Wrap BackgroundTrans", %readerNote%
+    LLARS_VisualDivider("LicenseView",38,155,width-76)
+    richModule := DllCall("GetModuleHandleW","WStr","Msftedit.dll","Ptr")
+    if (!richModule)
+        richModule := DllCall("LoadLibraryW","WStr","Msftedit.dll","Ptr")
+    bodySize := 11+LLARS_LauncherPref("reader_delta")
+    Gui, LicenseView:Font, % LLARS_ThemeFont("s" . bodySize . " Norm c24324A"), Segoe UI
+    if (richModule)
+        Gui, LicenseView:Add, Custom, % "ClassRICHEDIT50W x30 y166 w" . (width-60) . " h" . readerH . " +0x844 +VScroll -HScroll -E0x200 -0x800000 hwndLLARS_HubLicenseTextHwnd"
+    else
+        Gui, LicenseView:Add, Edit, % LLARS_ThemeOptions("x38 y166 w" . (width-76) . " h" . readerH . " ReadOnly +VScroll -HScroll -WantReturn -E0x200 -0x800000 hwndLLARS_HubLicenseTextHwnd BackgroundFFFFFF"), %displayText%
     Gui, LicenseView:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
-    Gui, LicenseView:Add, Button, x596 y594 w124 h40 gLLARSLicenseClose +HwndLLARS_HubLicenseCloseHwnd, Close
-    Gui, LicenseView:Show, w760 h650 Center, %windowTitle%
+    Gui, LicenseView:Add, Button, % "x" . closeX . " y" . footerY . " w124 h38 gLLARSLicenseClose +HwndLLARS_HubLicenseCloseHwnd", Close
     LLARS_HubInfoMode := view
+    if (richModule)
+        LLARS_LauncherDocumentFormat(LLARS_HubLicenseTextHwnd,displayText,view,bodySize)
+    Gui, LicenseView:Show, % "w" . width . " h" . height . " Center", %windowTitle%
     LLARS_VisualFinish("LicenseView")
     LLARS_VisualRegisterButton(LLARS_HubLicenseCloseHwnd, "Close", true)
     ; Do not leave the reader text selected on opening. Focus Close instead.
@@ -2082,4 +2156,5 @@ LLARS_HubLicenseClose()
     LLARS_HubLicenseCloseHwnd := 0
     LLARS_HubLicenseTextHwnd := 0
     LLARS_HubInfoMode := ""
+    LLARS_VisualPruneButtonRegistry()
 }

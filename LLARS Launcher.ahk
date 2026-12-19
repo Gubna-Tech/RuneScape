@@ -677,9 +677,6 @@ LLARSThemeOpen:
 LLARS_ThemeEditorShow()
 return
 
-LLARSThemeFirstPaint:
-LLARS_ThemeEditorFirstPaint()
-return
 
 LLARSThemePreset:
 LLARS_ThemeEditorPreset()
@@ -737,6 +734,9 @@ LauncherPrefsGuiEscape:
 LLARS_LauncherPrefsClose()
 return
 
+#Include %A_ScriptDir%\Core\LLARS_MovementAnalysis.ahk
+#Include %A_ScriptDir%\Core\LLARS_MovementTools.ahk
+#Include %A_ScriptDir%\Core\LLARS_MovementReview.ahk
 #Include %A_ScriptDir%\Core\LLARS_MovementUI.ahk
 
 HubSettingsInput:

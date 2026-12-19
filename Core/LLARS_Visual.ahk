@@ -366,8 +366,8 @@ LLARS_VisualDashboard(guiName, mode := "setup")
     ; This avoids storing repeated full-window themed composites while preserving the same UI.
     dashboardAssetPath := LLARS_VisualHeaderAsset("dashboard", mode)
     w := (mode = "setup") ? 432 : 417
-    h := (mode = "setup") ? 450 : (mode = "running") ? 472 : (mode = "timer") ? 395 : 309
-    headerH := 96
+    h := (mode = "setup") ? 426 : (mode = "running") ? 448 : (mode = "timer") ? 371 : 285
+    headerH := 72
     bodyH := h - headerH
     if (dashboardAssetPath = "")
     {
@@ -381,7 +381,7 @@ LLARS_VisualDashboard(guiName, mode := "setup")
 
 LLARS_VisualPrepare(guiName := "1", textSize := 10)
 {
-    global LLARS_VisualButtons, LLARS_VisualButtonCaptions, LLARS_VisualHookInstalled, LLARS_VisualHoverHwnd, LLARS_VisualShowHookInstalled
+    global LLARS_VisualButtons, LLARS_VisualButtonCaptions, LLARS_VisualHookInstalled, LLARS_VisualHoverHwnd, LLARS_VisualShowHookInstalled, LLARS_ThemeDialogsReady
     if (!IsObject(LLARS_VisualButtons))
         LLARS_VisualButtons := {}
     ; A button's HWND can outlive changes in GUI focus/default GUI. Store its
@@ -402,6 +402,7 @@ LLARS_VisualPrepare(guiName := "1", textSize := 10)
     }
     LLARS_VisualEnsureIcon()
     Gui, %guiName%:Color, % LLARS_ThemeWindow("F3F6FB"), % LLARS_ThemeWindow("FFFFFF",true)
+    LLARS_ThemeDialogsReady := true
     Gui, %guiName%:Font, % LLARS_ThemeFont("s" . textSize . " Norm c24324A"), Segoe UI
 }
 
@@ -632,7 +633,81 @@ LLARS_VisualBanner(guiName, width, height)
 {
     bannerAssetPath := LLARS_VisualHeaderAsset("banner")
     if (bannerAssetPath != "" && FileExist(bannerAssetPath))
-        Gui, %guiName%:Add, Picture, % "x0 y0 w" . width . " h" . height, %bannerAssetPath%
+    {
+        Gui, %guiName%:Add, Picture, % "x0 y0 w" . width . " h" . height . " hwndbannerHwnd", %bannerAssetPath%
+        LLARS_VisualBannerControl(DllCall("user32\GetParent","Ptr",bannerHwnd,"Ptr"),bannerHwnd)
+    }
+}
+
+; Store the actual picture control, not a guessed solid header color.
+LLARS_VisualBannerControl(parent,control := 0)
+{
+    static banners := {}
+    if (control && parent)
+    {
+        stale := []
+        for hwnd,child in banners
+            if (!DllCall("user32\IsWindow","Ptr",child) || DllCall("user32\GetParent","Ptr",child,"Ptr")!=hwnd)
+                stale.Push(hwnd)
+        for _,hwnd in stale
+            banners.Delete(hwnd)
+        banners[parent] := control
+    }
+    if !banners.HasKey(parent)
+        return 0
+    child := banners[parent]
+    if (!DllCall("user32\IsWindow","Ptr",child) || DllCall("user32\GetParent","Ptr",child,"Ptr")!=parent)
+    {
+        banners.Delete(parent)
+        return 0
+    }
+    return child
+}
+
+; Copy the exact portion of the displayed artwork underneath a header button.
+; Return 0 for ordinary buttons, 1 for a successful copy, -1 for a header
+; button whose bitmap could not be accessed. Never read pixels from the desktop.
+LLARS_VisualBannerBacking(parent,control,dc,left,top,right,bottom)
+{
+    banner := LLARS_VisualBannerControl(parent)
+    if (!banner)
+        return 0
+    VarSetCapacity(b,16,0), VarSetCapacity(c,16,0)
+    if (!DllCall("user32\GetWindowRect","Ptr",banner,"Ptr",&b) || !DllCall("user32\GetWindowRect","Ptr",control,"Ptr",&c))
+        return 0
+    bx := NumGet(b,0,"Int"), by := NumGet(b,4,"Int")
+    bw := NumGet(b,8,"Int")-bx, bh := NumGet(b,12,"Int")-by
+    cx := NumGet(c,0,"Int"), cy := NumGet(c,4,"Int")
+    cr := NumGet(c,8,"Int"), cb := NumGet(c,12,"Int")
+    if (bw<=0 || bh<=0 || cx<bx || cy<by || cr>bx+bw || cb>by+bh)
+        return 0
+    bitmap := DllCall("user32\SendMessageW","Ptr",banner,"UInt",0x173,"Ptr",0,"Ptr",0,"Ptr")
+    if (!bitmap)
+        return -1
+    bytes := A_PtrSize=8 ? 32 : 24
+    VarSetCapacity(info,bytes,0)
+    if !DllCall("gdi32\GetObjectW","Ptr",bitmap,"Int",bytes,"Ptr",&info,"Int")
+        return -1
+    iw := NumGet(info,4,"Int"), ih := Abs(NumGet(info,8,"Int"))
+    if (iw<=0 || ih<=0 || right<=left || bottom<=top)
+        return -1
+    sx := Floor((cx-bx)*iw/bw), sy := Floor((cy-by)*ih/bh)
+    sw := Max(1,Ceil((cr-bx)*iw/bw)-sx), sh := Max(1,Ceil((cb-by)*ih/bh)-sy)
+    sw := Min(iw-sx,sw), sh := Min(ih-sy,sh)
+    src := DllCall("gdi32\CreateCompatibleDC","Ptr",dc,"Ptr")
+    if (!src)
+        return -1
+    previous := DllCall("gdi32\SelectObject","Ptr",src,"Ptr",bitmap,"Ptr")
+    ok := false
+    if (previous && previous!=-1)
+    {
+        ok := DllCall("gdi32\StretchBlt","Ptr",dc,"Int",left,"Int",top,"Int",right-left,"Int",bottom-top
+            ,"Ptr",src,"Int",sx,"Int",sy,"Int",sw,"Int",sh,"UInt",0xCC0020,"Int")
+        DllCall("gdi32\SelectObject","Ptr",src,"Ptr",previous,"Ptr")
+    }
+    DllCall("gdi32\DeleteDC","Ptr",src)
+    ; The picture owns its bitmap. Do not delete that handle.
+    return ok ? 1 : -1
 }
 
 ; Finish the first GUI paint before synchronous input initialization. This does
@@ -676,7 +751,74 @@ LLARS_VisualAttachStudioPaint(hwnd)
         callback := RegisterCallback("LLARS_VisualStudioSubclass","Fast",6)
     if (!callback)
         return false
-    return !!DllCall("comctl32\SetWindowSubclass","Ptr",hwnd,"Ptr",callback,"UPtr",1,"UPtr",callback,"Int")
+    return LLARS_VisualInstallSubclass(hwnd,callback,1)
+}
+
+LLARS_VisualInstallSubclass(hwnd,callback,id)
+{
+    global LLARS_VisualSubclasses, LLARS_VisualShuttingDown
+    if (LLARS_VisualShuttingDown || !hwnd || !callback || !DllCall("user32\IsWindow","Ptr",hwnd))
+        return false
+    if !DllCall("comctl32\SetWindowSubclass","Ptr",hwnd,"Ptr",callback,"UPtr",id,"UPtr",callback,"Int")
+        return false
+    if !IsObject(LLARS_VisualSubclasses)
+        LLARS_VisualSubclasses := {}
+    key := hwnd . ":" . callback . ":" . id
+    LLARS_VisualSubclasses[key] := {hwnd:hwnd,callback:callback,id:id}
+    return true
+}
+
+LLARS_VisualRemoveSubclass(hwnd,callback,id)
+{
+    global LLARS_VisualSubclasses
+    removed := DllCall("comctl32\RemoveWindowSubclass","Ptr",hwnd,"Ptr",callback,"UPtr",id,"Int")
+    if IsObject(LLARS_VisualSubclasses)
+        LLARS_VisualSubclasses.Delete(hwnd . ":" . callback . ":" . id)
+    return removed
+}
+
+; Uninstall native callbacks while the interpreter and GUI handles are valid.
+; ExitApp and Reload both pass through OnExit, including Creator and runtime GUIs.
+LLARS_VisualOnExit(reason,code)
+{
+    global LLARS_VisualShuttingDown, LLARS_VisualSubclasses, LLARS_VisualIconCbtHook
+    global LLARS_VisualIconTimerCallback, LLARS_VisualPostShowPending
+    global LLARS_VisualHookInstalled, LLARS_VisualShowHookInstalled
+    if (LLARS_VisualShuttingDown)
+        return 0
+    LLARS_VisualShuttingDown := true
+    if IsObject(LLARS_VisualIconTimerCallback)
+        SetTimer, % LLARS_VisualIconTimerCallback, Delete
+    if IsObject(LLARS_VisualPostShowPending)
+        for _, timer in LLARS_VisualPostShowPending
+            if IsObject(timer)
+                SetTimer, % timer, Delete
+    LLARS_VisualPostShowPending := {}
+    if (LLARS_VisualHookInstalled)
+    {
+        OnMessage(0x2B,"LLARS_VisualDrawButton",0)
+        OnMessage(0x200,"LLARS_VisualMouseMove",0)
+        OnMessage(0x2A3,"LLARS_VisualMouseLeave",0)
+    }
+    if (LLARS_VisualShowHookInstalled)
+        OnMessage(0x18,"LLARS_VisualOnShowWindow",0)
+    if (LLARS_VisualIconCbtHook)
+    {
+        DllCall("user32\UnhookWindowsHookEx","Ptr",LLARS_VisualIconCbtHook,"Int")
+        LLARS_VisualIconCbtHook := 0
+    }
+    if IsObject(LLARS_VisualSubclasses)
+    {
+        ; Do not free callback pointers here. A native dispatch already on the
+        ; stack may still unwind. Removing the registrations prevents new calls.
+        for _, item in LLARS_VisualSubclasses
+            if DllCall("user32\IsWindow","Ptr",item.hwnd)
+                DllCall("comctl32\RemoveWindowSubclass","Ptr",item.hwnd,"Ptr",item.callback,"UPtr",item.id,"Int")
+        LLARS_VisualSubclasses := {}
+    }
+    if IsFunc("LLARS_LabStopWork")
+        Func("LLARS_LabStopWork").Call()
+    return 0
 }
 
 LLARS_VisualStudioSubclass(hwnd,msg,wParam,lParam,subclassId,callback)
@@ -687,7 +829,7 @@ LLARS_VisualStudioSubclass(hwnd,msg,wParam,lParam,subclassId,callback)
         ErrorLevel := savedError
         return 1
     }
-    if ((msg=0x138 || msg=0x135) && LLARS_ThemeEnabled())
+    if ((msg=0x138 || msg=0x135 || msg=0x133 || msg=0x134) && LLARS_ThemeEnabled())
     {
         ; Let AHK set the HDC's existing foreground and font first. Replace
         ; only the backing brush for registered labels/decoration and checks.
@@ -696,10 +838,12 @@ LLARS_VisualStudioSubclass(hwnd,msg,wParam,lParam,subclassId,callback)
         ErrorLevel := savedError
         return brush ? brush : originalBrush
     }
+    if (msg=0x111 && LLARS_ThemeEnabled() && lParam && ((wParam>>16)=1 || (wParam>>16)=8) && LLARS_ThemeClass(lParam)="ComboBox")
+        DllCall("user32\InvalidateRect","Ptr",lParam,"Ptr",0,"Int",0)
     if (msg=0x82)
     {
         LLARS_ThemeSurfaceState(hwnd,"remove")
-        DllCall("comctl32\RemoveWindowSubclass","Ptr",hwnd,"Ptr",callback,"UPtr",subclassId,"Int")
+        LLARS_VisualRemoveSubclass(hwnd,callback,subclassId)
     }
     result := DllCall("comctl32\DefSubclassProc","Ptr",hwnd,"UInt",msg,"Ptr",wParam,"Ptr",lParam,"Ptr")
     ErrorLevel := savedError
@@ -920,8 +1064,8 @@ LLARS_VisualOnShowWindow(isShowing, lParam, msg, hwnd)
         LLARS_VisualPostShowPending := {}
     if (LLARS_VisualPostShowPending.HasKey(hwnd))
         return
-    LLARS_VisualPostShowPending[hwnd] := true
     paintCallback := Func("LLARS_VisualPostShowPaint").Bind(hwnd)
+    LLARS_VisualPostShowPending[hwnd] := paintCallback
     SetTimer, % paintCallback, -80
 }
 
@@ -1035,9 +1179,6 @@ LLARS_VisualMouseLeave(wParam, lParam, msg, hwnd)
 ; Native owner-drawn buttons retain Windows mouse and click routing.
 ; Hover tracking changes paint state only; it never intercepts user input.
 
-
-
-
 ; WM_DRAWITEM is scoped to only the button HWNDs registered above.
 LLARS_VisualDrawButton(wParam, lParam, msg, parentHwnd)
 {
@@ -1054,9 +1195,7 @@ LLARS_VisualDrawButton(wParam, lParam, msg, parentHwnd)
     ; Offsets      hwndItem  hDC  itemState  rcItem
     ;   32-bit         20     24      16       28
     ;   64-bit         24     32      16       40
-    ; The previous implementation read itemID (+8) as a pointer. Therefore
-    ; no registered button ever passed the HWND lookup and all owner-drawn
-    ; controls appeared as empty gray rectangles on Windows.
+    ; itemID is an integer; use hwndItem to look up the registered button.
     hwndOffset := (A_PtrSize = 8 ? 24 : 20)
     hdcOffset := (A_PtrSize = 8 ? 32 : 24)
     stateOffset := 16
@@ -1164,9 +1303,23 @@ LLARS_VisualDrawButton(wParam, lParam, msg, parentHwnd)
     }
     else
     {
-        ; Clear the entire rounded button against its actual GUI background.
-        ; The expanded preview canvas is dark, but its toolbar is F3F6FB.
-        if (LLARS_ThemeEnabled() || (IsObject(LLARS_Lab) && (parentHwnd=LLARS_Lab.hwnd || parentHwnd=LLARS_Lab.wideHwnd)))
+        ; A header button sits over artwork rather than a solid panel.
+        header := LLARS_VisualBannerBacking(parentHwnd,control,hdc,left,top,right,bottom)
+        if (header)
+        {
+            if (header<0)
+            {
+                ; A valid flat button is preferable to mismatched pale corners.
+                backgroundBrush := DllCall("gdi32\CreateSolidBrush","UInt",fill,"Ptr")
+                DllCall("user32\FillRect","Ptr",hdc,"Ptr",rect,"Ptr",backgroundBrush)
+                DllCall("gdi32\DeleteObject","Ptr",backgroundBrush)
+            }
+            ; Keep a clear focus state, but avoid a bright ring around the
+            ; idle button over the picture.
+            if (!focused)
+                border := LLARS_ThemeRef(LLARS_ThemeBlend(LLARS_ThemeFromRef(fill),LLARS_ThemeFromRef(ink),hovered ? 0.48 : 0.25))
+        }
+        else if (LLARS_ThemeEnabled() || (IsObject(LLARS_Lab) && (parentHwnd=LLARS_Lab.hwnd || parentHwnd=LLARS_Lab.wideHwnd)))
         {
             background := LLARS_ThemeEnabled() ? LLARS_ThemeRef(LLARS_Theme().panel) : (parentHwnd=LLARS_Lab.wideHwnd ? 0xFBF6F3 : 0xFFFFFF)
             if (LLARS_ThemeEnabled() && LLARS_VisualNativeLauncherWindow(parentHwnd))
@@ -1182,10 +1335,14 @@ LLARS_VisualDrawButton(wParam, lParam, msg, parentHwnd)
             DllCall("gdi32\DeleteObject", "Ptr", backgroundBrush)
         }
         brush := DllCall("gdi32\CreateSolidBrush", "UInt", fill, "Ptr")
-        pen := DllCall("gdi32\CreatePen", "Int", 0, "Int", (focused || hovered) ? 3 : 2, "UInt", border, "Ptr")
+        penWidth := header ? (focused ? 2 : 1) : ((focused || hovered) ? 3 : 2)
+        pen := DllCall("gdi32\CreatePen", "Int", 0, "Int", penWidth, "UInt", border, "Ptr")
         oldBrush := DllCall("gdi32\SelectObject", "Ptr", hdc, "Ptr", brush, "Ptr")
         oldPen := DllCall("gdi32\SelectObject", "Ptr", hdc, "Ptr", pen, "Ptr")
-        DllCall("gdi32\RoundRect", "Ptr", hdc, "Int", left+1, "Int", top+1, "Int", right-1, "Int", bottom-1, "Int", 12, "Int", 12)
+        if (header<0)
+            DllCall("gdi32\Rectangle","Ptr",hdc,"Int",left,"Int",top,"Int",right,"Int",bottom)
+        else
+            DllCall("gdi32\RoundRect", "Ptr", hdc, "Int", left+1, "Int", top+1, "Int", right-1, "Int", bottom-1, "Int", 12, "Int", 12)
         DllCall("gdi32\SelectObject", "Ptr", hdc, "Ptr", oldPen, "Ptr")
         DllCall("gdi32\SelectObject", "Ptr", hdc, "Ptr", oldBrush, "Ptr")
         DllCall("gdi32\DeleteObject", "Ptr", pen)
@@ -1304,6 +1461,14 @@ LLARS_VisualIconPath(root := "")
 LLARS_VisualEnsureIcon(root := "")
 {
     global LLARS_VisualCurrentIconPath, LLARS_VisualIconTimerStarted, LLARS_VisualIconTimerCallback
+    global LLARS_VisualExitRegistered, LLARS_VisualShuttingDown
+    if (LLARS_VisualShuttingDown)
+        return false
+    if (!LLARS_VisualExitRegistered)
+    {
+        OnExit("LLARS_VisualOnExit")
+        LLARS_VisualExitRegistered := true
+    }
     path := LLARS_VisualIconPath(root)
     if (path = "")
         return false
@@ -1373,8 +1538,8 @@ LLARS_VisualEnsureDialogIconHook()
 
 LLARS_VisualIconCbt(code, hwnd, eventInfo)
 {
-    global LLARS_VisualIconCbtHook
-    if (code = 5 && hwnd)
+    global LLARS_VisualIconCbtHook, LLARS_VisualShuttingDown
+    if (!LLARS_VisualShuttingDown && code = 5 && hwnd)
     {
         VarSetCapacity(className, 96, 0)
         if DllCall("user32\GetClassNameW", "Ptr", hwnd, "Ptr", &className, "Int", 48)
@@ -1382,6 +1547,8 @@ LLARS_VisualIconCbt(code, hwnd, eventInfo)
             className := StrGet(&className, "UTF-16")
             if (className = "#32770" || className = "AutoHotkeyGUI")
                 LLARS_VisualApplyIconHandles(hwnd)
+            if (className = "#32770")
+                LLARS_ThemeMessageBox(hwnd)
         }
     }
     return DllCall("user32\CallNextHookEx", "Ptr", LLARS_VisualIconCbtHook
@@ -1410,8 +1577,8 @@ LLARS_VisualSyncProcessIcons()
 LLARS_VisualIconEnumWindow(hwnd, unused)
 {
     ownerPid := 0
-    DllCall("user32\GetWindowThreadProcessId", "Ptr", hwnd, "UInt*", ownerPid)
-    if (ownerPid != DllCall("kernel32\GetCurrentProcessId", "UInt"))
+    threadId := DllCall("user32\GetWindowThreadProcessId", "Ptr", hwnd, "UInt*", ownerPid, "UInt")
+    if (ownerPid != DllCall("kernel32\GetCurrentProcessId", "UInt") || threadId != DllCall("kernel32\GetCurrentThreadId", "UInt"))
         return true
     VarSetCapacity(className, 128, 0)
     if (!DllCall("user32\GetClassNameW", "Ptr", hwnd, "Ptr", &className, "Int", 64, "Int"))

@@ -16,6 +16,9 @@ required	Core/LLARS.ahk
 required	Core/LLARS_Timing.ahk
 required	Core/LLARS_Movement.ahk
 required	Core/LLARS_MovementUI.ahk
+required	Core/LLARS_MovementAnalysis.ahk
+required	Core/LLARS_MovementTools.ahk
+required	Core/LLARS_MovementReview.ahk
 required	Core/LLARS_Config.ahk
 required	Backup/Config Backup.bat
 required	Backup/Config Restore.bat

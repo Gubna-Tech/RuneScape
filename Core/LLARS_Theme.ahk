@@ -389,7 +389,6 @@ LLARS_ThemeCardContains(state,control)
 }
 LLARS_ThemeControlBrush(parent,msg,dc,control)
 {
-    static brushes := {}
     if (!LLARS_ThemeEnabled() || !dc || !control)
         return 0
     p := LLARS_Theme(), state := LLARS_ThemeSurfaceState(parent)
@@ -400,7 +399,14 @@ LLARS_ThemeControlBrush(parent,msg,dc,control)
     {
         VarSetCapacity(className,64,0)
         DllCall("user32\GetClassNameW","Ptr",control,"Ptr",&className,"Int",32)
-        if (StrGet(&className,"UTF-16")!="Button")
+        class := StrGet(&className,"UTF-16")
+        if (class="msctls_trackbar32")
+            return LLARS_ThemeFieldBrush(dc,control,LLARS_ThemeCardContains(state,control) ? p.panel : p.surface,p.text,p.muted)
+        if (class="Edit" || class="ListBox" || class="ComboLBox" || class="ComboBox")
+            return LLARS_ThemeFieldBrush(dc,control,p.panel,p.text,p.muted)
+        if (class="Static" && LLARS_ThemeClass(DllCall("user32\GetParent","Ptr",control,"Ptr"))="ComboBox")
+            return LLARS_ThemeFieldBrush(dc,control,p.panel,p.text,p.muted)
+        if (class!="Button")
             return 0
         style := DllCall("user32\GetWindowLong" . (A_PtrSize=8 ? "PtrW" : "W"),"Ptr",control,"Int",-16,"Ptr")&0xF
         ; Native checkboxes/radio buttons/group boxes retain their controls,
@@ -410,8 +416,6 @@ LLARS_ThemeControlBrush(parent,msg,dc,control)
         rgb := LLARS_ThemeCardContains(state,control) ? p.panel : p.surface
     }
     ref := LLARS_ThemeRef(rgb)
-    if !brushes.HasKey(rgb)
-        brushes[rgb] := DllCall("gdi32\CreateSolidBrush","UInt",ref,"Ptr")
     DllCall("gdi32\SetBkColor","Ptr",dc,"UInt",ref)
     DllCall("gdi32\SetBkMode","Ptr",dc,"Int",2)
     ; DefSubclassProc already supplied the original AHK font color for static
@@ -419,7 +423,7 @@ LLARS_ThemeControlBrush(parent,msg,dc,control)
     ; captions need an explicit theme ink.
     if (!registered)
         DllCall("gdi32\SetTextColor","Ptr",dc,"UInt",LLARS_ThemeRef(DllCall("user32\IsWindowEnabled","Ptr",control) ? p.text : p.muted))
-    return brushes[rgb]
+    return LLARS_ThemeSolidBrush(rgb)
 }
 ; Rounded Home card geometry uses the original 812 x 677 artwork coordinates.
 ; The window, cards, dividers and icons use independent palette roles.
@@ -572,7 +576,11 @@ LLARS_ThemeNative(control,class)
     if !LLARS_ThemeEnabled()
         return
     p := LLARS_Theme(), bg := LLARS_ThemeRef(p.panel), ink := LLARS_ThemeRef(p.text)
-    if (class="SysListView32" || class="SysTreeView32" || class="Edit" || class="ComboBox" || class="ListBox" || InStr(class,"RichEdit"))
+    if (class="ComboBox")
+        LLARS_ThemeAttachCombo(control)
+    else if (class="Edit" || class="ListBox" || class="ComboLBox")
+        DllCall("uxtheme\SetWindowTheme","Ptr",control,"WStr","","WStr","")
+    else if (class="SysListView32" || class="SysTreeView32" || InStr(class,"RichEdit"))
     {
         theme := LLARS_ThemeLuminance(p.panel)<0.35 ? "DarkMode_Explorer" : "Explorer"
         DllCall("uxtheme\SetWindowTheme","Ptr",control,"WStr",theme,"Ptr",0)
@@ -610,4 +618,277 @@ LLARS_ThemeButton(role,selected,hovered,disabled,focused,ByRef fill,ByRef border
     if (disabled)
         bg := p.panel, fg := p.muted, edge := LLARS_ThemeBlend(bg,fg,0.3)
     fill := LLARS_ThemeRef(bg), border := LLARS_ThemeRef(edge), ink := LLARS_ThemeRef(fg)
+}
+
+; Native controls retain their original selection, input and dialog behavior.
+LLARS_ThemeClass(hwnd)
+{
+    if (!hwnd)
+        return ""
+    VarSetCapacity(name,128,0)
+    DllCall("user32\GetClassNameW","Ptr",hwnd,"Ptr",&name,"Int",64)
+    return StrGet(&name,"UTF-16")
+}
+
+LLARS_ThemeSolidBrush(rgb)
+{
+    static brushes := {}
+    if !brushes.HasKey(rgb)
+        brushes[rgb] := DllCall("gdi32\CreateSolidBrush","UInt",LLARS_ThemeRef(rgb),"Ptr")
+    return brushes[rgb]
+}
+
+LLARS_ThemeFieldBrush(dc,control,bg,ink,muted)
+{
+    if (!dc)
+        return 0
+    DllCall("gdi32\SetBkColor","Ptr",dc,"UInt",LLARS_ThemeRef(bg))
+    DllCall("gdi32\SetBkMode","Ptr",dc,"Int",2)
+    DllCall("gdi32\SetTextColor","Ptr",dc,"UInt",LLARS_ThemeRef(DllCall("user32\IsWindowEnabled","Ptr",control) ? ink : muted))
+    return LLARS_ThemeSolidBrush(bg)
+}
+
+LLARS_ThemeAttachCombo(hwnd)
+{
+    static callback := 0
+    if (!callback)
+        callback := RegisterCallback("LLARS_ThemeComboSubclass","Fast",6)
+    if (!callback)
+        return false
+    if DllCall("comctl32\GetWindowSubclass","Ptr",hwnd,"Ptr",callback,"UPtr",3,"UPtr*",existing,"Int")
+        return true
+    if !LLARS_VisualInstallSubclass(hwnd,callback,3)
+        return false
+    ; Use the original native combo/list rather than replacing the control.
+    DllCall("uxtheme\SetWindowTheme","Ptr",hwnd,"WStr","","WStr","")
+    size := 40+3*A_PtrSize
+    VarSetCapacity(info,size,0)
+    NumPut(size,info,0,"UInt")
+    if DllCall("user32\GetComboBoxInfo","Ptr",hwnd,"Ptr",&info)
+    {
+        item := NumGet(info,40+A_PtrSize,"Ptr")
+        list := NumGet(info,40+2*A_PtrSize,"Ptr")
+        if (item && item!=hwnd)
+            DllCall("uxtheme\SetWindowTheme","Ptr",item,"WStr","","WStr","")
+        if (list)
+            DllCall("uxtheme\SetWindowTheme","Ptr",list,"WStr","","WStr","")
+    }
+    DllCall("user32\InvalidateRect","Ptr",hwnd,"Ptr",0,"Int",1)
+    return true
+}
+
+LLARS_ThemeComboSubclass(hwnd,msg,wParam,lParam,subclassId,callback)
+{
+    savedError := ErrorLevel
+    style := DllCall("user32\GetWindowLongW","Ptr",hwnd,"Int",-16,"UInt")
+    ; CBS_DROPDOWNLIST without owner-draw styles: paint the closed field only.
+    custom := (style&3)=3 && !(style&0x30)
+    if (msg=0x82)
+        LLARS_VisualRemoveSubclass(hwnd,callback,subclassId)
+    else if (msg=0x133 || msg=0x134 || msg=0x138)
+    {
+        p := LLARS_Theme()
+        DllCall("comctl32\DefSubclassProc","Ptr",hwnd,"UInt",msg,"Ptr",wParam,"Ptr",lParam,"Ptr")
+        brush := LLARS_ThemeFieldBrush(wParam,lParam,p.panel,p.text,p.muted)
+        ErrorLevel := savedError
+        return brush
+    }
+    else if (custom && (msg=0xF || msg=0x318))
+    {
+        LLARS_ThemePaintNative(hwnd,msg,wParam,"combo")
+        ErrorLevel := savedError
+        return 0
+    }
+    else if (custom && msg=0x14)
+    {
+        ErrorLevel := savedError
+        return 1
+    }
+    result := DllCall("comctl32\DefSubclassProc","Ptr",hwnd,"UInt",msg,"Ptr",wParam,"Ptr",lParam,"Ptr")
+    if (custom && (msg=7 || msg=8 || msg=0xA || msg=0xC || msg=0x100 || msg=0x101 || msg=0x202 || msg=0x14D || msg=0x14E || msg=0x14F || msg=0x14B || msg=5))
+        DllCall("user32\InvalidateRect","Ptr",hwnd,"Ptr",0,"Int",0)
+    ErrorLevel := savedError
+    return result
+}
+
+LLARS_ThemePaintNative(hwnd,msg,provided,kind)
+{
+    VarSetCapacity(ps,80,0)
+    dc := msg=0xF ? DllCall("user32\BeginPaint","Ptr",hwnd,"Ptr",&ps,"Ptr") : provided
+    if (!dc)
+        return
+    VarSetCapacity(rect,16,0)
+    DllCall("user32\GetClientRect","Ptr",hwnd,"Ptr",&rect)
+    w := NumGet(rect,8,"Int"), h := NumGet(rect,12,"Int")
+    p := LLARS_Theme()
+    enabled := DllCall("user32\IsWindowEnabled","Ptr",hwnd)
+    focused := DllCall("user32\GetFocus","Ptr")=hwnd
+    if (kind="combo")
+    {
+        bg := p.panel, ink := enabled ? p.text : p.muted
+        edge := focused ? p.accent : LLARS_ThemeBlend(bg,ink,0.48)
+        arrow := Max(17,Round(h*0.85))
+        ; CB_GETCURSEL / CB_GETLBTEXT ensure the displayed caption tracks selection.
+        idx := DllCall("user32\SendMessageW","Ptr",hwnd,"UInt",0x147,"Ptr",0,"Ptr",0,"Ptr")
+        caption := ""
+        if (idx>=0)
+        {
+            count := DllCall("user32\SendMessageW","Ptr",hwnd,"UInt",0x149,"Ptr",idx,"Ptr",0,"Ptr")
+            if (count>=0 && count<=4096)
+            {
+                VarSetCapacity(label,(count+1)*2,0)
+                DllCall("user32\SendMessageW","Ptr",hwnd,"UInt",0x148,"Ptr",idx,"Ptr",&label,"Ptr")
+                caption := StrGet(&label,"UTF-16")
+            }
+        }
+        fill := LLARS_ThemeSolidBrush(bg), rim := LLARS_ThemeSolidBrush(edge)
+        textRef := LLARS_ThemeRef(ink)
+    }
+    else
+    {
+        flags := DllCall("user32\SendMessageW","Ptr",hwnd,"UInt",0xF2,"Ptr",0,"Ptr",0,"Ptr")
+        style := DllCall("user32\GetWindowLongW","Ptr",hwnd,"Int",-16,"UInt")
+        LLARS_ThemeButton("normal",!!(flags&4),!!(flags&0x200),!enabled,focused || (style&0xF)=1,bgRef,edgeRef,textRef)
+        fill := LLARS_ThemeSolidBrush(LLARS_ThemeFromRef(bgRef))
+        rim := LLARS_ThemeSolidBrush(LLARS_ThemeFromRef(edgeRef))
+        caption := LLARS_VisualControlCaption(hwnd)
+    }
+    DllCall("user32\FillRect","Ptr",dc,"Ptr",&rect,"Ptr",fill)
+    DllCall("user32\FrameRect","Ptr",dc,"Ptr",&rect,"Ptr",rim)
+    if (kind="combo")
+    {
+        cx := w-arrow//2, cy := h//2
+        pen := DllCall("gdi32\CreatePen","Int",0,"Int",1,"UInt",textRef,"Ptr")
+        previous := DllCall("gdi32\SelectObject","Ptr",dc,"Ptr",pen,"Ptr")
+        DllCall("gdi32\MoveToEx","Ptr",dc,"Int",cx-4,"Int",cy-2,"Ptr",0)
+        DllCall("gdi32\LineTo","Ptr",dc,"Int",cx,"Int",cy+2)
+        DllCall("gdi32\LineTo","Ptr",dc,"Int",cx+5,"Int",cy-3)
+        DllCall("gdi32\SelectObject","Ptr",dc,"Ptr",previous)
+        DllCall("gdi32\DeleteObject","Ptr",pen)
+        NumPut(6,rect,0,"Int"), NumPut(w-arrow-3,rect,8,"Int")
+    }
+    else
+    {
+        if (focused)
+        {
+            VarSetCapacity(focusRect,16,0)
+            NumPut(3,focusRect,0,"Int"), NumPut(3,focusRect,4,"Int")
+            NumPut(w-3,focusRect,8,"Int"), NumPut(h-3,focusRect,12,"Int")
+            DllCall("user32\DrawFocusRect","Ptr",dc,"Ptr",&focusRect)
+        }
+        NumPut(5,rect,0,"Int"), NumPut(w-5,rect,8,"Int")
+    }
+    font := DllCall("user32\SendMessageW","Ptr",hwnd,"UInt",0x31,"Ptr",0,"Ptr",0,"Ptr")
+    oldFont := font ? DllCall("gdi32\SelectObject","Ptr",dc,"Ptr",font,"Ptr") : 0
+    DllCall("gdi32\SetBkMode","Ptr",dc,"Int",1)
+    DllCall("gdi32\SetTextColor","Ptr",dc,"UInt",textRef)
+    ; Preserve ampersands in list selections, but native button mnemonic rendering.
+    DllCall("user32\DrawTextW","Ptr",dc,"WStr",caption,"Int",-1,"Ptr",&rect,"UInt",kind="combo" ? 0x8824 : 0x8025)
+    if (oldFont)
+        DllCall("gdi32\SelectObject","Ptr",dc,"Ptr",oldFont)
+    if (msg=0xF)
+        DllCall("user32\EndPaint","Ptr",hwnd,"Ptr",&ps)
+}
+
+; Identify only ordinary native message boxes. File pickers, InputBox,
+; property sheets and other system dialogs keep their Windows appearance.
+LLARS_ThemeMessageBox(hwnd)
+{
+    global LLARS_ThemeDialogsReady
+    static dialogProc := 0, buttonProc := 0
+    if (!LLARS_ThemeDialogsReady || !LLARS_ThemeEnabled())
+        return
+    buttons := [], hasText := false
+    child := DllCall("user32\GetWindow","Ptr",hwnd,"UInt",5,"Ptr")
+    while (child)
+    {
+        class := LLARS_ThemeClass(child)
+        if (class="Button")
+        {
+            id := DllCall("user32\GetDlgCtrlID","Ptr",child,"Int")
+            style := DllCall("user32\GetWindowLongW","Ptr",child,"Int",-16,"UInt")&0xF
+            if (id<1 || id>11 || (style!=0 && style!=1))
+                return
+            buttons.Push(child)
+        }
+        else if (class="Static")
+        {
+            if (DllCall("user32\GetWindowTextLengthW","Ptr",child,"Int")>0)
+                hasText := true
+        }
+        else
+            return
+        child := DllCall("user32\GetWindow","Ptr",child,"UInt",2,"Ptr")
+    }
+    if (!buttons.Length() || !hasText)
+        return
+    if (!dialogProc)
+        dialogProc := RegisterCallback("LLARS_ThemeMessageSubclass","Fast",6)
+    if (!buttonProc)
+        buttonProc := RegisterCallback("LLARS_ThemeMessageButtonSubclass","Fast",6)
+    if (!dialogProc)
+        return
+    if DllCall("comctl32\GetWindowSubclass","Ptr",hwnd,"Ptr",dialogProc,"UPtr",4,"UPtr*",existing,"Int")
+        return
+    if !LLARS_VisualInstallSubclass(hwnd,dialogProc,4)
+        return
+    p := LLARS_Theme(), bg := LLARS_ThemeRef(p.surface), ink := LLARS_ThemeRef(p.text)
+    DllCall("dwmapi\DwmSetWindowAttribute","Ptr",hwnd,"UInt",35,"UInt*",bg,"UInt",4,"Int")
+    DllCall("dwmapi\DwmSetWindowAttribute","Ptr",hwnd,"UInt",36,"UInt*",ink,"UInt",4,"Int")
+    if (buttonProc)
+        for _,button in buttons
+            if LLARS_VisualInstallSubclass(button,buttonProc,5)
+            {
+                DllCall("uxtheme\SetWindowTheme","Ptr",button,"WStr","","WStr","")
+                DllCall("user32\InvalidateRect","Ptr",button,"Ptr",0,"Int",0)
+            }
+    DllCall("user32\InvalidateRect","Ptr",hwnd,"Ptr",0,"Int",1)
+}
+
+LLARS_ThemeMessageSubclass(hwnd,msg,wParam,lParam,subclassId,callback)
+{
+    savedError := ErrorLevel
+    if (msg=0x82)
+        LLARS_VisualRemoveSubclass(hwnd,callback,subclassId)
+    else if (msg=0x136 || msg=0x138 || msg=0x135)
+    {
+        p := LLARS_Theme()
+        brush := LLARS_ThemeFieldBrush(wParam,msg=0x136 ? hwnd : lParam,p.surface,p.text,p.muted)
+        ErrorLevel := savedError
+        return brush
+    }
+    else if (msg=0x14)
+    {
+        VarSetCapacity(rect,16,0)
+        DllCall("user32\GetClientRect","Ptr",hwnd,"Ptr",&rect)
+        DllCall("user32\FillRect","Ptr",wParam,"Ptr",&rect,"Ptr",LLARS_ThemeSolidBrush(LLARS_Theme().surface))
+        ErrorLevel := savedError
+        return 1
+    }
+    result := DllCall("comctl32\DefSubclassProc","Ptr",hwnd,"UInt",msg,"Ptr",wParam,"Ptr",lParam,"Ptr")
+    ErrorLevel := savedError
+    return result
+}
+
+LLARS_ThemeMessageButtonSubclass(hwnd,msg,wParam,lParam,subclassId,callback)
+{
+    savedError := ErrorLevel
+    if (msg=0x82)
+        LLARS_VisualRemoveSubclass(hwnd,callback,subclassId)
+    else if (msg=0xF || msg=0x318)
+    {
+        LLARS_ThemePaintNative(hwnd,msg,wParam,"button")
+        ErrorLevel := savedError
+        return 0
+    }
+    else if (msg=0x14)
+    {
+        ErrorLevel := savedError
+        return 1
+    }
+    result := DllCall("comctl32\DefSubclassProc","Ptr",hwnd,"UInt",msg,"Ptr",wParam,"Ptr",lParam,"Ptr")
+    if (msg=7 || msg=8 || msg=0xA || msg=0xC || msg=0x100 || msg=0x101 || msg=0x201 || msg=0x202 || msg=0xF3 || msg=0xF4 || msg=0x2A3)
+        DllCall("user32\InvalidateRect","Ptr",hwnd,"Ptr",0,"Int",0)
+    ErrorLevel := savedError
+    return result
 }

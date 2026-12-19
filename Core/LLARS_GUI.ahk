@@ -16,15 +16,15 @@ LLARS_GUISetupY(value)
     ; Keep all native font/control heights. Shorten the shared navy header by
     ; moving the body layout up in lockstep with its background art.
     if (value >= 645)
-        return value - 99
+        return value - 123
     if (value >= 550)
-        return value - 87
+        return value - 111
     if (value >= 470)
-        return value - 74
+        return value - 98
     if (value >= 275)
-        return value - 63
+        return value - 87
     if (value >= 135)
-        return value - 46
+        return value - 70
     return value
 }
 
@@ -39,16 +39,16 @@ LLARS_GUIRuntimeY(value)
         offset := (value >= 560) ? 37 : (value >= 450) ? 29 : (value >= 275) ? 7 : 0
     ; Match the shortened dashboard card while preserving button row spacing.
     moveUp := (value = 143 || value = 175 || value = 216) ? 37 : (value >= 135 ? 44 : 0)
-    return Round(value * 0.89) - offset - moveUp
+    return Round(value * 0.89) - offset - moveUp - 24
 }
 
 LLARS_GUIRuntimeHeight(mode)
 {
-    return (mode = "running") ? 430 : (mode = "timer") ? 353 : 267
+    return (mode = "running") ? 406 : (mode = "timer") ? 329 : 243
 }
 
 ; Measure the actual Segoe UI 13pt Bold title instead of reducing the font.
-; Keep a taller overlay for long names inside the 96-pixel header;
+; Keep a taller overlay for long names inside the 72-pixel header;
 ; all running-state controls and native font sizes are retained.
 LLARS_GUIHeaderTextHeight(caption, logicalWidth)
 {
@@ -97,12 +97,10 @@ LLARS_GUIBase(scriptName, hwnd, mode := "setup")
     ; Its layer is added before the live, accessible native controls.
     LLARS_VisualDashboard("1", mode)
     Gui, Font, % LLARS_ThemeFont("s20 Bold cFFFFFF"), Segoe UI
-    Gui, Add, Text, Center x28 y3 w377 h34 BackgroundTrans, LLARS
-    Gui, Font, % LLARS_ThemeFont("s9 Bold cD6E5F8"), Segoe UI
-    Gui, Add, Text, Center x28 y35 w377 h30 +0x200 BackgroundTrans, Local Library of Automated Routines and Scripts
+    Gui, Add, Text, Center x28 y2 w377 h32 BackgroundTrans, LLARS
     Gui, Font, % LLARS_ThemeFont("s13 Bold cFFFFFF"), Segoe UI
     titleHeight := LLARS_GUIHeaderTextHeight(scriptName, 377)
-    titleY := (titleHeight > 26) ? 59 : 64
+    titleY := (titleHeight > 26) ? 35 : 39
     Gui, Add, Text, % "Center x28 y" . titleY . " w377 h" . titleHeight . " BackgroundTrans", %scriptName%
 }
 
@@ -128,20 +126,20 @@ LLARS_GUIActions(active := false)
     }
     ; The buttons are self-explanatory; omit the redundant Actions caption.
     Gui, Font, % LLARS_ThemeFont("s10 Norm c20334E"), Segoe UI
-    Gui, Add, Button, x33 y131 w175 h36 gStart, Start
-    Gui, Add, Button, x222 y131 w175 h36 gInfo, Information
+    Gui, Add, Button, x33 y107 w175 h36 gStart, Start
+    Gui, Add, Button, x222 y107 w175 h36 gInfo, Information
     if (active)
     {
-        Gui, Add, Button, x33 y172 w175 h35 gTogglePauseResume vLLARSRunPauseButton, Pause
-        Gui, Add, Button, x222 y172 w175 h35 gExitB, Exit LLARS
+        Gui, Add, Button, x33 y148 w175 h35 gTogglePauseResume vLLARSRunPauseButton, Pause
+        Gui, Add, Button, x222 y148 w175 h35 gExitB, Exit LLARS
     }
     else
     {
-        Gui, Add, Button, x33 y172 w175 h35 gCombo, Setup
-        Gui, Add, Button, x222 y172 w175 h35 gConfigSettings, Config Settings
+        Gui, Add, Button, x33 y148 w175 h35 gCombo, Setup
+        Gui, Add, Button, x222 y148 w175 h35 gConfigSettings, Config Settings
         ; Two matching vertical action columns, with no bottom footer row.
-        Gui, Add, Button, x33 y213 w175 h35 gInstructions, Instructions
-        Gui, Add, Button, x222 y213 w175 h35 gExitB, Exit LLARS
+        Gui, Add, Button, x33 y189 w175 h35 gInstructions, Instructions
+        Gui, Add, Button, x222 y189 w175 h35 gExitB, Exit LLARS
     }
 }
 
@@ -217,23 +215,23 @@ LLARS_CreateMainGUI()
 
     LLARS_GUISection("SETUP CHECKLIST", 39, 332)
     Gui, Font, % LLARS_ThemeFont("s10 Bold c253650"), Segoe UI
-    Gui, Add, Text, x36 y295 w209 h23 vConfigStatusHotkeysLabel gSetupStatusHotkeys BackgroundTrans, Hotkeys
-    Gui, Add, Text, x36 y322 w209 h23 vConfigStatusCoordinatesLabel gSetupStatusCoordinates BackgroundTrans, Coordinates
-    Gui, Add, Text, x36 y349 w209 h23 vConfigStatusColorsLabel gSetupStatusColors BackgroundTrans, Colors
-    Gui, Add, Text, x36 y376 w209 h23 vConfigStatusTimerLabel gSetupStatusTimer BackgroundTrans, Timer
-    Gui, Add, Text, x36 y403 w209 h23 vConfigStatusScriptConfigLabel gSetupStatusScriptConfig BackgroundTrans, Script Config
+    Gui, Add, Text, x36 y271 w209 h23 vConfigStatusHotkeysLabel gSetupStatusHotkeys BackgroundTrans, Hotkeys
+    Gui, Add, Text, x36 y298 w209 h23 vConfigStatusCoordinatesLabel gSetupStatusCoordinates BackgroundTrans, Coordinates
+    Gui, Add, Text, x36 y325 w209 h23 vConfigStatusColorsLabel gSetupStatusColors BackgroundTrans, Colors
+    Gui, Add, Text, x36 y352 w209 h23 vConfigStatusTimerLabel gSetupStatusTimer BackgroundTrans, Timer
+    Gui, Add, Text, x36 y379 w209 h23 vConfigStatusScriptConfigLabel gSetupStatusScriptConfig BackgroundTrans, Script Config
     Gui, Font, % LLARS_ThemeFont("s10 Bold c2868D9"), Segoe UI
-    Gui, Add, Text, x252 y295 w146 h23 Right +0x4000 vConfigStatusHotkeys gSetupStatusHotkeys BackgroundTrans, Checking
-    Gui, Add, Text, x252 y322 w146 h23 Right +0x4000 vConfigStatusCoordinates gSetupStatusCoordinates BackgroundTrans, Checking
-    Gui, Add, Text, x252 y349 w146 h23 Right +0x4000 vConfigStatusColors gSetupStatusColors BackgroundTrans, Checking
-    Gui, Add, Text, x252 y376 w146 h23 Right +0x4000 vConfigStatusTimer gSetupStatusTimer BackgroundTrans, Checking
-    Gui, Add, Text, x252 y403 w146 h23 Right +0x4000 vConfigStatusScriptConfig gSetupStatusScriptConfig BackgroundTrans, Checking
+    Gui, Add, Text, x252 y271 w146 h23 Right +0x4000 vConfigStatusHotkeys gSetupStatusHotkeys BackgroundTrans, Checking
+    Gui, Add, Text, x252 y298 w146 h23 Right +0x4000 vConfigStatusCoordinates gSetupStatusCoordinates BackgroundTrans, Checking
+    Gui, Add, Text, x252 y325 w146 h23 Right +0x4000 vConfigStatusColors gSetupStatusColors BackgroundTrans, Checking
+    Gui, Add, Text, x252 y352 w146 h23 Right +0x4000 vConfigStatusTimer gSetupStatusTimer BackgroundTrans, Checking
+    Gui, Add, Text, x252 y379 w146 h23 Right +0x4000 vConfigStatusScriptConfig gSetupStatusScriptConfig BackgroundTrans, Checking
 
     ; The setup screen ends after its checklist; Exit now shares the action grid.
     LLARS_UpdateConfigStatus()
     LLARS_VisualEnsureIcon(LLARS_ROOT)
     hasPosition := LLARS_MainLoadPosition(x, y)
-    LLARS_GUIPresent(title, 450, LLARSMainGuiHwnd, LLARS_ROOT, hasPosition, x, y)
+    LLARS_GUIPresent(title, 426, LLARSMainGuiHwnd, LLARS_ROOT, hasPosition, x, y)
 }
 
 ; Replace the idle dashboard within GUI 1 only. Dialog callbacks can change
@@ -347,12 +345,10 @@ LLARS_GUIRuntimeBase(scriptName, hwnd, mode)
     LLARS_VisualDashboard("1", mode)
     x := LLARS_GUIRuntimeSize(30), w := LLARS_GUIRuntimeSize(408)
     Gui, Font, % LLARS_ThemeFont("s20 Bold cFFFFFF"), Segoe UI
-    Gui, Add, Text, % "Center x" . x . " y3 w" . w . " h" . LLARS_GUIRuntimeControlHeight(34) . " BackgroundTrans", LLARS
-    Gui, Font, % LLARS_ThemeFont("s9 Bold cD6E5F8"), Segoe UI
-    Gui, Add, Text, % "Center x" . x . " y35 w" . w . " h" . LLARS_GUIRuntimeControlHeight(30) . " +0x200 BackgroundTrans", Local Library of Automated Routines and Scripts
+    Gui, Add, Text, % "Center x" . x . " y2 w" . w . " h" . LLARS_GUIRuntimeControlHeight(34) . " BackgroundTrans", LLARS
     Gui, Font, % LLARS_ThemeFont("s13 Bold cFFFFFF"), Segoe UI
     titleHeight := LLARS_GUIHeaderTextHeight(scriptName, w)
-    titleY := (titleHeight > 26) ? 59 : 64
+    titleY := (titleHeight > 26) ? 35 : 39
     Gui, Add, Text, % "Center x" . x . " y" . titleY . " w" . w . " h" . titleHeight . " BackgroundTrans", %scriptName%
 }
 

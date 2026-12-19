@@ -217,7 +217,9 @@ LLARS_ShowUpdateCheckSplash()
     LLARS_VisualPrepare("LLARSUpdateSplash")
     LLARS_VisualBanner("LLARSUpdateSplash", 430, 55)
     Gui, LLARSUpdateSplash:Font, % LLARS_ThemeFont("s14 Bold cFFFFFF"), Segoe UI
-    Gui, LLARSUpdateSplash:Add, Text, x18 y12 w394 h26 Center BackgroundTrans, LLARS v%version%
+    Gui, LLARSUpdateSplash:Add, Text, x18 y3 w394 h26 Center BackgroundTrans, LLARS
+    Gui, LLARSUpdateSplash:Font, % LLARS_ThemeFont("s10 Bold cDCE7F4"), Segoe UI
+    Gui, LLARSUpdateSplash:Add, Text, x18 y29 w394 h21 Center BackgroundTrans, % "Updates — v" . version
     Gui, LLARSUpdateSplash:Font, % LLARS_ThemeFont("s12 Bold c24324A"), Segoe UI
     Gui, LLARSUpdateSplash:Add, Text, x18 y65 w394 h26 Center vLLARSUpdateSplashMessage, Checking for updates...
     Gui, LLARSUpdateSplash:Font, % LLARS_ThemeFont("s10 Norm c516B89"), Segoe UI
@@ -253,7 +255,9 @@ LLARS_ShowInitializationSplash(stage := "Initializing LLARS...", detail := "Prep
     LLARS_VisualPrepare("LLARSUpdateSplash")
     LLARS_VisualBanner("LLARSUpdateSplash", 430, 55)
     Gui, LLARSUpdateSplash:Font, % LLARS_ThemeFont("s14 Bold cFFFFFF"), Segoe UI
-    Gui, LLARSUpdateSplash:Add, Text, x18 y12 w394 h26 Center BackgroundTrans, LLARS v%version%
+    Gui, LLARSUpdateSplash:Add, Text, x18 y3 w394 h26 Center BackgroundTrans, LLARS
+    Gui, LLARSUpdateSplash:Font, % LLARS_ThemeFont("s10 Bold cDCE7F4"), Segoe UI
+    Gui, LLARSUpdateSplash:Add, Text, x18 y29 w394 h21 Center BackgroundTrans, % "Updates — v" . version
     Gui, LLARSUpdateSplash:Font, % LLARS_ThemeFont("s12 Bold c24324A"), Segoe UI
     Gui, LLARSUpdateSplash:Add, Text, x18 y65 w394 h26 Center vLLARSUpdateSplashMessage, %stage%
     Gui, LLARSUpdateSplash:Font, % LLARS_ThemeFont("s10 Norm c516B89"), Segoe UI

@@ -7,11 +7,9 @@ LabClose:
 MotionGuiClose:
 MotionGuiEscape:
 Critical
-SetTimer, LabRefresh, Off
-SetTimer, LabHover, Off
-SetTimer, LabFirstPaint, Off
-SetTimer, LabTick, Off
-SetTimer, LabWideFirstPaint, Off
+if !LLARS_StudioCanClose()
+    return
+LLARS_LabStopWork()
 Gui, 1:-Disabled
 LLARS_StudioClearTabState()
 Gui, Motion:Destroy
@@ -23,8 +21,92 @@ StudioLegend:
 LLARS_StudioLegendClick()
 return
 
+StudioReviewTick:
+LLARS_ReviewTick()
+return
+
+StudioReviewTestChange:
+LLARS_ReviewTestChange()
+return
+
+StudioReviewChange:
+LLARS_ReviewQueuePaint()
+return
+
+StudioReviewReset:
+LLARS_ReviewReset()
+return
+
+StudioReviewPick:
+LLARS_ReviewPick()
+return
+
+StudioReviewClose:
+StudioReviewGuiClose:
+StudioReviewGuiEscape:
+LLARS_ReviewClose()
+return
+
+StudioValidationSelect:
+LLARS_ValidationSelect()
+return
+
+StudioValidationClose:
+StudioValidationGuiClose:
+StudioValidationGuiEscape:
+LLARS_ValidationClose()
+return
+
+StudioTools:
+LLARS_StudioToolsMenu()
+return
+
+StudioChooserSelect:
+LLARS_StudioChooserSelect(A_GuiControl)
+return
+
+StudioChooserClose:
+StudioChooserGuiClose:
+StudioChooserGuiEscape:
+LLARS_StudioChooserClose()
+return
+
+StudioBatchRun:
+LLARS_StudioBatchRun()
+return
+
+StudioBatchTick:
+LLARS_StudioBatchTick()
+return
+
+StudioToolApply:
+LLARS_StudioToolApply()
+return
+
+StudioToolViewportChange:
+LLARS_StudioToolViewportChange()
+return
+
+StudioToolClose:
+StudioToolGuiClose:
+StudioToolGuiEscape:
+LLARS_StudioToolClose()
+return
+
+StudioAnalysisChange:
+LLARS_StudioAnalysisRefresh()
+return
+
+StudioAnalysisClose:
+StudioAnalysisGuiClose:
+StudioAnalysisGuiEscape:
+LLARS_StudioAnalysisClose()
+return
+
 StudioChart:
 LLARS_Lab.charts := LLARS_LabGet("StudioGraphs")
+if (LLARS_Lab.charts && LLARS_Lab.graphKeys[1]="off" && LLARS_Lab.graphKeys[2]="off")
+    LLARS_Lab.graphKeys := ["v","a"]
 LLARS_LabPaint()
 return
 
@@ -88,6 +170,7 @@ LLARS_StudioView()
 return
 
 LabHover:
+LLARS_StudioGraphHover()
 if (IsObject(LLARS_Lab) && (LLARS_Lab.wide ? LLARS_Lab.widePopupPaintPending : LLARS_Lab.mainPopupPaintPending))
 {
     if !LLARS_StudioDropdownOpen(LLARS_Lab)
@@ -156,6 +239,8 @@ LabReturn:
 LabWideGuiClose:
 LabWideGuiEscape:
 Critical
+if (IsObject(LLARS_Lab.chooser) || IsObject(LLARS_Lab.tool) || IsObject(LLARS_Lab.analysis) || IsObject(LLARS_Lab.review) || IsObject(LLARS_Lab.validation))
+    return
 SetTimer, LabWideFirstPaint, Off
 Gui, LabWide:Destroy
 LLARS_VisualPruneButtonRegistry()
@@ -180,10 +265,6 @@ StudioProfiles:
 LLARS_StudioProfileMenu()
 return
 
-StudioProfileAction:
-LLARS_StudioProfileAction(A_ThisMenuItem)
-return
-
 StudioToggle:
 LLARS_StudioToggle()
 return
@@ -196,6 +277,33 @@ StudioTestList:
 if (A_GuiEvent="DoubleClick" && A_EventInfo)
     LLARS_StudioRecallSelected(A_EventInfo)
 return
+
+LLARS_LabStopWork()
+{
+    global LLARS_Lab
+    SetTimer, LabRefresh, Off
+    SetTimer, LabHover, Off
+    SetTimer, LabFirstPaint, Off
+    SetTimer, LabTick, Off
+    SetTimer, LabWideFirstPaint, Off
+    SetTimer, StudioReviewTick, Off
+    SetTimer, StudioBatchTick, Off
+    OnMessage(0x20A,"LLARS_ReviewWheel",0)
+    ToolTip,,,, 19
+    if IsObject(LLARS_Lab)
+    {
+        LLARS_Lab.playing := false
+        if IsObject(LLARS_Lab.tool)
+            LLARS_Lab.tool.running := false
+        if IsObject(LLARS_Lab.review)
+        {
+            captured := DllCall("user32\GetCapture","Ptr")
+            if (captured && (captured=LLARS_Lab.review.canvas || captured=LLARS_Lab.review.sampleSlider))
+                DllCall("user32\ReleaseCapture")
+            LLARS_Lab.review.drag := ""
+        }
+    }
+}
 
 LLARS_LabOpen()
 {
@@ -248,6 +356,12 @@ LLARS_LabOpen()
     lab.plotY := section+92
     lab.plotH := height-148-lab.plotY
     lab.charts := true
+    lab.graphKeys := ["v","a"]
+    lab.graphZoom := 1
+    lab.graphPercent := false
+    lab.seedLocked := false
+    lab.simW := 0
+    lab.simH := 0
     lab.solo := 0
     lab.pages := [[5,8,10],[8,1,9,2,3,4,10],[5,6,7,11]]
     lab.pageNames := ["Essentials","Path shape","Timing"]
@@ -337,6 +451,7 @@ LLARS_LabOpen()
     Gui, Motion:Add, Checkbox, % "x" . x . " y" . (y+5) . " w181 h25 vLabCompare gLabEdit Checked", Compare to original
     Gui, Motion:Add, Button, % "x" . (x+184) . " y" . y . " w124 h31 gStudioSaveTest", Save test
     Gui, Motion:Add, Button, % "x" . (x+316) . " y" . y . " w146 h31 vStudioSaved gStudioManage", Saved tests...
+    Gui, Motion:Add, Button, % "x" . (x+470) . " y" . y . " w78 h31 gStudioTools", Tools...
     Gui, Motion:Add, Text, % "x" . (x+w-211) . " y" . (y+6) . " w48 h23", View
     Gui, Motion:Add, DropDownList, % "x" . (x+w-156) . " y" . (y+3) . " w156 r3 Choose2 vLabView gLabViewChange", Overlay|Side by side|Bend detail
     ; Same popup/geometry protection as expanded view. The main canvas must
@@ -428,9 +543,15 @@ LLARS_LabDraft(report := true)
     return p
 }
 
-LLARS_LabSet(p, message)
+LLARS_LabSet(p, message, keepHistory := false)
 {
     global LLARS_Lab
+    if (!keepHistory)
+    {
+        LLARS_Lab.historyCurrent := ""
+        LLARS_Lab.undo := []
+        LLARS_Lab.redo := []
+    }
     LLARS_Lab.busy := true
     for i, f in LLARS_Lab.fields
     {
@@ -614,9 +735,15 @@ LLARS_LabProfile(action)
     }
     if (action="LabOriginal" || (action="LabProfiles" && name="LLARS Original"))
     {
+        if (action="LabOriginal")
+        {
+            draft := LLARS_LabDraft(false)
+            if IsObject(draft)
+                LLARS_StudioHistoryRecord(draft)
+        }
         GuiControl, Motion:Choose, LabProfiles, 2
         LLARS_Lab.editProfile := "LLARS Original"
-        LLARS_LabSet(LLARS_MotionDecode(LLARS_MotionOriginal(),problem), "Original values loaded. Apply to Scripts restores them for new scripts.")
+        LLARS_LabSet(LLARS_MotionDecode(LLARS_MotionOriginal(),problem), "Original values loaded. Apply to Scripts restores them for new scripts.",action="LabOriginal")
         return
     }
     if (action="LabProfiles")
@@ -625,7 +752,8 @@ LLARS_LabProfile(action)
         if IsObject(p)
         {
             LLARS_Lab.editProfile := name
-            LLARS_LabSet(p, "Previewing " . name . ". Apply to Scripts activates these settings.")
+            description := LLARS_StudioReadDescription(name)
+            LLARS_LabSet(p, "Previewing " . name . ". " . (description!="" ? "See Profile comparison for its description." : "Apply to Scripts activates these settings."))
         }
         else
         {
@@ -634,7 +762,7 @@ LLARS_LabProfile(action)
         }
         return
     }
-    if ((action="LabRename" || action="LabDelete") && !custom)
+    if ((action="LabRename" || action="LabDelete" || action="LabDuplicate") && !custom)
     {
         LLARS_LabNote("Select a custom profile first. Use Profile actions to save a new copy.")
         return
@@ -649,6 +777,7 @@ LLARS_LabProfile(action)
             wasApplied := LLARS_LabAppliedName(active,problem)=name
             if !LLARS_ConfigDeleteFile(file, section, name)
                 return LLARS_LabNote("Could not delete this profile.")
+            LLARS_ConfigDeleteFile(file,"NaturalClick Profile Descriptions",name)
             nameKept := !wasApplied || LLARS_LabWrite("NaturalClick","MovementProfile","Active settings")
             LLARS_LabList()
             LLARS_LabLoadActive()
@@ -675,6 +804,12 @@ LLARS_LabProfile(action)
         p := LLARS_MotionDecode(match1,problem)
         if !IsObject(p)
             return LLARS_LabNote(problem)
+    }
+    else if (action="LabDuplicate" || action="LabRename")
+    {
+        p := LLARS_MotionDecode(LLARS_ConfigReadFile(file,section,name,"ERROR"),problem)
+        if !IsObject(p)
+            return LLARS_LabNote("Selected profile is invalid.")
     }
     else
     {
@@ -732,7 +867,18 @@ LLARS_LabProfile(action)
     }
     if (!IsObject(LLARS_MotionDecode(raw,problem)) || !LLARS_LabWrite(section,newName,raw))
         return
+    if (action="LabDuplicate" || action="LabRename")
+    {
+        description := LLARS_StudioReadDescription(name)
+        if (description!="" && !LLARS_StudioWriteDescription(newName,description))
+        {
+            LLARS_LabList(name)
+            return LLARS_LabNote("Profile copy saved, but its description could not be copied. Original retained.")
+        }
+    }
     removed := action!="LabRename" || LLARS_ConfigDeleteFile(file,section,name)
+    if (action="LabRename" && removed)
+        LLARS_ConfigDeleteFile(file,"NaturalClick Profile Descriptions",name)
     nameKept := !wasApplied || !removed || LLARS_LabWrite("NaturalClick","MovementProfile",newName)
     LLARS_LabList(newName)
     if (action="LabRename")
@@ -772,7 +918,7 @@ LLARS_LabGenerate(play := false, fresh := false)
     count := LLARS_LabGet("LabCount")+0
     compare := LLARS_LabGet("LabCompare")
     reach := LLARS_LabGet("LabReach")
-    if (fresh)
+    if (fresh && !lab.seedLocked)
         Random, labSeed, 1, 1000000000
     else
         labSeed := lab.seed
@@ -781,6 +927,8 @@ LLARS_LabGenerate(play := false, fresh := false)
     SysGet, area, MonitorWorkArea, %primary%
     lab.area := {x:areaLeft,y:areaTop,w:areaRight-areaLeft,h:areaBottom-areaTop}
     pixels := reach="Full width" ? Min(2400,Max(300,lab.area.w-100)) : StrSplit(reach," ")[1]+0
+    if (reach="Full width" && lab.simW)
+        pixels := (mode="Vertical" ? lab.simH : mode="Diagonal" ? Min(lab.simW,lab.simH) : lab.simW)-81
     if (reach="Full width" && lab.fixedWidth)
         pixels := lab.fixedWidth
     if (mode="Custom")
@@ -799,7 +947,7 @@ LLARS_LabGenerate(play := false, fresh := false)
     }
     if (mode!="Custom")
         coords := [40,100,640,320]
-    spec := {mode:mode,count:count,reach:reach,pixels:pixels,seed:labSeed,coords:coords}
+    spec := {mode:mode,count:count,reach:reach,pixels:pixels,seed:labSeed,coords:coords,simW:lab.simW,simH:lab.simH}
     live := LLARS_StudioBuild(draft,spec,why)
     if !IsObject(live)
         return LLARS_LabNote("Preview paused. " . why)
@@ -814,6 +962,7 @@ LLARS_LabGenerate(play := false, fresh := false)
         baseline.name := "LLARS Original"
         baseline.color := 0x439EFF
     }
+    LLARS_StudioHistoryRecord(draft)
     lab.live := live
     lab.spec := spec
     lab.original := baseline
@@ -823,7 +972,7 @@ LLARS_LabGenerate(play := false, fresh := false)
         lab.bendIndex := 0
     }
     if (play)
-        LLARS_LabNote(fresh ? "New paths generated. Saved tests are unchanged." : "Replaying the same conditions. New Paths gives you a different set.")
+        LLARS_LabNote(fresh ? (lab.seedLocked ? "Seed locked. Replaying the same path conditions." : "New paths generated. Saved tests are unchanged.") : "Replaying the same conditions. New Paths gives you a different set.")
     LLARS_StudioCompose(play)
 }
 
@@ -843,7 +992,13 @@ LLARS_StudioBuild(settings,s,ByRef why)
     {
         i := A_Index
         seed := s.seed+i*10037
-        if (mode="Random targets")
+        if (s.simW)
+        {
+            coords := LLARS_StudioSimCoords(s,i,seed,why)
+            if !IsObject(coords)
+                return ""
+        }
+        else if (mode="Random targets")
         {
             LLARS_LabSequence(seed+1657)
             coords := [Round(60+LLARS_LabSequence()*1060),Round(60+LLARS_LabSequence()*300)
@@ -872,7 +1027,7 @@ LLARS_StudioBuild(settings,s,ByRef why)
         }
         else if (mode="Horizontal")
             coords := [40,100,40+pixels,100]
-        a := LLARS_LabSamplePath(coords,settings,seed,why)
+        a := LLARS_LabSamplePath(coords,settings,seed,why,s.simW,s.simH)
         if !IsObject(a)
         {
             why := "Path " . i . ". " . why
@@ -891,11 +1046,13 @@ LLARS_StudioBuild(settings,s,ByRef why)
         layout .= "/" . s.seed
     else
         layout .= "/" . pixels
-    return {paths:paths, mode:mode, count:count, ms:total, length:travel, peak:peak
+    if (s.simW)
+        layout .= "/" . s.simW . "x" . s.simH
+    return {paths:paths, mode:mode, count:count, seed:s.seed, reach:s.reach, pixels:s.pixels, setupCoords:s.coords.Clone(), simW:s.simW+0, simH:s.simH+0, ms:total, length:travel, peak:peak
         , drift:drift, layout:layout, settings:settings}
 }
 
-LLARS_LabSamplePath(c,p,seed,ByRef why)
+LLARS_LabSamplePath(c,p,seed,ByRef why,simW := 0,simH := 0)
 {
     global LLARS_LabSample
     why := ""
@@ -908,7 +1065,9 @@ LLARS_LabSamplePath(c,p,seed,ByRef why)
         LLARS_LabSequence(seed)
         profile := LLARS_TunedProfile(distance,p)
         LLARS_LabSequence(seed+7919)
-        path := LLARS_BoundedPath(c[1],c[2],c[3],c[4],0,0,Max(2400,c[3]+40),Max(2400,c[4]+40),false,p,why)
+        boundX := simW ? simW-1 : Max(2400,c[3]+40)
+        boundY := simH ? simH-1 : Max(2400,c[4]+40)
+        path := LLARS_BoundedPath(c[1],c[2],c[3],c[4],0,0,boundX,boundY,false,p,why)
         if !IsObject(path)
             return ""
         ms := LLARS_WindMouseFeasibleDuration(path,distance,profile.duration)
@@ -947,7 +1106,8 @@ LLARS_LabSamplePath(c,p,seed,ByRef why)
         maxV := Max(maxV,v)
         maxA := Max(maxA,Abs(a))
     }
-    return {pts:points,ms:ms,peak:peak,length:length,distance:distance,coords:c,v:speed,a:accel,maxV:maxV,maxA:maxA}
+    return {pts:points,ms:ms,peak:peak,length:length,distance:distance,coords:c,v:speed,a:accel,maxV:maxV,maxA:maxA
+        , boundX:boundX,boundY:boundY,maxJump:plan.maxJump,terminalRefined:plan.terminalRefined}
 }
 
 LLARS_LabTransport(action)
@@ -1012,7 +1172,7 @@ LLARS_LabTick()
 LLARS_LabExpand()
 {
     global LLARS_Lab, StudioFocus
-    global WideMode, WideReach, WideCount, WideView, WideCompare
+    global WideMode, WideReach, WideCount, WideView, WideCompare, StudioWideAnalysis
     global WideStart, WideEnd, WideRange, WideX1, WideY1, WideX2, WideY2
     global WideTimeline, WideTime, WideStatus
     Critical
@@ -1022,7 +1182,7 @@ LLARS_LabExpand()
     area := lab.area
     lab.w := area.w-44
     lab.wideHeight := area.h-70
-    narrow := lab.w<940
+    narrow := lab.w<1040
     lab.wideTopBase := narrow ? 124 : 72
     lab.wideFooterH := narrow ? 110 : 78
     lab.widePopupPaintPending := false
@@ -1057,6 +1217,7 @@ LLARS_LabExpand()
     Gui, LabWide:Add, DropDownList, % "x" . inspectX . " y" . (inspectY+21) . " w145 r10 vStudioFocus gStudioDetail", All paths
     compareX := inspectX+157
     Gui, LabWide:Add, Checkbox, % "x" . compareX . " y" . (inspectY+23) . " w190 h25 vWideCompare gWideEdit", Compare to original
+    Gui, LabWide:Add, Button, % "x" . (compareX+198) . " y" . (inspectY+19) . " w104 h33 vStudioWideAnalysis gStudioTools", Tools...
 
     ; Measure the native closed controls rather than estimating their
     ; heights from their requested row counts. Keep the canvas below them.
@@ -1067,7 +1228,7 @@ LLARS_LabExpand()
         if (comboHwnd)
             lab.wideCombos.Push(comboHwnd)
     }
-    lab.wideTopBase := Max(lab.wideTopBase,LLARS_StudioWideControlBottom(lab,["WideMode","WideReach","WideCount","WideView","StudioFocus","WideCompare"])+12)
+    lab.wideTopBase := Max(lab.wideTopBase,LLARS_StudioWideControlBottom(lab,["WideMode","WideReach","WideCount","WideView","StudioFocus","WideCompare","StudioWideAnalysis"])+12)
     ; Custom endpoint controls occupy an extra row only in Custom mode.
     y := lab.wideTopBase
     Gui, LabWide:Add, Text, % "x14 y" . (y+5) . " w82 h24 Hidden vWideStart", Start X / Y
@@ -1322,58 +1483,6 @@ LLARS_StudioTextWidth(dc,txt)
     return StrLen(txt)*10
 }
 
-LLARS_LabGraph(dc, sample, key, x, y, w, h, top, duration, color)
-{
-    series := sample[key]
-    len := series.Length()
-    if (len<2 || duration<=0 || top<=0 || w<1 || h<1)
-        return
-    VarSetCapacity(buf,len*8,0)
-    for i, value in series
-    {
-        px := x+w*(i-1)*sample.ms/((len-1)*duration)
-        py := y+h*(key="v" ? 1-value/top : 0.5-0.5*value/top)
-        NumPut(Round(px),buf,(i-1)*8,"Int")
-        NumPut(Round(py),buf,(i-1)*8+4,"Int")
-    }
-    DllCall("gdi32\Polyline","Ptr",dc,"Ptr",&buf,"Int",len)
-    ; A faster comparison really ends earlier. Mark its last actual sample,
-    ; then draw a separate dashed zero/idle reference for the waiting period.
-    ; Never stretch the samples or invent an acceleration transition to zero.
-    if (sample.ms<duration)
-    {
-        finishX := NumGet(buf,(len-1)*8,"Int")
-        finishY := NumGet(buf,(len-1)*8+4,"Int")
-        right := Round(x+w)
-        zeroY := Round(y+(key="v" ? h : h/2))
-        idle := LLARS_LabPen(dc,color,2)
-        ; Submit all dashes together so playback does not require a GDI
-        ; call per segment on a large canvas with many saved comparisons.
-        firstDash := finishX+4
-        dashCount := Max(0,Ceil((right-firstDash)/10))
-        if (dashCount)
-        {
-            VarSetCapacity(dashes,dashCount*16,0)
-            VarSetCapacity(counts,dashCount*4,0)
-            Loop, %dashCount%
-            {
-                dashX := firstDash+(A_Index-1)*10
-                offset := (A_Index-1)*16
-                NumPut(dashX,dashes,offset,"Int")
-                NumPut(zeroY,dashes,offset+4,"Int")
-                NumPut(Min(right,dashX+5),dashes,offset+8,"Int")
-                NumPut(zeroY,dashes,offset+12,"Int")
-                NumPut(2,counts,(A_Index-1)*4,"UInt")
-            }
-            DllCall("gdi32\PolyPolyline","Ptr",dc,"Ptr",&dashes,"Ptr",&counts,"UInt",dashCount)
-        }
-        oldBrush := DllCall("gdi32\SelectObject","Ptr",dc,"Ptr",DllCall("gdi32\GetStockObject","Int",5,"Ptr"),"Ptr")
-        DllCall("gdi32\Ellipse","Ptr",dc,"Int",finishX-3,"Int",finishY-3,"Int",finishX+4,"Int",finishY+4)
-        DllCall("gdi32\SelectObject","Ptr",dc,"Ptr",oldBrush)
-        LLARS_LabOff(dc,idle)
-    }
-}
-
 LLARS_LabDraw(dc,lab,w,h)
 {
     run := lab.run
@@ -1381,19 +1490,18 @@ LLARS_LabDraw(dc,lab,w,h)
     nTests := layers.Length()
     lab.keyHeight := w/nTests<242 ? 75 : 59
     titleH := lab.keyHeight+33
-    charts := lab.wide || (lab.charts && h-titleH>=184)
-    if (!lab.wide && lab.charts && !charts)
+    lab.graphRects := []
+    charts := lab.charts && h-titleH>=210 && (lab.graphKeys[1]!="off" || lab.graphKeys[2]!="off")
+    if (lab.charts && !charts && !lab.wide && !lab.graphTooSmall)
     {
-        lab.charts := false
-        GuiControl, Motion:, StudioGraphs, 0
-        LLARS_LabNote("This view needs more space for graphs. Choose Expand to see both graphs.")
+        lab.graphTooSmall := true
+        LLARS_LabNote("The preview is too short for readable graphs. Use Expand preview.")
     }
-    gridH := h-titleH-(charts ? (lab.wide ? 150 : Min(128,Floor((h-titleH)*0.30))) : 0)
+    else if (charts || !lab.charts)
+        lab.graphTooSmall := false
+    gridH := h-titleH-(charts ? (lab.wide ? Min(184,Floor((h-titleH)*0.48)) : Min(150,Max(105,Floor((h-titleH)*0.30)))) : 0)
     split := run.split && !lab.solo
     panel := split ? Floor(w/nTests) : w
-    chartW := Floor(w/2)-36
-    chartY := titleH+gridH+29
-    plotH := h-chartY-10
     brush := DllCall("gdi32\CreateSolidBrush","UInt",0x311D10,"Ptr")
     VarSetCapacity(rect,16,0)
     NumPut(w,rect,8,"Int")
@@ -1463,49 +1571,7 @@ LLARS_LabDraw(dc,lab,w,h)
         Loop, % nTests-1
             LLARS_LabLine(dc,A_Index*panel,titleH,A_Index*panel,titleH+gridH)
     }
-    if (charts)
-    {
-        LLARS_LabLine(dc,w/2,titleH+gridH,w/2,h)
-        LLARS_LabLine(dc,18,chartY+plotH,18+chartW,chartY+plotH)
-        LLARS_LabLine(dc,w/2+18,chartY+plotH/2,w-18,chartY+plotH/2)
-    }
     LLARS_LabOff(dc,grid)
-    vMax := 1
-    aMax := 1
-    hasIdle := false
-    hasGraph := false
-    for idx, test in layers
-    {
-        if ((lab.solo && lab.solo!=idx) || active>test.count)
-            continue
-        hasGraph := true
-        vMax := Max(vMax,test.paths[active].maxV)
-        aMax := Max(aMax,test.paths[active].maxA)
-        if (test.paths[active].ms<current.ms)
-            hasIdle := true
-    }
-    DllCall("gdi32\SetTextColor","Ptr",dc,"UInt",0xF1DECC)
-    if (charts && !hasGraph)
-    {
-        LLARS_LabText(dc,14,chartY-25,"Path " . active . ": not in selected test")
-        LLARS_LabText(dc,w/2+14,chartY-25,"No acceleration data")
-    }
-    else if (charts)
-    {
-        LLARS_LabText(dc,14,chartY-25,"Path " . active . "    Speed peak   " . Round(vMax) . " px/s")
-        caption := "Acceleration  ±" . Round(aMax) . " px/s²"
-        if (hasIdle)
-        {
-            idleLabel := "Dashes: idle"
-            space := Floor(w/2)-28
-            if (LLARS_StudioTextWidth(dc,caption)+LLARS_StudioTextWidth(dc,idleLabel)+12>space)
-                caption := "Accel. ±" . Round(aMax) . " px/s²"
-            labelX := Max(w/2+14+LLARS_StudioTextWidth(dc,caption)+12,w-14-LLARS_StudioTextWidth(dc,idleLabel))
-            if (labelX+LLARS_StudioTextWidth(dc,idleLabel)<=w-8)
-                LLARS_LabText(dc,labelX,chartY-25,idleLabel)
-        }
-        LLARS_LabText(dc,w/2+14,chartY-25,caption)
-    }
     DllCall("gdi32\SelectObject","Ptr",dc,"Ptr",oldFont)
     DllCall("gdi32\DeleteObject","Ptr",font)
     ; Layer wider references underneath Current without displacing the data.
@@ -1555,20 +1621,10 @@ LLARS_LabDraw(dc,lab,w,h)
             }
         }
         DllCall("gdi32\SetViewportOrgEx","Ptr",dc,"Int",0,"Int",0,"Ptr",0)
-        if (charts && active<=test.count)
-        {
-            LLARS_LabGraph(dc,test.paths[active],"v",18,chartY,chartW,plotH,vMax,current.ms,test.color)
-            LLARS_LabGraph(dc,test.paths[active],"a",w/2+18,chartY,chartW,plotH,aMax,current.ms,test.color)
-        }
         LLARS_LabOff(dc,pen)
     }
-    if (!charts || !hasGraph)
-        return
-    marker := LLARS_LabPen(dc,0xEAD7C9,1)
-    mx := 18+Round(chartW*elapsed/current.ms)
-    LLARS_LabLine(dc,mx,chartY,mx,chartY+plotH)
-    LLARS_LabLine(dc,mx+w/2,chartY,mx+w/2,chartY+plotH)
-    LLARS_LabOff(dc,marker)
+    if (charts)
+        LLARS_StudioDrawGraphs(dc,lab,w,h,titleH+gridH,active,current,elapsed)
 }
 
 LLARS_LabPaint()
@@ -1660,14 +1716,15 @@ LLARS_StudioExplain()
 ; and measured reach, even when the primary display changes.
 LLARS_StudioRecord(p,s)
 {
-    return LLARS_MotionEncode(p) . "|" . s.mode . "|" . s.count . "|" . s.reach . "|" . s.pixels . "|" . s.seed
+    raw := LLARS_MotionEncode(p) . "|" . s.mode . "|" . s.count . "|" . s.reach . "|" . s.pixels . "|" . s.seed
         . "|" . s.coords[1] . "|" . s.coords[2] . "|" . s.coords[3] . "|" . s.coords[4]
+    return raw . (s.simW ? "|" . s.simW . "|" . s.simH : "")
 }
 
 LLARS_StudioRead(raw)
 {
     part := StrSplit(raw,"|")
-    if (part.Length()!=10 || !RegExMatch(part[2],"^(Horizontal|Vertical|Diagonal|Random targets|Custom)$"))
+    if ((part.Length()!=10 && part.Length()!=12) || !RegExMatch(part[2],"^(Horizontal|Vertical|Diagonal|Random targets|Custom)$"))
         return ""
     if (!RegExMatch(part[3],"^(1[0-9]|2[0-5])$") || !RegExMatch(part[4],"^(Full width|(75|150|300|600|1200) px)$"))
         return ""
@@ -1687,7 +1744,16 @@ LLARS_StudioRead(raw)
     p := LLARS_MotionDecode(part[1],problem)
     if (!IsObject(p) || d<3 || d>2400)
         return ""
-    return {settings:p,mode:part[2],count:part[3]+0,reach:part[4],pixels:part[5]+0,seed:part[6]+0,coords:coords}
+    simW := 0
+    simH := 0
+    if (part.Length()=12)
+    {
+        if (!RegExMatch(part[11],"^[0-9]{3,4}$") || !RegExMatch(part[12],"^[0-9]{3,4}$") || part[11]<320 || part[11]>2400 || part[12]<320 || part[12]>2400)
+            return ""
+        simW := part[11]+0
+        simH := part[12]+0
+    }
+    return {settings:p,mode:part[2],count:part[3]+0,reach:part[4],pixels:part[5]+0,seed:part[6]+0,coords:coords,simW:simW,simH:simH}
 }
 
 LLARS_StudioList(selected := "")
@@ -1784,6 +1850,8 @@ LLARS_StudioLoad(name)
     lab.selectedTest := s.name
     lab.busy := true
     lab.seed := s.seed
+    lab.simW := s.simW
+    lab.simH := s.simH
     lab.fixedWidth := s.reach="Full width" ? s.pixels : 0
     GuiControl, Motion:ChooseString, LabMode, % s.mode
     GuiControl, Motion:ChooseString, LabCount, % s.count
@@ -2061,6 +2129,8 @@ LLARS_StudioLegendClick()
     x := NumGet(pt,0,"Int")
     y := NumGet(pt,4,"Int")
     w := lab.wide ? lab.w : lab.plotW
+    if LLARS_StudioGraphSeek(lab,x,y)
+        return
     if (lab.run.bend && y>=lab.keyHeight && y<lab.keyHeight+33)
     {
         if (x>=w-370 && x<w-252)
@@ -2374,40 +2444,29 @@ LLARS_StudioHint(i)
 LLARS_StudioProfileMenu()
 {
     global LLARS_Lab
-    LLARS_LabTransport("pause")
+    lab := LLARS_Lab
+    if !IsObject(lab)
+        return
     name := LLARS_LabGet("LabProfiles")
     custom := LLARS_LabSavedProfileName(name)!=""
-    static built := false
-    if (!built)
-    {
-        Menu, StudioProfileMenu, Add, Save as new profile..., StudioProfileAction
-        Menu, StudioProfileMenu, Add, Save to selected profile, StudioProfileAction
-        Menu, StudioProfileMenu, Add, Rename selected profile..., StudioProfileAction
-        Menu, StudioProfileMenu, Add, Delete selected profile..., StudioProfileAction
-        Menu, StudioProfileMenu, Add
-        Menu, StudioProfileMenu, Add, Import profile..., StudioProfileAction
-        Menu, StudioProfileMenu, Add, Export current values..., StudioProfileAction
-        Menu, StudioProfileMenu, Add
-        Menu, StudioProfileMenu, Add, Reload active settings, StudioProfileAction
-        built := true
-    }
-    cmd := custom ? "Enable" : "Disable"
-    for _, item in ["Save to selected profile","Rename selected profile...","Delete selected profile..."]
-        Menu, StudioProfileMenu, %cmd%, %item%
-    GuiControlGet, button, Motion:Hwnd, StudioProfileButton
-    VarSetCapacity(rect,16,0)
-    if DllCall("GetWindowRect","Ptr",button,"Ptr",&rect)
-    {
-        CoordMode, Menu, Screen
-        Menu, StudioProfileMenu, Show, % NumGet(rect,0,"Int"), % NumGet(rect,12,"Int")
-    }
-    else
-        Menu, StudioProfileMenu, Show
+    groups := [{title:"Manage saved profiles",items:[["Save as new profile","Save as new profile..."],["Save to selected profile","Save to selected profile",custom],["Duplicate selected profile","Duplicate selected profile...",custom],["Edit profile description","Edit profile description...",custom],["Rename selected profile","Rename selected profile...",custom],["Delete selected profile","Delete selected profile...",custom]]}
+        ,{title:"Preview settings",items:[["Import profile","Import profile..."],["Export current values","Export current values..."],["Reload active settings","Reload active settings"],["Undo slider change","Undo slider change"],["Redo slider change","Redo slider change"],["Reset current category","Reset current category"],["Compare profile settings","Compare profile settings..."]]}]
+    LLARS_StudioActionChooser("profile",groups)
 }
 
 LLARS_StudioProfileAction(item)
 {
-    static actions := {"Save as new profile...":"LabCopy","Save to selected profile":"LabSave"
+    if (item="Undo slider change")
+        return LLARS_StudioHistoryMove("undo")
+    if (item="Redo slider change")
+        return LLARS_StudioHistoryMove("redo")
+    if (item="Reset current category")
+        return LLARS_StudioResetCategory()
+    if (item="Edit profile description...")
+        return LLARS_StudioDescription()
+    if (item="Compare profile settings...")
+        return LLARS_StudioToolOpen("profiles")
+    static actions := {"Save as new profile...":"LabCopy","Save to selected profile":"LabSave","Duplicate selected profile...":"LabDuplicate"
         ,"Rename selected profile...":"LabRename","Delete selected profile...":"LabDelete"
         ,"Import profile...":"LabImport","Export current values...":"LabExport","Reload active settings":"LabReload"}
     if (actions.HasKey(item))

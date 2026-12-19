@@ -49,14 +49,14 @@
 
 ## What is LLARS?
 
-LLARS is a free and open-source AutoHotkey framework and script-building toolkit for **RuneScape 3 (RS3/EoC)** and **Old School RuneScape (OSRS)**. Its included scripts are for RS3; the LLARS framework and Script Generator can also be used to create and run OSRS-specific scripts.
-
-It provides a shared framework, Creator API, reusable functions, configuration system, GUI tools, and supporting libraries for creating and running LLARS-compatible scripts.
+LLARS is a free, open-source AutoHotkey framework and script-building toolkit for **RuneScape 3 (RS3/EoC)** and **Old School RuneScape (OSRS)**, released under the MIT License. It runs locally with no telemetry or data collection.
 
 LLARS is designed for both:
 
-- **Script Users** — Configure and run existing LLARS-compatible scripts.
-- **Script Creators** — Build, maintain, and expand automation using the LLARS framework.
+- **Script Users** — Browse, configure, and run bundled or imported scripts, manage favorites, and organize personal scripts and tools through the Launcher.
+- **Script Creators** — Build scripts in Creator Studio or use the shared framework, Creator API, templates, and reusable libraries to create and maintain their own routines.
+
+The Launcher also includes customizable themes, window targeting, input settings, and **Movement Studio** for previewing, comparing, analyzing, and adjusting mouse movement before applying settings to scripts.
 
 ---
 
@@ -77,67 +77,51 @@ LLARS is designed for both:
 
 > ### Script Configuration
 >
-> **You do not need to make changes to the script itself.**
->
-> For normal setup, use the **Instructions** button on the idle LLARS window and the editors in **Setup**. You do not need to open or edit `Config.ini` files to follow a bundled script's walkthrough. Only open a configuration file when an instruction or a specific advanced setting requires it.
+> **You do not need to modify scripts or manually edit configuration files for routine setup.** Follow the script's Instructions and configure its required settings through the LLARS setup editors.
 
-**The included scripts are designed for RuneScape 3 (RS3/EoC) only.** LLARS recognizes Old School RuneScape (OSRS) through the official client and RuneLite, and creators can use its framework and Script Generator to build OSRS scripts. **No ready-made OSRS scripts are included.**
+**The included scripts are designed for RuneScape 3 (RS3/EoC) only.** LLARS recognizes OSRS through the official client and RuneLite, and creators can build OSRS scripts using its framework. No ready-made OSRS scripts are included.
 
-Make sure to use these scripts only with the appropriate version of the game and understand the risks and responsibilities associated with game automation.
-
-Before using LLARS, please read the **[LLARS Usage & Safety Tip](Documentation/LLARS%20Usage%20%26%20Safety%20Tip.md)**.
-
-The project disclaimer is included at the bottom of that file.
+Use scripts with the appropriate game version and understand the risks and responsibilities associated with automation. Read the **[LLARS Usage & Safety Tip](Documentation/LLARS%20Usage%20%26%20Safety%20Tip.md)**, including the project disclaimer.
 
 ---
 
 ## LLARS Documentation
 
-LLARS includes documentation for both first-time users and script creators.
+The searchable, offline **Help Center**, available under **Settings > Help Center** in the Launcher, covers setup, troubleshooting, script guides, Creator API references, Movement Studio, and other LLARS features.
 
 ### Setup Guide
 
-Before setting up or running a script, **please read the [LLARS - Setup Guide](Documentation/LLARS%20-%20Setup%20Guide.pdf)** included with the project.
+Start with the **[LLARS - Setup Guide](Documentation/LLARS%20-%20Setup%20Guide.pdf)**. It covers:
 
-The LLARS Setup Guide is the primary guide for learning how to:
-
-- Set up LLARS and its scripts
-- Open script-specific **Instructions** and follow the setup walkthrough
-- Use **Setup > Hotkeys**, **Coordinates**, **Colors**, and **Timer** when the script needs them
-- Confirm required settings with **Setup > Check Setup**
-- Understand when an advanced option genuinely requires opening a configuration file
-- Run scripts correctly
-- Understand timer and run-count settings
-- Pause, resume, and stop scripts
-- Troubleshoot common setup problems
-- Keep your RuneScape layout configured correctly for the script
-
-The Setup Guide is written for **first-time users** and provides the information needed to set up and use LLARS scripts without requiring users to modify the script itself.
+- Installing LLARS and configuring your scripts
+- Hotkeys, coordinates, colors, timers, and Check Setup
+- Run durations, run counts, pausing, resuming, and stopping
+- Game interface requirements and troubleshooting common setup problems
 
 ### Script Creator Documentation
 
-LLARS is built around a shared framework and Creator API used by the scripts in this repository.
-
-Script creators who want to create or update LLARS-compatible scripts should read:
+These guides cover the LLARS v2 framework, Creator API, reusable components, templates, and practical code examples:
 
 - **[LLARS - Script Creator & Framework Guide](Documentation/LLARS%20-%20Script%20Creator%20%26%20Framework%20Guide.pdf)**
 - **[LLARS - Script Creator Library](Documentation/LLARS%20-%20Script%20Creator%20Library.pdf)**
 
-These are the recommended resources for LLARS v2.x and newer scripts. They cover the current Creator API, framework behavior, reusable components, templates, and copy/paste patterns used throughout the project.
+Open **Create a Script** in the Launcher to access Creator Studio and build routines using the guided script builder.
 
 ### Script Instructions
 
-**Instructions is the starting point for setting up a bundled script.** Choose your script in Script Selector, then select **Instructions** from its idle LLARS window, below **Setup**. Each script's guide explains its starting position, required items or settings, and the steps to follow before pressing **Start**.
+1. In the Launcher, select a script from **Script Library** and review its Overview and Setup Checklist.
+2. Choose **Open Script / Setup**, then open **Instructions** in the idle script window.
+3. Read **Before You Start**, follow **Steps to Run**, and review any optional settings or additional notes.
+4. Configure the applicable **Hotkeys**, **Coordinates**, **Colors**, and **Timer** through Setup or the Instructions shortcuts. To capture a coordinate, select the named field and right-click the instructed target.
+5. Use **Setup > Check Setup** before starting.
 
-Read **Before You Start** first, then follow **Steps to Run** in order. **Optional Settings** and **Additional Script Notes** appear separately when applicable. The Instructions window includes **Colors**, **Coordinates**, **Hotkeys**, and **Timer** shortcuts; categories the selected script does not use are disabled. You can also open the same editors through **Setup**. For coordinates, select the named field in **Setup > Coordinates** and right-click the indicated in-game target to capture it. Finish by using **Setup > Check Setup** to check the applicable settings.
+Always follow the instructions for the exact script variant you select. Standard banking and Menu Entry Swapper (MES) variants may require different preset configurations.
 
-**Follow the guide for the exact script variant you selected.** For example, standard banking scripts can use a configured **[Bank Preset]** hotkey, while Menu Entry Swapper (**MES**) variants may require the correct preset to have been loaded first. Do not carry setup assumptions from one script to another.
-
-The root `LLARS Config.ini` and script-local `Config.ini` files store settings, but **routine setup should not require editing them by hand**. Use the LLARS editors first. Open **Setup > Script Config** or **Config Settings** only when a script-specific instruction, unsupported advanced option, or troubleshooting situation actually requires it. Back up your configuration before making manual changes.
+LLARS stores settings in the shared `LLARS Config.ini` and script-local `Config.ini` files. Use the setup editors first; open **Setup > Script Config** or **Config Settings** for advanced settings or troubleshooting only. Back up your configuration before editing files manually.
 
 ### Configuration Backup & Restore
 
-LLARS includes the existing backup and restore tools under the **[Backup](Backup/Config%20Backup%20%26%20Restore.md)** folder. They protect the shared `LLARS Config.ini` and script-local `Config.ini` files, and the same backup tool is used automatically before an LLARS update download begins.
+Use **Settings > Backup Config + Notes** or the **[Backup](Backup/Config%20Backup%20%26%20Restore.md)** folder to protect your settings. LLARS also backs up configuration files automatically before downloading an update.
 
 ---
 
@@ -147,12 +131,10 @@ LLARS includes the existing backup and restore tools under the **[Backup](Backup
 | :--- | :--- |
 | **Operating System** | Windows |
 | **AutoHotkey** | v1.1.37.02 |
-| **Game clients** | RuneScape 3 (RS3/EoC); Old School RuneScape (official client or RuneLite). Included scripts: RS3 only. |
+| **Game clients** | RS3/EoC; OSRS official client or RuneLite (custom scripts only) |
 | **Script Format** | Uncompiled `.ahk` scripts |
 
-LLARS is built for **AutoHotkey v1**, and the scripts are provided in an uncompiled format.
-
-If you haven't installed AutoHotkey yet, download the required **v1.1.37.02** release from the official AutoHotkey website.
+Extract the complete LLARS archive, install AutoHotkey v1.1.37.02, and open `LLARS Launcher.ahk`. **AutoHotkey v2 is not compatible with LLARS’s AutoHotkey v1 scripts.**
 
 <p align="center">
   <a href="https://www.autohotkey.com/download/1.1/AutoHotkey_1.1.37.02_setup.exe">
@@ -160,23 +142,17 @@ If you haven't installed AutoHotkey yet, download the required **v1.1.37.02** re
   </a>
 </p>
 
-> ### AutoHotkey Version
->
-> LLARS is built for **AutoHotkey v1.1.37.02**.
->
-> AutoHotkey v2 is not a drop-in replacement for AutoHotkey v1 scripts.
-
 ### Input backend
 
-LLARS recommends **AutoHotInterception (AHI)** for mouse and keyboard input. The AHI runtime and Interception installer are bundled with LLARS, and a clean installation is offered automatically when AHI is not present. Installation requires an Administrator prompt and one Windows restart.
+LLARS recommends **AutoHotInterception (AHI)** for mouse and keyboard input. AHI and the Interception installer are bundled, and setup is offered when needed. Installing the driver requires administrator approval and a Windows restart.
 
-**Standard AutoHotkey** remains available as a fallback under **Information > Input Settings**. Input Settings shows the configured backend, active input route, AHI driver/device routes, last mouse/keyboard transport, startup timing, and fallback state. It also provides a non-invasive **Test AHI** health check plus the existing enable/repair and uninstall controls.
+**Standard AutoHotkey** is available as a fallback. Open **Settings > Input Settings** in the Launcher or **Setup > Input Settings** in an idle script to select an input backend, check device routes and last input transport, run Test AHI, or repair and uninstall AHI.
 
 ---
 
 ## Support
 
-For questions, setup help, script support, or information about the LLARS framework, join <a href="https://discord.gg/Wmmf65myPG">**Gubna's Script Support Discord Server**.
+For questions, setup help, script support, or information about the framework, join **[Gubna's Script Support Discord Server](https://discord.gg/Wmmf65myPG)**.
 
 **Discord Contact:** `Gubna`  
 *Formerly `Gubna#0001`*

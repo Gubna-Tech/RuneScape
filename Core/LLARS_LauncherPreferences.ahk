@@ -233,7 +233,6 @@ LLARS_LauncherPrefsClose()
     global LLARSLauncherPrefsHwnd, LLARSSelectorHwnd, LLARSThemeEditorHwnd, LLARS_ThemeEditorState
     if (LLARSThemeEditorHwnd)
     {
-        SetTimer, LLARSThemeFirstPaint, Off
         Gui, ThemeEditor:Destroy
         LLARSThemeEditorHwnd := 0, LLARS_ThemeEditorState := ""
     }
@@ -347,7 +346,7 @@ LLARS_LauncherAppearanceShow()
     LLARS_LauncherPrefsBegin("Appearance Settings", 600)
     LLARS_VisualCard("LauncherPrefs", 12, 84, 576, 225)
     LLARS_VisualCard("LauncherPrefs", 12, 319, 576, 215)
-    LLARS_VisualCard("LauncherPrefs", 12, 539, 576, 46)
+    LLARS_VisualCard("LauncherPrefs", 12, 539, 576, 60)
     Gui, LauncherPrefs:Font, % LLARS_ThemeFont("s11 Bold c173A61"), Segoe UI
     Gui, LauncherPrefs:Add, Text, x28 y98 w528 h24 BackgroundTrans, Header artwork
     Gui, LauncherPrefs:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
@@ -387,16 +386,16 @@ LLARS_LauncherAppearanceShow()
     Gui, LauncherPrefs:Add, Edit, % LLARS_ThemeOptions("x336 y462 w228 h58 ReadOnly -Tabstop +Multi -VScroll -WantReturn BackgroundFFFFFF vLLARSAppearanceListSample"), Potion Mixer`r`nCalculator
     LLARS_LauncherAppearanceTextPreview()
     Gui, LauncherPrefs:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
-    Gui, LauncherPrefs:Add, Text, x28 y543 w274 h22 BackgroundTrans hwndLLARSAppearanceThemeLabelHwnd,
+    Gui, LauncherPrefs:Add, Text, x28 y545 w294 h22 BackgroundTrans hwndLLARSAppearanceThemeLabelHwnd,
     Gui, LauncherPrefs:Font, % LLARS_ThemeFont("s10 Norm c40546A"), Segoe UI
-    Gui, LauncherPrefs:Add, Text, x28 y565 w290 h19 BackgroundTrans hwndLLARSAppearanceThemeStatusHwnd,
+    Gui, LauncherPrefs:Add, Text, x28 y571 w294 h21 BackgroundTrans hwndLLARSAppearanceThemeStatusHwnd,
     LLARS_LauncherAppearanceThemeStatus()
     Gui, LauncherPrefs:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
-    Gui, LauncherPrefs:Add, Button, x332 y545 w244 h34 gLLARSThemeOpen, Theme and colors...
+    Gui, LauncherPrefs:Add, Button, x332 y550 w244 h38 gLLARSThemeOpen, Theme and colors...
     Gui, LauncherPrefs:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
-    Gui, LauncherPrefs:Add, Button, x24 y590 w268 h38 gLLARSLauncherAppearanceSave, Save Appearance
-    Gui, LauncherPrefs:Add, Button, x308 y590 w268 h38 gLLARSLauncherPrefsClose hwndLLARSAppearanceCloseHwnd, Cancel
-    Gui, LauncherPrefs:Show, w600 h644 Center, Appearance Settings
+    Gui, LauncherPrefs:Add, Button, x24 y610 w268 h38 gLLARSLauncherAppearanceSave, Save Appearance
+    Gui, LauncherPrefs:Add, Button, x308 y610 w268 h38 gLLARSLauncherPrefsClose hwndLLARSAppearanceCloseHwnd, Cancel
+    Gui, LauncherPrefs:Show, w600 h660 Center, Appearance Settings
     LLARS_VisualFinish("LauncherPrefs")
     DllCall("user32\SetFocus", "Ptr", LLARSAppearanceCloseHwnd)
 }
@@ -409,12 +408,34 @@ LLARS_LauncherAppearanceThemeStatus(message := "",selected := false)
         return
     if (message="")
         message := (p.id=LLARS_Theme().id && LLARS_ThemeEncode(p)=LLARS_ThemeEncode(LLARS_Theme())) ? "Currently applied" : "Saved. Restart to apply."
-    GuiControl, LauncherPrefs:, %LLARSAppearanceThemeLabelHwnd%, % "Color theme: " . p.id
-    GuiControl, LauncherPrefs:, %LLARSAppearanceThemeStatusHwnd%, %message%
+    parent := DllCall("user32\GetParent","Ptr",LLARSAppearanceThemeStatusHwnd,"Ptr")
+    visible := parent && DllCall("user32\IsWindowVisible","Ptr",parent)
+    if (visible)
+    {
+        ; Clear the old transparent text from its backing card before changing it.
+        GuiControl, LauncherPrefs:Hide, %LLARSAppearanceThemeLabelHwnd%
+        GuiControl, LauncherPrefs:Hide, %LLARSAppearanceThemeStatusHwnd%
+        DllCall("user32\RedrawWindow","Ptr",parent,"Ptr",0,"Ptr",0,"UInt",0x185)
+    }
     if (selected)
     {
         Gui, LauncherPrefs:Font, % "s10 Bold c" . LLARS_ThemeEditorColor(true), Segoe UI
         GuiControl, LauncherPrefs:Font, %LLARSAppearanceThemeStatusHwnd%
+    }
+    else
+    {
+        Gui, LauncherPrefs:Font, % LLARS_ThemeFont("s10 Norm c40546A"), Segoe UI
+        GuiControl, LauncherPrefs:Font, %LLARSAppearanceThemeStatusHwnd%
+    }
+    GuiControl, LauncherPrefs:, %LLARSAppearanceThemeLabelHwnd%, % "Color theme: " . p.id
+    GuiControl, LauncherPrefs:, %LLARSAppearanceThemeStatusHwnd%, %message%
+    ; Repaint the card underneath both transparent captions, not just the
+    ; new glyphs. A previously longer caption must never remain visible.
+    if (visible)
+    {
+        GuiControl, LauncherPrefs:Show, %LLARSAppearanceThemeLabelHwnd%
+        GuiControl, LauncherPrefs:Show, %LLARSAppearanceThemeStatusHwnd%
+        DllCall("user32\RedrawWindow","Ptr",parent,"Ptr",0,"Ptr",0,"UInt",0x185)
     }
 }
 
@@ -765,7 +786,6 @@ LLARS_ThemeEditorShow()
     LLARS_VisualModalHeader("ThemeEditor",864,"Theme and colors")
     LLARS_VisualCard("ThemeEditor",12,84,840,74)
     LLARS_VisualCard("ThemeEditor",12,168,508,300)
-    LLARS_VisualCard("ThemeEditor",532,168,320,300)
     LLARS_VisualCard("ThemeEditor",12,478,840,89)
 
     Gui, ThemeEditor:Font, % LLARS_ThemeFont("s11 Bold c173A61"), Segoe UI
@@ -781,7 +801,6 @@ LLARS_ThemeEditorShow()
     Gui, ThemeEditor:Add, Text, x28 y179 w180 h24 BackgroundTrans, Interface colors
     Gui, ThemeEditor:Add, Text, x221 y179 w78 h24 Center BackgroundTrans, Hex
     Gui, ThemeEditor:Add, Text, x412 y179 w92 h24 Center BackgroundTrans, Contrast
-    Gui, ThemeEditor:Add, Text, x546 y179 w292 h24 BackgroundTrans, Live preview
     for i,item in LLARS_ThemeFields()
     {
         y := 207+(i-1)*35
@@ -794,9 +813,10 @@ LLARS_ThemeEditorShow()
         Gui, ThemeEditor:Add, Text, % "x411 y" . (y+4) . " w94 h24 Center BackgroundTrans hwndrating",
         state.rows.Push({hex:hex,swatch:swatch,rating:rating,key:item.key})
     }
-    Gui, ThemeEditor:Add, Text, x546 y206 w292 h247 +0x04000000 hwndpreview,
+    ; This complete card is one native picture. Neither a sibling card nor
+    ; a separate custom paint callback can erase its contents.
+    Gui, ThemeEditor:Add, Picture, x532 y168 w320 h300 +0x04000000 hwndpreview, % LLARS_VisualAsset("panel.png")
     state.preview := preview
-    state.previewAttached := LLARS_ThemeAttachPreview(preview)
     Gui, ThemeEditor:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
     Gui, ThemeEditor:Add, Text, x28 y487 w617 h40 +Wrap BackgroundTrans hwndstatus,
     state.status := status
@@ -816,24 +836,14 @@ LLARS_ThemeEditorShow()
     Gui, LauncherPrefs:+Disabled
     LLARS_VisualAttachStudioPaint(LLARSThemeEditorHwnd)
     LLARS_VisualStyleControls(LLARSThemeEditorHwnd)
+    state.busy := false
+    ; Build the first image before showing the window. Native Picture keeps
+    ; its owned bitmap across every later window paint, including cover/restore.
+    LLARS_ThemeEditorUpdate()
     Gui, ThemeEditor:Show, w864 h674 Center, Theme and colors
     LLARS_VisualFinish("ThemeEditor")
-    ; Keep the live child above decorative card pictures, at the same size.
-    DllCall("user32\SetWindowPos","Ptr",preview,"Ptr",0,"Int",0,"Int",0,"Int",0,"Int",0,"UInt",0x13)
-    state.busy := false
-    ; Paint now, then repaint once the native first-show and card drawing settle.
-    LLARS_ThemeEditorUpdate()
-    SetTimer, LLARSThemeFirstPaint, -100
 }
-LLARS_ThemeEditorFirstPaint()
-{
-    global LLARS_ThemeEditorState, LLARSThemeEditorHwnd
-    state := LLARS_ThemeEditorState
-    if (!IsObject(state) || !LLARSThemeEditorHwnd || !DllCall("user32\IsWindow","Ptr",LLARSThemeEditorHwnd))
-        return
-    DllCall("user32\SetWindowPos","Ptr",state.preview,"Ptr",0,"Int",0,"Int",0,"Int",0,"Int",0,"UInt",0x13)
-    LLARS_ThemeEditorUpdate()
-}
+
 LLARS_ThemeEditorLoad(p)
 {
     global LLARS_ThemeEditorState
@@ -988,8 +998,11 @@ LLARS_ThemeEditorUpdate()
     LLARS_ThemeEditorSetText(state.guidance,guide)
     GuiControl, % "ThemeEditor:" . (valid ? "Enable" : "Disable"), % state.accept
     GuiControl, % "ThemeEditor:" . (!builtIn && !invalid.Length() && failures ? "Enable" : "Disable"), % state.fix
-    DllCall("user32\RedrawWindow","Ptr",state.accept,"Ptr",0,"Ptr",0,"UInt",0x101)
-    DllCall("user32\RedrawWindow","Ptr",state.fix,"Ptr",0,"Ptr",0,"UInt",0x101)
+    ; The ratings and guidance are transparent captions over picture cards.
+    ; Repaint their backing surfaces together after updating the whole palette.
+    parent := DllCall("user32\GetParent","Ptr",state.status,"Ptr")
+    if (parent && DllCall("user32\IsWindowVisible","Ptr",parent))
+        DllCall("user32\RedrawWindow","Ptr",parent,"Ptr",0,"Ptr",0,"UInt",0x185)
     Critical, %previousCritical%
     return valid
 }
@@ -1018,54 +1031,9 @@ LLARS_ThemeEditorFix()
     p.id := "Custom"
     LLARS_ThemeEditorLoad(p)
     LLARS_ThemeEditorSetText(state.guidance,"Contrast corrected. Review the preview and select Use this theme.")
-}
-LLARS_ThemeAttachPreview(hwnd)
-{
-    static callback := 0
-    if (!hwnd || !DllCall("user32\IsWindow","Ptr",hwnd))
-        return false
-    if (!callback)
-        callback := RegisterCallback("LLARS_ThemePreviewSubclass","Fast",6)
-    if (!callback)
-        return false
-    return !!DllCall("comctl32\SetWindowSubclass","Ptr",hwnd,"Ptr",callback,"UPtr",2,"UPtr",callback,"Int")
-}
-LLARS_ThemePreviewSubclass(hwnd,msg,wParam,lParam,subclassId,callback)
-{
-    global LLARS_ThemeEditorState
-    saved := ErrorLevel
-    state := LLARS_ThemeEditorState
-    if (IsObject(state) && state.preview=hwnd)
-    {
-        if (msg=0x14) ; WM_ERASEBKGND: preview fills the entire client area.
-        {
-            ErrorLevel := saved
-            return 1
-        }
-        if (msg=0xF) ; WM_PAINT
-        {
-            VarSetCapacity(ps,80,0)
-            dc := DllCall("user32\BeginPaint","Ptr",hwnd,"Ptr",&ps,"Ptr")
-            if (dc)
-            {
-                state.previewPainted := LLARS_ThemePreviewPaint(dc,hwnd,state.palette)
-                DllCall("user32\EndPaint","Ptr",hwnd,"Ptr",&ps)
-            }
-            ErrorLevel := saved
-            return 0
-        }
-        if (msg=0x318 && wParam) ; WM_PRINTCLIENT, for synchronous window redraws.
-        {
-            LLARS_ThemePreviewPaint(wParam,hwnd,state.palette)
-            ErrorLevel := saved
-            return 0
-        }
-    }
-    if (msg=0x82)
-        DllCall("comctl32\RemoveWindowSubclass","Ptr",hwnd,"Ptr",callback,"UPtr",subclassId,"Int")
-    result := DllCall("comctl32\DefSubclassProc","Ptr",hwnd,"UInt",msg,"Ptr",wParam,"Ptr",lParam,"Ptr")
-    ErrorLevel := saved
-    return result
+    parent := DllCall("user32\GetParent","Ptr",state.guidance,"Ptr")
+    if (parent)
+        DllCall("user32\RedrawWindow","Ptr",parent,"Ptr",0,"Ptr",0,"UInt",0x185)
 }
 LLARS_ThemePreviewRect(dc,x,y,w,h,color,sx,sy)
 {
@@ -1084,17 +1052,65 @@ LLARS_ThemePreviewText(dc,x,y,txt,rgb,size,sx,sy,bold := false)
     font := DllCall("gdi32\CreateFontW","Int",-Round(size*sy),"Int",0,"Int",0,"Int",0,"Int",bold ? 700 : 400
         ,"UInt",0,"UInt",0,"UInt",0,"UInt",1,"UInt",0,"UInt",0,"UInt",5,"UInt",0,"WStr","Segoe UI","Ptr")
     if (!font)
-        return
+        return false
     old := DllCall("gdi32\SelectObject","Ptr",dc,"Ptr",font,"Ptr")
+    if (!old || old=-1)
+    {
+        DllCall("gdi32\DeleteObject","Ptr",font)
+        return false
+    }
     DllCall("gdi32\SetBkMode","Ptr",dc,"Int",1)
     DllCall("gdi32\SetTextColor","Ptr",dc,"UInt",LLARS_ThemeRef(rgb))
-    DllCall("gdi32\TextOutW","Ptr",dc,"Int",Round(x*sx),"Int",Round(y*sy),"WStr",txt,"Int",StrLen(txt))
+    ok := DllCall("gdi32\TextOutW","Ptr",dc,"Int",Round(x*sx),"Int",Round(y*sy),"WStr",txt,"Int",StrLen(txt))
     DllCall("gdi32\SelectObject","Ptr",dc,"Ptr",old)
     DllCall("gdi32\DeleteObject","Ptr",font)
+    return !!ok
 }
-LLARS_ThemePreviewPaint(dc,hwnd,p)
+LLARS_ThemePreviewPaint(dc,w,h,p)
 {
-    if (!dc || !IsObject(p))
+    if (!dc || !IsObject(p) || w<=0 || h<=0)
+        return false
+    sx := w/320.0, sy := h/300.0
+    outer := LLARS_Theme()
+    edge := LLARS_ThemeEnabled() ? LLARS_ThemeBlend(outer.surface,outer.text,0.18) : "DDE3EC"
+    ; The frame and its heading use the current interface palette; the
+    ; contents use the selected draft, including invalid custom colors.
+    if !LLARS_ThemePreviewRect(dc,0,0,320,300,edge,sx,sy)
+        return false
+    if !LLARS_ThemePreviewRect(dc,1,1,318,298,outer.panel,sx,sy)
+        return false
+    if !LLARS_ThemePreviewText(dc,14,10,"Live preview",LLARS_ThemeEnabled() ? outer.text : "173A61",15,sx,sy,true)
+        return false
+    x := 14, y := 38
+    if !LLARS_ThemePreviewRect(dc,x,y,292,247,p.surface,sx,sy)
+        return false
+    if !LLARS_ThemePreviewText(dc,x+13,y+8,"LLARS  /  " . p.id,p.text,17,sx,sy,true)
+        return false
+    if !LLARS_ThemePreviewText(dc,x+13,y+31,"Window background",p.muted,14,sx,sy)
+        return false
+    if !LLARS_ThemePreviewText(dc,x+13,y+49,"Accent and link",p.accent,14,sx,sy,true)
+        return false
+    if !LLARS_ThemePreviewRect(dc,x+11,y+70,270,166,p.panel,sx,sy)
+        return false
+    if !LLARS_ThemePreviewText(dc,x+22,y+79,"Panel and main text",p.text,16,sx,sy,true)
+        return false
+    if !LLARS_ThemePreviewText(dc,x+22,y+101,"Secondary information",p.muted,14,sx,sy)
+        return false
+    if !LLARS_ThemePreviewText(dc,x+22,y+120,"Accent and link",p.accent,14,sx,sy,true)
+        return false
+    if !LLARS_ThemePreviewRect(dc,x+22,y+143,248,37,p.button,sx,sy)
+        return false
+    if !LLARS_ThemePreviewText(dc,x+33,y+153,"Standard button",p.buttonText,15,sx,sy,true)
+        return false
+    if !LLARS_ThemePreviewRect(dc,x+22,y+187,248,37,p.accent,sx,sy)
+        return false
+    if !LLARS_ThemePreviewText(dc,x+33,y+197,"Primary action",LLARS_ThemeInk(p.accent),15,sx,sy,true)
+        return false
+    return true
+}
+LLARS_ThemePreviewDraw(p,hwnd)
+{
+    if (!hwnd || !DllCall("user32\IsWindow","Ptr",hwnd))
         return false
     VarSetCapacity(rc,16,0)
     if !DllCall("user32\GetClientRect","Ptr",hwnd,"Ptr",&rc)
@@ -1102,39 +1118,39 @@ LLARS_ThemePreviewPaint(dc,hwnd,p)
     w := NumGet(rc,8,"Int"), h := NumGet(rc,12,"Int")
     if (w<=0 || h<=0)
         return false
-    sx := w/292.0, sy := h/247.0
-    ; Paint the actual foreground child—not an alpha bitmap on an image card.
-    if !LLARS_ThemePreviewRect(dc,0,0,292,247,p.surface,sx,sy)
+    screen := DllCall("user32\GetDC","Ptr",0,"Ptr")
+    if (!screen)
         return false
-    LLARS_ThemePreviewText(dc,13,8,"LLARS  /  " . p.id,p.text,17,sx,sy,true)
-    LLARS_ThemePreviewText(dc,13,31,"Window background",p.muted,14,sx,sy)
-    LLARS_ThemePreviewText(dc,13,49,"Accent and link",p.accent,14,sx,sy,true)
-    LLARS_ThemePreviewRect(dc,11,70,270,166,p.panel,sx,sy)
-    LLARS_ThemePreviewText(dc,22,79,"Panel and main text",p.text,16,sx,sy,true)
-    LLARS_ThemePreviewText(dc,22,101,"Secondary information",p.muted,14,sx,sy)
-    LLARS_ThemePreviewText(dc,22,120,"Accent and link",p.accent,14,sx,sy,true)
-    LLARS_ThemePreviewRect(dc,22,143,248,37,p.button,sx,sy)
-    LLARS_ThemePreviewText(dc,33,153,"Standard button",p.buttonText,15,sx,sy,true)
-    LLARS_ThemePreviewRect(dc,22,187,248,37,p.accent,sx,sy)
-    LLARS_ThemePreviewText(dc,33,197,"Primary action",LLARS_ThemeInk(p.accent),15,sx,sy,true)
-    return true
-}
-LLARS_ThemePreviewDraw(p,hwnd)
-{
-    global LLARS_ThemeEditorState
-    state := LLARS_ThemeEditorState
-    if (!IsObject(state) || !hwnd || !state.previewAttached)
-        return false
-    state.previewPainted := false
-    ; RDW_INVALIDATE | RDW_UPDATENOW | RDW_NOERASE. The subclass handles
-    ; painting synchronously, including when the editor runs a Critical thread.
-    DllCall("user32\RedrawWindow","Ptr",hwnd,"Ptr",0,"Ptr",0,"UInt",0x121)
-    if (!state.previewPainted)
+    dc := DllCall("gdi32\CreateCompatibleDC","Ptr",screen,"Ptr")
+    ; An opaque 24-bit DIB avoids undefined alpha on GDI-generated images.
+    VarSetCapacity(info,40,0)
+    NumPut(40,info,0,"UInt"), NumPut(w,info,4,"Int"), NumPut(-h,info,8,"Int")
+    NumPut(1,info,12,"UShort"), NumPut(24,info,14,"UShort")
+    bmp := DllCall("gdi32\CreateDIBSection","Ptr",screen,"Ptr",&info,"UInt",0,"Ptr*",pixels,"Ptr",0,"UInt",0,"Ptr")
+    DllCall("user32\ReleaseDC","Ptr",0,"Ptr",screen)
+    rendered := false
+    if (dc && bmp)
     {
-        DllCall("user32\InvalidateRect","Ptr",hwnd,"Ptr",0,"Int",0)
-        DllCall("user32\UpdateWindow","Ptr",hwnd)
+        old := DllCall("gdi32\SelectObject","Ptr",dc,"Ptr",bmp,"Ptr")
+        if (old && old!=-1)
+        {
+            rendered := LLARS_ThemePreviewPaint(dc,w,h,p)
+            DllCall("gdi32\GdiFlush")
+            DllCall("gdi32\SelectObject","Ptr",dc,"Ptr",old)
+        }
+        if (rendered)
+        {
+            ; HBITMAP:* copies the image into AHK ownership. Free only our
+            ; temporary bitmap; the Picture retains and releases its own.
+            GuiControl, ThemeEditor:, %hwnd%, % "HBITMAP:*" . bmp
+            rendered := !ErrorLevel && !!DllCall("user32\SendMessageW","Ptr",hwnd,"UInt",0x173,"Ptr",0,"Ptr",0,"Ptr")
+        }
     }
-    return state.previewPainted
+    if (bmp)
+        DllCall("gdi32\DeleteObject","Ptr",bmp)
+    if (dc)
+        DllCall("gdi32\DeleteDC","Ptr",dc)
+    return rendered
 }
 LLARS_ThemeEditorChooseColor(control)
 {
@@ -1179,7 +1195,6 @@ LLARS_ThemeEditorAccept()
 LLARS_ThemeEditorClose()
 {
     global LLARS_ThemeEditorState, LLARSThemeEditorHwnd
-    SetTimer, LLARSThemeFirstPaint, Off
     Gui, ThemeEditor:Destroy
     LLARS_ThemeEditorState := "", LLARSThemeEditorHwnd := 0
     Gui, LauncherPrefs:-Disabled
