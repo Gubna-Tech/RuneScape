@@ -6,6 +6,7 @@
 ; first launch working before AHI setup is complete; Standard input remains explicit opt-in.
 #Include *i %A_ScriptDir%\Vendor\AutoHotInterception\Lib\AutoHotInterception.ahk
 #Include %A_ScriptDir%\Core\LLARS_Timing.ahk
+#Include %A_ScriptDir%\Core\LLARS_Movement.ahk
 #Include %A_ScriptDir%\Core\LLARS_Config.ahk
 #Include %A_ScriptDir%\Core\LLARS_CreatorRegistry.ahk
 #Include %A_ScriptDir%\Core\LLARS_Packages.ahk
@@ -31,17 +32,17 @@ if (!FileExist(A_ScriptDir . "\Core")
 
 	Gui Error: +LastFound +OwnDialogs +AlwaysOnTop
 	LLARS_VisualPrepare("Error")
-	Gui Error: Font, s13 Bold cEF4444, Segoe UI
+	Gui Error: Font, % LLARS_ThemeFont("s13 Bold cEF4444"), Segoe UI
 	Gui Error: Add, Text, Center w220 x5, ERROR
 	Gui Error: Add, Text, Center x5 w220,
-	Gui Error: Font, s12 Bold c24324A, Segoe UI
+	Gui Error: Font, % LLARS_ThemeFont("s12 Bold c24324A"), Segoe UI
 	Gui Error: Add, Text, Center w220 x5, LLARS Project Files Missing
 	Gui Error: Add, Text, Center x5 w220,
-	Gui Error: Font, s10 Norm c24324A, Segoe UI
+	Gui Error: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 	Gui Error: Add, Text, Center w220 x5, The complete LLARS project could not be found.
 	Gui Error: Add, Text, Center x5 w220,
 	Gui Error: Add, Text, Center w220 x5, If you opened this file from a ZIP, RAR, or 7Z archive, extract the entire LLARS folder before running it.
-	Gui Error: Font, s11 Bold c24324A, Segoe UI
+	Gui Error: Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
 	Gui Error: Add, Text, Center x5 w220,
 	Gui Error: Add, Text, Center w220 x5, Author - Gubna
 	Gui Error: Add, Button, gDiscordError w150 x40 Center, Discord
@@ -312,17 +313,17 @@ LLARS_EditScriptsShow()
     LLARS_VisualPrepare("EditScripts")
     LLARS_VisualModalHeader("EditScripts", 600, "EDIT YOUR SCRIPTS")
     LLARS_VisualCard("EditScripts", 12, 84, 576, 283)
-    Gui, EditScripts:Font, s12 Bold c152039, Segoe UI
+    Gui, EditScripts:Font, % LLARS_ThemeFont("s12 Bold c152039"), Segoe UI
     Gui, EditScripts:Add, Text, x30 y105 w540 h29 BackgroundTrans, Choose a script to edit
-    Gui, EditScripts:Font, s10 Norm c40546A, Segoe UI
+    Gui, EditScripts:Font, % LLARS_ThemeFont("s10 Norm c40546A"), Segoe UI
     Gui, EditScripts:Add, Text, x30 y140 w538 h47 +Wrap BackgroundTrans, Imported scripts open the Edit Scripts details form. Creator projects open in the Guided Builder. Nothing runs while editing.
-    Gui, EditScripts:Font, s11 Bold c24324A, Segoe UI
+    Gui, EditScripts:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
     Gui, EditScripts:Add, Text, x30 y195 w536 h25 BackgroundTrans, My imported and Creator scripts
-    Gui, EditScripts:Font, s11 Norm c24324A, Segoe UI
+    Gui, EditScripts:Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
     Gui, EditScripts:Add, DropDownList, x30 y222 w540 r10 vLLARSEditScriptChoice AltSubmit gEditScriptsSelection Choose1, %options%
-    Gui, EditScripts:Font, s10 Norm c40546A, Segoe UI
+    Gui, EditScripts:Font, % LLARS_ThemeFont("s10 Norm c40546A"), Segoe UI
     Gui, EditScripts:Add, Text, x30 y264 w537 h43 vLLARSEditScriptHint +Wrap BackgroundTrans, Select a script above. Official LLARS scripts stay protected from editing.
-    Gui, EditScripts:Font, s10 Bold c152039, Segoe UI
+    Gui, EditScripts:Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
     Gui, EditScripts:Add, Button, x30 y316 w208 h38 gEditScriptsOpen +HwndLLARSEditScriptOpenHwnd, Edit Selected Script
     Gui, EditScripts:Add, Button, x247 y316 w170 h38 gEditScriptsInstructions +HwndLLARSEditScriptGuideHwnd, Edit Instructions
     Gui, EditScripts:Add, Button, x428 y316 w142 h38 gEditScriptsClose +HwndLLARSEditScriptCloseHwnd, Close
@@ -452,11 +453,11 @@ LLARS_EditImportedShow(name)
     ; The GitHub-update action adds one extra row; include every button in
     ; the white card instead of letting the footer overlap its lower border.
     LLARS_VisualCard("EditScripts", 12, 84, 576, showGitHub ? 562 : 509)
-    Gui, EditScripts:Font, s12 Bold c152039, Segoe UI
+    Gui, EditScripts:Font, % LLARS_ThemeFont("s12 Bold c152039"), Segoe UI
     Gui, EditScripts:Add, Text, x28 y101 w540 h28 BackgroundTrans, Edit script details
-    Gui, EditScripts:Font, s10 Norm c40546A, Segoe UI
+    Gui, EditScripts:Font, % LLARS_ThemeFont("s10 Norm c40546A"), Segoe UI
     Gui, EditScripts:Add, Text, x28 y135 w535 h43 +Wrap BackgroundTrans, Changes are saved only when you press Save Details. The .ahk source is not modified or executed.
-    Gui, EditScripts:Font, s10 Norm c24324A, Segoe UI
+    Gui, EditScripts:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     Gui, EditScripts:Add, Text, x28 y192 w122 h24 BackgroundTrans, Display name
     Gui, EditScripts:Add, Edit, x164 y188 w406 h30 vLLARSEditManagedName, % record.Name
     Gui, EditScripts:Add, Text, x28 y235 w120 h24 BackgroundTrans, Category
@@ -469,7 +470,7 @@ LLARS_EditImportedShow(name)
     Gui, EditScripts:Add, Edit, x164 y274 w406 h30 vLLARSEditManagedAuthor, % record.Author
     Gui, EditScripts:Add, Text, x28 y321 w122 h24 BackgroundTrans, Description
     Gui, EditScripts:Add, Edit, x164 y317 w406 h96 +Multi vLLARSEditManagedDescription, % record.Description
-    Gui, EditScripts:Font, s10 Norm c40546A, Segoe UI
+    Gui, EditScripts:Font, % LLARS_ThemeFont("s10 Norm c40546A"), Segoe UI
     Gui, EditScripts:Add, Text, x28 y425 w541 h40 +Wrap BackgroundTrans, Imported files stay in their managed folder. View Folder opens that copy; Unregister keeps the files.
     topRow := showGitHub ? 525 : 474
     bottomRow := showGitHub ? 585 : 534
@@ -480,7 +481,7 @@ LLARS_EditImportedShow(name)
         Gui, EditScripts:Add, Button, x28 y473 w542 h37 +HwndLLARSEditGitHubHwnd gEditScriptsGitHub, %updateCaption%
         LLARS_VisualRegisterButton(LLARSEditGitHubHwnd, updateCaption, true)
     }
-    Gui, EditScripts:Font, s10 Bold c152039, Segoe UI
+    Gui, EditScripts:Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
     Gui, EditScripts:Add, Button, % "x28 y" . topRow . " w171 h34 gEditScriptsBack", Choose Another Script
     Gui, EditScripts:Add, Button, % "x215 y" . topRow . " w171 h34 gEditScriptsView", View Folder
     Gui, EditScripts:Add, Button, % "x402 y" . topRow . " w168 h34 gEditScriptsRemove", Unregister
@@ -672,6 +673,40 @@ LLARSLauncherPrefsSave:
 LLARS_LauncherPrefsSave()
 return
 
+LLARSThemeOpen:
+LLARS_ThemeEditorShow()
+return
+
+LLARSThemeFirstPaint:
+LLARS_ThemeEditorFirstPaint()
+return
+
+LLARSThemePreset:
+LLARS_ThemeEditorPreset()
+return
+
+LLARSThemeEdit:
+LLARS_ThemeEditorEdit()
+return
+
+LLARSThemeChooseColor:
+LLARS_ThemeEditorChooseColor(A_GuiControl)
+return
+
+LLARSThemeFix:
+LLARS_ThemeEditorFix()
+return
+
+LLARSThemeAccept:
+LLARS_ThemeEditorAccept()
+return
+
+LLARSThemeCancel:
+ThemeEditorGuiClose:
+ThemeEditorGuiEscape:
+LLARS_ThemeEditorClose()
+return
+
 LLARSLauncherAppearanceHeader:
 LLARS_LauncherAppearancePreview()
 return
@@ -701,6 +736,8 @@ LauncherPrefsGuiClose:
 LauncherPrefsGuiEscape:
 LLARS_LauncherPrefsClose()
 return
+
+#Include %A_ScriptDir%\Core\LLARS_MovementUI.ahk
 
 HubSettingsInput:
 LLARS_InputSettingsContext := "Launcher"
@@ -1105,27 +1142,28 @@ Gui, LauncherAdd:Destroy
 Gui, LauncherAdd:New, +Owner1 +OwnDialogs +AlwaysOnTop +ToolWindow +HwndLLARSSelectorAddHwnd, Add a Script to LLARS
 Gui, LauncherAdd:Margin, 0, 0
 LLARS_VisualPrepare("LauncherAdd")
-Gui, LauncherAdd:Color, FFFFFF, FFFFFF
+Gui, LauncherAdd:Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true)
 LLARS_VisualModalHeader("LauncherAdd", 570, "ADD A SCRIPT TO YOUR LIBRARY")
-Gui, LauncherAdd:Font, s11 Bold c152039, Segoe UI
+Gui, LauncherAdd:Font, % LLARS_ThemeFont("s11 Bold c152039"), Segoe UI
 Gui, LauncherAdd:Add, Text, x28 y94 w512 h28 BackgroundTrans, Import an exported LLARS package (.zip)
-Gui, LauncherAdd:Font, s10 Norm c24324A, Segoe UI
+Gui, LauncherAdd:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui, LauncherAdd:Add, Text, x28 y126 w510 h72 +Wrap BackgroundTrans, Use a ZIP made with LLARS Share Scripts (one script or a library of scripts). Each script package should contain its Instructions.txt, creator info, and required assets. Import preserves the shared setup information; review it before running.
 Gui, LauncherAdd:Add, Button, x29 y203 w245 h35 gLauncherAddPackage hwndLLARSSelectorAddPackageHwnd, Import LLARS Package...
 LLARS_VisualDivider("LauncherAdd", 29, 256, 508)
-Gui, LauncherAdd:Font, s11 Bold c152039, Segoe UI
+Gui, LauncherAdd:Font, % LLARS_ThemeFont("s11 Bold c152039"), Segoe UI
 Gui, LauncherAdd:Add, Text, x28 y268 w512 h27 BackgroundTrans, Add a non-LLARS AutoHotkey script (.ahk)
-Gui, LauncherAdd:Font, s10 Norm c24324A, Segoe UI
+Gui, LauncherAdd:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui, LauncherAdd:Add, Text, x28 y298 w509 h49 +Wrap BackgroundTrans, Choose a local .ahk file and its assets. Review the author and script details, and optionally write setup instructions before importing.
 Gui, LauncherAdd:Add, Button, x29 y348 w245 h34 gLauncherAddAHK hwndLLARSSelectorAddAHKHwnd, Add External .ahk...
 LLARS_VisualDivider("LauncherAdd", 29, 396, 508)
-Gui, LauncherAdd:Font, s11 Bold c152039, Segoe UI
+Gui, LauncherAdd:Font, % LLARS_ThemeFont("s11 Bold c152039"), Segoe UI
 Gui, LauncherAdd:Add, Text, x28 y406 w512 h27 BackgroundTrans, Import a public GitHub script
-Gui, LauncherAdd:Font, s10 Norm c24324A, Segoe UI
+Gui, LauncherAdd:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui, LauncherAdd:Add, Text, x28 y433 w510 h43 +Wrap BackgroundTrans, Paste a repository or .ahk file link. Choose a script, review its code and companion files, then confirm the import. Nothing is run or auto-updated.
 Gui, LauncherAdd:Add, Button, x29 y482 w245 h34 gLauncherAddGitHub, From GitHub...
-Gui, LauncherAdd:Font, s10 Bold c152039, Segoe UI
-Gui, LauncherAdd:Add, Text, x354 y480 w187 h38 +Border Disabled BackgroundF4F7FA
+Gui, LauncherAdd:Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
+Gui, LauncherAdd:Add, Text, % LLARS_ThemeOptions("x354 y480 w187 h38 +Border Disabled BackgroundF4F7FA hwndllarsThemeFillHwnd")
+LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"F4F7FA")
 Gui, LauncherAdd:Add, Button, x356 y482 w183 h34 +0x800000 gLauncherAddGuiClose hwndLLARSSelectorAddCancelHwnd, Cancel
 Gui, LauncherAdd:Show, w570 h535 Center, Add a Script to LLARS
 LLARS_VisualFinish("LauncherAdd")
@@ -1866,13 +1904,13 @@ LLARS_CustomScriptsShow(openForGitHub := false)
     LLARS_VisualPrepare("CustomScripts")
     LLARS_VisualModalHeader("CustomScripts", 480, "ADD EXTERNAL .AHK SCRIPT")
     LLARS_VisualCard("CustomScripts", 10, 82, 460, 478)
-    Gui, CustomScripts:Font, s11 Bold c152039, Segoe UI
+    Gui, CustomScripts:Font, % LLARS_ThemeFont("s11 Bold c152039"), Segoe UI
     Gui, CustomScripts:Add, Text, x22 y91 w434 h29 BackgroundTrans, Ready to add your script
-    Gui, CustomScripts:Font, s10 Norm c24324A, Segoe UI
+    Gui, CustomScripts:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     Gui, CustomScripts:Add, Text, x22 y124 w434 h76 +Wrap BackgroundTrans, 1. Review the script name, author, category, and description.`n2. Use Edit Instructions to add an optional setup guide.`n3. Select Import .ahk to add it to My Scripts. Nothing runs during import.
-    Gui, CustomScripts:Font, s10 Norm c40546A, Segoe UI
+    Gui, CustomScripts:Font, % LLARS_ThemeFont("s10 Norm c40546A"), Segoe UI
     Gui, CustomScripts:Add, Text, x22 y201 w434 h39 vLLARSCustomPath +Wrap BackgroundTrans, No source selected
-    Gui, CustomScripts:Font, s10 Norm c24324A, Segoe UI
+    Gui, CustomScripts:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     Gui, CustomScripts:Add, Text, x22 y246 w105 h22 BackgroundTrans, Display name
     Gui, CustomScripts:Add, Edit, x132 y243 w320 h27 vLLARSCustomName
     Gui, CustomScripts:Add, Text, x22 y279 w100 h22 BackgroundTrans, Category
@@ -1883,9 +1921,9 @@ LLARS_CustomScriptsShow(openForGitHub := false)
     Gui, CustomScripts:Add, Edit, x132 y310 w320 h27 vLLARSCustomAuthor, Unknown creator
     Gui, CustomScripts:Add, Text, x22 y347 w105 h22 BackgroundTrans, Description
     Gui, CustomScripts:Add, Edit, x132 y344 w320 h69 +Multi vLLARSCustomDescription
-    Gui, CustomScripts:Font, s10 Norm c40546A, Segoe UI
+    Gui, CustomScripts:Font, % LLARS_ThemeFont("s10 Norm c40546A"), Segoe UI
     Gui, CustomScripts:Add, Text, x22 y427 w434 h23 vLLARSCustomGuideStatus BackgroundTrans, Optional setup guide
-    Gui, CustomScripts:Font, s10 Bold c152039, Segoe UI
+    Gui, CustomScripts:Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
     Gui, CustomScripts:Add, Button, x22 y453 w434 h34 gCustomInstructions, Edit Instructions...
     Gui, CustomScripts:Add, Button, x22 y506 w208 h38 +HwndLLARSCustomImportHwnd gCustomImport, Import .ahk
     Gui, CustomScripts:Add, Button, x245 y506 w211 h38 +HwndLLARSCustomCloseHwnd gCustomClose, Close
@@ -1981,18 +2019,18 @@ LLARS_GitHubUrlShow()
     LLARS_VisualModalHeader("GitHubUrl", 560, "IMPORT FROM GITHUB")
     LLARS_VisualCard("GitHubUrl", 12, 82, 536, 281)
     ; Use readable typography and balanced spacing in the URL dialog.
-    Gui, GitHubUrl:Font, s12 Bold c173A61, Segoe UI
+    Gui, GitHubUrl:Font, % LLARS_ThemeFont("s12 Bold c173A61"), Segoe UI
     Gui, GitHubUrl:Add, Text, x28 y97 w504 h29 BackgroundTrans, Download a public GitHub script
-    Gui, GitHubUrl:Font, s10 Norm c24324A, Segoe UI
+    Gui, GitHubUrl:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     Gui, GitHubUrl:Add, Text, x28 y129 w504 h46 +Wrap BackgroundTrans, Paste the repository link or a link directly to an .ahk file. LLARS checks and downloads the files before you choose what to import.
-    Gui, GitHubUrl:Font, s10 Bold c24324A, Segoe UI
+    Gui, GitHubUrl:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
     Gui, GitHubUrl:Add, Text, x28 y181 w504 h21 BackgroundTrans, GitHub link
-    Gui, GitHubUrl:Font, s11 Norm c24324A, Segoe UI
+    Gui, GitHubUrl:Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
     Gui, GitHubUrl:Add, Edit, x28 y204 w504 h34 vLLARSGitHubUrlInput
-    Gui, GitHubUrl:Font, s10 Norm c526783, Segoe UI
+    Gui, GitHubUrl:Font, % LLARS_ThemeFont("s10 Norm c526783"), Segoe UI
     Gui, GitHubUrl:Add, Text, x28 y246 w504 h22 BackgroundTrans, Example: https://github.com/xiloube/kBot
     Gui, GitHubUrl:Add, Text, x28 y273 w504 h37 +Wrap vLLARSGitHubUrlStatus BackgroundTrans, Only public github.com links are accepted. No scripts run during download.
-    Gui, GitHubUrl:Font, s10 Bold c24324A, Segoe UI
+    Gui, GitHubUrl:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
     Gui, GitHubUrl:Add, Button, x28 y314 w243 h38 +HwndLLARSGitHubVerifyHwnd vLLARSGitHubVerifyButton gGitHubUrlVerify Default, Verify and Download
     Gui, GitHubUrl:Add, Button, x287 y314 w245 h38 +HwndLLARSGitHubCancelHwnd vLLARSGitHubCancelButton gGitHubUrlCancel, Cancel
     LLARS_VisualRegisterButton(LLARSGitHubVerifyHwnd, "Verify and Download", true)
@@ -2104,19 +2142,19 @@ Gui, GitHubPick:Margin, 0, 0
 LLARS_VisualPrepare("GitHubPick")
 LLARS_VisualModalHeader("GitHubPick", 558, "SELECT DOWNLOADED SCRIPT")
 LLARS_VisualCard("GitHubPick", 12, 82, 534, 363)
-Gui, GitHubPick:Font, s12 Bold c152039, Segoe UI
+Gui, GitHubPick:Font, % LLARS_ThemeFont("s12 Bold c152039"), Segoe UI
 Gui, GitHubPick:Add, Text, x24 y95 w506 h30 BackgroundTrans, % LLARSGitHubOwner . "/" . LLARSGitHubRepo
-Gui, GitHubPick:Font, s10 Norm c24324A, Segoe UI
+Gui, GitHubPick:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui, GitHubPick:Add, Text, x24 y133 w505 h55 +Wrap BackgroundTrans, % "Commit: " . SubStr(LLARSGitHubSHA, 1, 12) . " | " . LLARSGitHubFiles . " files | " . Round(LLARSGitHubBytes / 1024) . " KB`nScripts can contain unsafe code. Inspect the repository before importing."
-Gui, GitHubPick:Font, s10 Bold c24324A, Segoe UI
+Gui, GitHubPick:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui, GitHubPick:Add, Text, x24 y196 w505 h24 BackgroundTrans, Choose a .ahk entry point:
-Gui, GitHubPick:Font, s11 Norm c24324A, Segoe UI
+Gui, GitHubPick:Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
 Gui, GitHubPick:Add, DropDownList, x24 y225 w508 r8 vLLARSGitHubChoice Choose1, %options%
 if (LLARSGitHubPreferred != "")
     GuiControl, GitHubPick:ChooseString, LLARSGitHubChoice, %LLARSGitHubPreferred%
-Gui, GitHubPick:Font, s10 Norm c24324A, Segoe UI
+Gui, GitHubPick:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui, GitHubPick:Add, Text, x24 y275 w506 h63 +Wrap BackgroundTrans, LLARS imports this script's containing folder and its assets. Parent-level dependencies are NOT copied. No network updates or code execution are enabled.
-Gui, GitHubPick:Font, s10 Bold c24324A, Segoe UI
+Gui, GitHubPick:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui, GitHubPick:Add, Button, x24 y349 w240 h36 +HwndLLARSGitHubUseHwnd gGitHubPickUse, Use Selected Script
 Gui, GitHubPick:Add, Button, x280 y349 w250 h36 +HwndLLARSGitHubPickCancelHwnd gGitHubPickCancel, Cancel Download
 Gui, GitHubPick:Add, Button, x24 y400 w240 h33 gGitHubPickView, View Downloaded Files
@@ -2353,17 +2391,17 @@ LLARS_GitHubLinkShow(record)
     LLARS_VisualPrepare("GitHubLink")
     LLARS_VisualModalHeader("GitHubLink", 590, "LINK EXISTING GITHUB SCRIPT")
     LLARS_VisualCard("GitHubLink", 12, 82, 566, 270)
-    Gui, GitHubLink:Font, s11 Bold c183352, Segoe UI
+    Gui, GitHubLink:Font, % LLARS_ThemeFont("s11 Bold c183352"), Segoe UI
     Gui, GitHubLink:Add, Text, x28 y102 w534 h26 BackgroundTrans, Connect this managed import to its repository
-    Gui, GitHubLink:Font, s10 Norm c40546A, Segoe UI
+    Gui, GitHubLink:Font, % LLARS_ThemeFont("s10 Norm c40546A"), Segoe UI
     Gui, GitHubLink:Add, Text, x28 y135 w531 h73 +Wrap BackgroundTrans, Older GitHub imports lack the file history needed for safe updating. LLARS will compare your current files with GitHub before changing anything. A backup is kept when you approve an update; review any local edits first.
-    Gui, GitHubLink:Font, s10 Bold c24324A, Segoe UI
+    Gui, GitHubLink:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
     Gui, GitHubLink:Add, Text, x28 y213 w530 h23 BackgroundTrans, Public GitHub repository
-    Gui, GitHubLink:Font, s11 Norm c24324A, Segoe UI
+    Gui, GitHubLink:Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
     Gui, GitHubLink:Add, Edit, x28 y239 w533 h33 vLLARSGitHubLinkUrl, %suggestion%
-    Gui, GitHubLink:Font, s10 Norm c526783, Segoe UI
+    Gui, GitHubLink:Font, % LLARS_ThemeFont("s10 Norm c526783"), Segoe UI
     Gui, GitHubLink:Add, Text, x28 y280 w530 h22 BackgroundTrans, Example: https://github.com/xiloube/kBot
-    Gui, GitHubLink:Font, s10 Bold c24324A, Segoe UI
+    Gui, GitHubLink:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
     Gui, GitHubLink:Add, Button, x28 y307 w258 h34 +HwndLLARSGitHubLinkButton gGitHubLinkContinue, Check and Link
     Gui, GitHubLink:Add, Button, x304 y307 w256 h34 gGitHubLinkClose, Cancel
     LLARS_VisualRegisterButton(LLARSGitHubLinkButton, "Check and Link", true)
@@ -2579,15 +2617,15 @@ LLARS_GitHubUpdateShow(record, result)
     LLARS_VisualPrepare("GitHubUpdate")
     LLARS_VisualModalHeader("GitHubUpdate", 700, "REVIEW GITHUB SCRIPT UPDATE")
     LLARS_VisualCard("GitHubUpdate", 12, 82, 676, 498)
-    Gui, GitHubUpdate:Font, s12 Bold c173A61, Segoe UI
+    Gui, GitHubUpdate:Font, % LLARS_ThemeFont("s12 Bold c173A61"), Segoe UI
     Gui, GitHubUpdate:Add, Text, x28 y98 w645 h30 BackgroundTrans, % record.Name
-    Gui, GitHubUpdate:Font, s10 Norm c40546A, Segoe UI
+    Gui, GitHubUpdate:Font, % LLARS_ThemeFont("s10 Norm c40546A"), Segoe UI
     Gui, GitHubUpdate:Add, Text, x28 y130 w645 h43 +Wrap vLLARSGitHubUpdateStatus BackgroundTrans, %message%
-    Gui, GitHubUpdate:Font, s10 Norm c24324A, Segoe UI
+    Gui, GitHubUpdate:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     Gui, GitHubUpdate:Add, Edit, x28 y181 w644 h295 +ReadOnly +VScroll +Wrap -HScroll vLLARSGitHubUpdateReview, %review%
-    Gui, GitHubUpdate:Font, s10 Norm c40546A, Segoe UI
+    Gui, GitHubUpdate:Font, % LLARS_ThemeFont("s10 Norm c40546A"), Segoe UI
     Gui, GitHubUpdate:Add, Text, x28 y485 w642 h23 BackgroundTrans, Review the repository code and affected files before updating.
-    Gui, GitHubUpdate:Font, s10 Bold c24324A, Segoe UI
+    Gui, GitHubUpdate:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
     Gui, GitHubUpdate:Add, Button, x28 y521 w202 h36 +HwndLLARSGitHubApplyHwnd vLLARSGitHubUpdateApplyButton gGitHubUpdateApply, Apply Reviewed Update
     Gui, GitHubUpdate:Add, Button, x249 y521 w201 h36 gGitHubUpdateChangelog, Open Changelog
     Gui, GitHubUpdate:Add, Button, x470 y521 w202 h36 gGitHubUpdateClose, Close
@@ -2774,7 +2812,7 @@ LLARS_CustomInstructionsDraftShow()
     LLARS_VisualPrepare("CustomGuide")
     LLARS_VisualModalHeader("CustomGuide", 590, "SETUP INSTRUCTIONS")
     LLARS_VisualCard("CustomGuide", 12, 82, 566, 406)
-    Gui, CustomGuide:Font, s10 Norm c24324A, Segoe UI
+    Gui, CustomGuide:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     Gui, CustomGuide:Add, Text, x24 y93 w542 h36 +Wrap BackgroundTrans, Optional: Describe setup, hotkeys, dependencies and how to stop the script. Save here before you import; the downloaded source is not changed.
     Gui, CustomGuide:Add, Edit, x24 y138 w542 h296 +Multi +VScroll +WantTab vLLARSCustomGuideEditor, %content%
     Gui, CustomGuide:Add, Button, x24 y448 w250 h31 gCustomGuideSave, Save for Import
@@ -3197,8 +3235,8 @@ if !IsObject(record)
 guideText := LLARS_PackageGuideText(record)
 Gui, LauncherGuide:Destroy
 Gui, LauncherGuide:New, +Owner1 +OwnDialogs +AlwaysOnTop +ToolWindow, Script Instructions
-Gui, LauncherGuide:Color, FFFFFF, FFFFFF
-Gui, LauncherGuide:Font, s11 Norm c20334E, Segoe UI
+Gui, LauncherGuide:Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true)
+Gui, LauncherGuide:Font, % LLARS_ThemeFont("s11 Norm c20334E"), Segoe UI
 richModule := DllCall("GetModuleHandleW", "WStr", "Msftedit.dll", "Ptr")
 if (!richModule)
     richModule := DllCall("LoadLibraryW", "WStr", "Msftedit.dll", "Ptr")
@@ -3209,7 +3247,7 @@ if (richModule)
 }
 else
     Gui, LauncherGuide:Add, Edit, x16 y16 w610 h458 ReadOnly +VScroll -WantReturn hwndLLARSLauncherGuideTextHwnd, %guideText%
-Gui, LauncherGuide:Font, s10 Bold c20334E, Segoe UI
+Gui, LauncherGuide:Font, % LLARS_ThemeFont("s10 Bold c20334E"), Segoe UI
 Gui, LauncherGuide:Add, Button, x264 y483 w110 h32 gLauncherGuideClose vLLARSLauncherGuideClose, Close
 Gui, LauncherGuide:Show, w642 h528 Center, % "Instructions - " . record.Name
 GuiControl, LauncherGuide:Focus, LLARSLauncherGuideClose
@@ -3594,12 +3632,12 @@ LLARS_LauncherSetupReviewShow(record)
     Gui, SetupReview:New, +Owner1 +OwnDialogs +AlwaysOnTop +ToolWindow +HwndLLARSSetupReviewHwnd, LLARS - Review Configuration
     Gui, SetupReview:Margin, 0, 0
     LLARS_VisualPrepare("SetupReview")
-    Gui, SetupReview:Color, FFFFFF, FFFFFF
+    Gui, SetupReview:Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true)
     LLARS_VisualModalHeader("SetupReview", 520, "REVIEW CONFIGURATION")
-    Gui, SetupReview:Font, s15 Bold c152039, Segoe UI
+    Gui, SetupReview:Font, % LLARS_ThemeFont("s15 Bold c152039"), Segoe UI
     displayName := StrReplace(record.Name, "&", "&&")
     Gui, SetupReview:Add, Text, x20 y95 w480 h32 Center BackgroundTrans, %displayName%
-    Gui, SetupReview:Font, s10 Norm c40546A, Segoe UI
+    Gui, SetupReview:Font, % LLARS_ThemeFont("s10 Norm c40546A"), Segoe UI
     Gui, SetupReview:Add, Text, x20 y133 w480 h27 Center +Wrap BackgroundTrans, % review.Status
     kindCounts := {Hotkey:0, Coordinate:0, Color:0, Timer:0, Other:0}
     for _, item in review.Sections
@@ -3614,9 +3652,9 @@ LLARS_LauncherSetupReviewShow(record)
     }
     if (summary != "")
         Gui, SetupReview:Add, Text, x20 y163 w480 h20 Center BackgroundTrans, %summary%
-    Gui, SetupReview:Font, s10 Bold c152039, Segoe UI
+    Gui, SetupReview:Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
     Gui, SetupReview:Add, Text, x25 y186 w305 h22 BackgroundTrans, SAVED SETTINGS
-    Gui, SetupReview:Font, s10 Norm c152039, Segoe UI
+    Gui, SetupReview:Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
     headings := review.HasOptions ? "Section|Saved value|Optional" : "Section|Saved value"
     Gui, SetupReview:Add, ListView, x25 y211 w470 h135 -Multi Grid NoSortHdr AltSubmit gSetupReviewSelectSection vLLARSReviewSections, %headings%
     Gui, SetupReview:Default
@@ -3633,13 +3671,13 @@ LLARS_LauncherSetupReviewShow(record)
     if (review.HasOptions)
         LV_ModifyCol(3, 79)
     Gui, 1:Default
-    Gui, SetupReview:Font, s10 Bold c152039, Segoe UI
+    Gui, SetupReview:Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
     Gui, SetupReview:Add, Text, x25 y350 w470 h20 BackgroundTrans, SELECTED SETTING
-    Gui, SetupReview:Font, s11 Bold c152039, Segoe UI
+    Gui, SetupReview:Font, % LLARS_ThemeFont("s11 Bold c152039"), Segoe UI
     Gui, SetupReview:Add, Text, x25 y373 w470 h23 vLLARSReviewSelectionHeader BackgroundTrans,
-    Gui, SetupReview:Font, s9 Norm c40546A, Segoe UI
+    Gui, SetupReview:Font, % LLARS_ThemeFont("s9 Norm c40546A"), Segoe UI
     Gui, SetupReview:Add, Text, x25 y397 w470 h19 vLLARSReviewSelectionHint BackgroundTrans,
-    Gui, SetupReview:Font, s10 Norm c152039, Segoe UI
+    Gui, SetupReview:Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
     Gui, SetupReview:Add, ListView, x25 y419 w470 h161 -Multi Grid NoSortHdr vLLARSReviewFields, Field|Saved value
     ; Rebind the dialog before applying ListView column widths. Without
     ; SetupReview:Default these commands unexpectedly target the Library.
@@ -3660,9 +3698,9 @@ LLARS_LauncherSetupReviewShow(record)
         GuiControl, SetupReview:, LLARSReviewSelectionHeader, % review.Status
     }
     Gui, 1:Default
-    Gui, SetupReview:Font, s10 Norm c40546A, Segoe UI
+    Gui, SetupReview:Font, % LLARS_ThemeFont("s10 Norm c40546A"), Segoe UI
     Gui, SetupReview:Add, Text, x25 y585 w470 h29 +Wrap BackgroundTrans, Saved values only. Use the script's existing Setup window to change settings.
-    Gui, SetupReview:Font, s10 Bold c152039, Segoe UI
+    Gui, SetupReview:Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
     Gui, SetupReview:Add, Button, x25 y622 w150 h37 gSetupReviewOpenConfig vLLARSReviewOpen, Open Config.ini
     Gui, SetupReview:Add, Button, x185 y622 w190 h37 gSetupReviewLaunch vLLARSReviewSetup, Open Script / Setup
     Gui, SetupReview:Add, Button, x385 y622 w110 h37 gSetupReviewClose, Close
@@ -3704,10 +3742,10 @@ LLARSPackageExportName := selectedScript
 LLARSPackageReviewHash := ""
 Gui, PackageExport:Destroy
 Gui, PackageExport:New, +Owner1 +OwnDialogs +AlwaysOnTop +ToolWindow +HwndLLARSPackageExportHwnd, Export Script Package
-Gui, PackageExport:Color, FFFFFF, FFFFFF
-Gui, PackageExport:Font, s13 Bold c15253E, Segoe UI
+Gui, PackageExport:Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true)
+Gui, PackageExport:Font, % LLARS_ThemeFont("s13 Bold c15253E"), Segoe UI
 Gui, PackageExport:Add, Text, x22 y18 w515 h30, Prepare a Shareable Script
-Gui, PackageExport:Font, s10 Norm c334761, Segoe UI
+Gui, PackageExport:Font, % LLARS_ThemeFont("s10 Norm c334761"), Segoe UI
 Gui, PackageExport:Add, Text, x22 y53 w530 h40 +Wrap, % "Review the information others will see after importing '" . selectedScript . "'. These edits apply to this ZIP, not your installed script."
 Gui, PackageExport:Add, Text, x22 y106 w130 h22, Author
 Gui, PackageExport:Add, Edit, x167 y102 w367 h26 vLLARSPackageAuthor, % record.Author
@@ -3718,11 +3756,11 @@ Gui, PackageExport:Add, DropDownList, x167 y180 w172 vLLARSPackageDifficulty, Ea
 GuiControl, PackageExport:ChooseString, LLARSPackageDifficulty, % record.Difficulty
 Gui, PackageExport:Add, Text, x22 y229 w512 h22, Script description
 Gui, PackageExport:Add, Edit, x22 y252 w512 h118 Multi vLLARSPackageDescription, % record.Description
-Gui, PackageExport:Font, s9 Norm c40546A, Segoe UI
+Gui, PackageExport:Font, % LLARS_ThemeFont("s9 Norm c40546A"), Segoe UI
 Gui, PackageExport:Add, Text, x22 y382 w510 h31 +Wrap, Difficulty is the setup rating (Easy / Intermediate / Hard), not a community star review.
 Gui, PackageExport:Add, Checkbox, x22 y415 w510 h23 vLLARSPackageIncludeSettings, Include my configured settings (not recommended)
 Gui, PackageExport:Add, Text, x22 y445 w510 h55 +Wrap, The ZIP includes your script folder, instructions and assets. Review Files is required before Save Package. Known Config.ini fields are sanitized by default; inspect all files for private data.
-Gui, PackageExport:Font, s10 Bold c20334E, Segoe UI
+Gui, PackageExport:Font, % LLARS_ThemeFont("s10 Bold c20334E"), Segoe UI
 Gui, PackageExport:Add, Button, x22 y510 w125 h38 gPackageExportReview, Review Files
 Gui, PackageExport:Add, Button, x165 y510 w170 h38 gPackageExportConfirm, Save Package...
 Gui, PackageExport:Add, Button, x355 y510 w170 h38 gPackageExportCancel, Cancel
@@ -3781,13 +3819,13 @@ reviewSummary .= "Description: " . Trim(reviewDescription) . "`r`n`r`n"
 inventory := reviewSummary . "FILES AND PRIVACY REVIEW`r`n" . reviewFiles
 Gui, PackageInventory:Destroy
 Gui, PackageInventory:New, +Owner1 +OwnDialogs +AlwaysOnTop +ToolWindow +HwndLLARSPackageInventoryHwnd, Review Script Package Files
-Gui, PackageInventory:Color, FFFFFF, FFFFFF
-Gui, PackageInventory:Font, s13 Bold c15253E, Segoe UI
+Gui, PackageInventory:Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true)
+Gui, PackageInventory:Font, % LLARS_ThemeFont("s13 Bold c15253E"), Segoe UI
 Gui, PackageInventory:Add, Text, x18 y16 w604 h32, Package Details and File Review
-Gui, PackageInventory:Font, s10 Norm c253952, Segoe UI
+Gui, PackageInventory:Font, % LLARS_ThemeFont("s10 Norm c253952"), Segoe UI
 Gui, PackageInventory:Add, Text, x18 y50 w604 h49 +Wrap, Read-only preview of the metadata, script files, guide and settings choice. This never runs the script. Review the finished ZIP for private data before sharing.
 Gui, PackageInventory:Add, Edit, x18 y109 w604 h383 ReadOnly +VScroll -WantReturn, %inventory%
-Gui, PackageInventory:Font, s10 Bold c152039, Segoe UI
+Gui, PackageInventory:Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
 Gui, PackageInventory:Add, Button, x484 y503 w138 h36 gPackageInventoryClose, Close Review
 Gui, PackageInventory:Show, w640 h558 Center, Review Package Files
 return
@@ -3907,10 +3945,10 @@ reviewText .= "Each selected script is stored as a standalone, hash-verified LLA
 reviewText .= "Always review sources, assets and files for personal data before giving this ZIP to anyone."
 Gui, ShareReview:Destroy
 Gui, ShareReview:New, +OwnerShareLibrary +OwnDialogs +ToolWindow, Review Files to Share
-Gui, ShareReview:Color, FFFFFF
-Gui, ShareReview:Font, s12 Bold c15253E, Segoe UI
+Gui, ShareReview:Color, % LLARS_ThemeWindow("FFFFFF")
+Gui, ShareReview:Font, % LLARS_ThemeFont("s12 Bold c15253E"), Segoe UI
 Gui, ShareReview:Add, Text, x18 y15 w700 h32, Review Selected Scripts and Files
-Gui, ShareReview:Font, s10 Norm c253952, Segoe UI
+Gui, ShareReview:Font, % LLARS_ThemeFont("s10 Norm c253952"), Segoe UI
 Gui, ShareReview:Add, Edit, x18 y54 w700 h476 ReadOnly +VScroll -WantReturn, %reviewText%
 Gui, ShareReview:Add, Button, x568 y541 w150 h36 gShareReviewClose, Close Review
 Gui, ShareReview:Show, w736 h595 Center

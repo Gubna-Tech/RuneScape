@@ -344,13 +344,13 @@ LLARS_ShareLibraryShow()
     Gui, ShareLibrary:New, +Owner1 +OwnDialogs +ToolWindow +HwndLLARSShareHwnd, Share Scripts
     Gui, ShareLibrary:Margin, 0, 0
     LLARS_VisualPrepare("ShareLibrary")
-    Gui, ShareLibrary:Color, FFFFFF, FFFFFF
+    Gui, ShareLibrary:Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true)
     LLARS_VisualModalHeader("ShareLibrary", 654, "SHARE SCRIPTS")
-    Gui, ShareLibrary:Font, s14 Bold c15253E, Segoe UI
+    Gui, ShareLibrary:Font, % LLARS_ThemeFont("s14 Bold c15253E"), Segoe UI
     Gui, ShareLibrary:Add, Text, x22 y94 w610 h33 Center BackgroundTrans, Select Scripts to Share
-    Gui, ShareLibrary:Font, s10 Norm c253952, Segoe UI
+    Gui, ShareLibrary:Font, % LLARS_ThemeFont("s10 Norm c253952"), Segoe UI
     Gui, ShareLibrary:Add, Text, x22 y135 w610 h53 Center +Wrap, Choose one script or several to send to another LLARS user. Every script retains its instructions, metadata and included assets. Official LLARS scripts are excluded.
-    Gui, ShareLibrary:Font, s10 Norm c152039, Segoe UI
+    Gui, ShareLibrary:Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
     Gui, ShareLibrary:Add, ListView, x22 y199 w610 h306 Grid Checked -Multi vLLARSShareList, Script Name|Type|Author
     Gui, ShareLibrary:ListView, LLARSShareList
     count := 0
@@ -371,7 +371,7 @@ LLARS_ShareLibraryShow()
     Gui, ShareLibrary:Add, Text, x306 y517 w325 h25 +0x200, % count . " personal script(s) available"
     Gui, ShareLibrary:Add, Checkbox, x22 y557 w610 h24 vLLARSShareIncludeSettings, Include configured settings (not recommended)
     Gui, ShareLibrary:Add, Text, x22 y587 w610 h46 +Wrap, Review Files is required before export. Config.ini fields are sanitized by default, but review all source and assets for private information.
-    Gui, ShareLibrary:Font, s10 Bold c152039, Segoe UI
+    Gui, ShareLibrary:Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
     Gui, ShareLibrary:Add, Button, x22 y638 w184 h40 gShareLibraryReview, Review Files
     Gui, ShareLibrary:Add, Button, x222 y638 w184 h40 gShareLibraryExport, Export Selected...
     Gui, ShareLibrary:Add, Button, x422 y638 w210 h40 gShareLibraryCancel, Close

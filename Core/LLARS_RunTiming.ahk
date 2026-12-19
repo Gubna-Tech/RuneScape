@@ -647,9 +647,9 @@ LLARS_RandomSleep()
 	LLARS_AdjustRandomSleepEstimate(RandomSleepAmount)
 
 	GuiControl, 1:, ScriptBlue, Random Sleep
-	Gui, 1: Font, s10 Bold cRed
+	Gui, 1: Font, % LLARS_ThemeFont("s10 Bold cRed")
 	GuiControl, 1: Font, State3
-	Gui, 1: Font, s10 Bold cBlack
+	Gui, 1: Font, % LLARS_ThemeFont("s10 Bold cBlack")
 	GuiControl, 1:, State3, % RandomSleepAmountToMinutesSeconds(RandomSleepAmount)
 	LLARS_VisualShowStatus("blue")
 	LLARS_DeveloperAction("Random Sleep || Sleeping || " . RandomSleepAmount . " ms")
@@ -662,9 +662,9 @@ LLARS_RandomSleep()
 		LLARS_WaitForRuneScape("Random Sleep complete")
 	SetTimer, UpdateCountdown, Off
 
-	Gui, 1: Font, s10 Bold cBlue
+	Gui, 1: Font, % LLARS_ThemeFont("s10 Bold cBlue")
 	GuiControl, 1: Font, State3
-	Gui, 1: Font, s10 Bold cBlack
+	Gui, 1: Font, % LLARS_ThemeFont("s10 Bold cBlack")
 	GuiControl, 1:, ScriptBlue, % LLARS_DisplayScriptName()
 	GuiControl, 1:, State3, Running
 	LLARS_VisualShowStatus("blue")

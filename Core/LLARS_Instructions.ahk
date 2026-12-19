@@ -128,11 +128,11 @@ LLARS_InstructionsShow()
     LLARS_VisualPrepare("Instructions")
     LLARS_VisualModalHeader("Instructions", 520, "Script Instructions")
     LLARS_VisualCard("Instructions", 14, 84, 492, 522)
-    Gui, Instructions:Font, s12 Bold c20334E, Segoe UI
+    Gui, Instructions:Font, % LLARS_ThemeFont("s12 Bold c20334E"), Segoe UI
     Gui, Instructions:Add, Text, x27 y94 w466 h27 Center BackgroundTrans, %scriptTitle%
-    Gui, Instructions:Font, s9 Norm c526783, Segoe UI
+    Gui, Instructions:Font, % LLARS_ThemeFont("s9 Norm c526783"), Segoe UI
     Gui, Instructions:Add, Text, x32 y126 w456 h19 Center BackgroundTrans, Follow these steps before pressing Start
-    Gui, Instructions:Font, s10 Norm c20334E, Segoe UI
+    Gui, Instructions:Font, % LLARS_ThemeFont("s10 Norm c20334E"), Segoe UI
     ; RichEdit supports truly bold step numbers and warnings. Load the
     ; Microsoft class explicitly; fallback to an ordinary read-only Edit.
     richModule := DllCall("GetModuleHandleW", "WStr", "Msftedit.dll", "Ptr")
@@ -152,7 +152,7 @@ LLARS_InstructionsShow()
     ; Disabled categories stay visible (matching the Setup menu's capabilities).
     ; Alphabetical 2x2: Colors/Coordinates, Hotkeys/Timer; Close centered below.
     buttonW := 209
-    Gui, Instructions:Font, s10 Bold c24324A, Segoe UI
+    Gui, Instructions:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
     Gui, Instructions:Add, Button, x41 y473 w209 h34 gInstructionsOpenColors vLLARSInstructionsColorsButton, Colors
     Gui, Instructions:Add, Button, x270 y473 w209 h34 gInstructionsOpenCoordinates vLLARSInstructionsCoordinatesButton, Coordinates
     Gui, Instructions:Add, Button, x41 y515 w209 h34 gInstructionsOpenHotkeys vLLARSInstructionsHotkeysButton, Hotkeys

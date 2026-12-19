@@ -40,18 +40,18 @@ LLARS_CoordinateVerifierShow()
     Gui, CoordinateVerifier:Destroy
     Gui, CoordinateVerifier:New, +AlwaysOnTop +OwnDialogs -ToolWindow +E0x40000, Coordinate Verifier
     LLARS_VisualPrepare("CoordinateVerifier")
-    Gui, CoordinateVerifier:Color, FFFFFF, FFFFFF
+    Gui, CoordinateVerifier:Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true)
     LLARS_VisualModalHeader("CoordinateVerifier", 320, "Coordinate Verifier")
-    Gui, CoordinateVerifier:Font, s10 Norm c24324A, Segoe UI
+    Gui, CoordinateVerifier:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     Gui, CoordinateVerifier:Add, Text, x18 y95 w284 h58 +Wrap BackgroundTrans, Choose a saved coordinate section to outline it over the target window. No settings are changed.
     Gui, CoordinateVerifier:Add, DropDownList, x18 y163 w284 h210 vLLARSVerifierSection AltSubmit Choose1 gLLARS_CoordinateVerifierChoose, %items%
     Gui, CoordinateVerifier:Add, Text, x12 y198 w296 h2 0x10
-    Gui, CoordinateVerifier:Font, s10 Bold c24324A, Segoe UI
+    Gui, CoordinateVerifier:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
     Gui, CoordinateVerifier:Add, Button, x18 y214 w136 h36 gLLARS_CoordinateVerifierChoose, Show Overlay
     Gui, CoordinateVerifier:Add, Button, x166 y214 w136 h36 gLLARS_CoordinateVerifierClear, Clear Overlay
     Gui, CoordinateVerifier:Add, Button, x92 y260 w136 h36 gLLARS_CloseCoordinateVerifier, Close
     Gui, CoordinateVerifier:Add, Text, x12 y305 w296 h2 0x10
-    Gui, CoordinateVerifier:Font, s10 Norm c24324A, Segoe UI
+    Gui, CoordinateVerifier:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     Gui, CoordinateVerifier:Add, Text, x18 y314 w284 h38 +Wrap vLLARSVerifierStatus BackgroundTrans, Nothing is being changed.
     Gui, CoordinateVerifier:Show, Center w320 h362, Coordinate Verifier
     LLARS_VisualFinish("CoordinateVerifier")
@@ -104,15 +104,15 @@ LLARS_TimerHelperShow()
     Gui, TimerHelper:Destroy
     Gui, TimerHelper:New, +AlwaysOnTop +OwnDialogs -ToolWindow +E0x40000 +HwndLLARS_TimerHelperGuiHwnd, Timer Helper
     LLARS_VisualPrepare("TimerHelper")
-    Gui, TimerHelper:Color, FFFFFF, FFFFFF
+    Gui, TimerHelper:Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true)
     LLARS_VisualModalHeader("TimerHelper", 320, "Timer Helper")
-    Gui, TimerHelper:Font, s10 Norm c24324A, Segoe UI
+    Gui, TimerHelper:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     Gui, TimerHelper:Add, Text, x18 y102 w284 h54 +Wrap BackgroundTrans, Press F10 to start and F11 to stop timing, even while another app is focused. LLARS sends no input.
     Gui, TimerHelper:Add, Text, x12 y161 w296 h2 0x10
-    Gui, TimerHelper:Font, s11 Bold c24324A, Segoe UI
+    Gui, TimerHelper:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
     Gui, TimerHelper:Add, Text, x18 y174 w284 h36 Center +0x200 vLLARSTimerHelperResult BackgroundTrans, No measurement yet.
     Gui, TimerHelper:Add, Text, x12 y221 w296 h2 0x10
-    Gui, TimerHelper:Font, s10 Bold c24324A, Segoe UI
+    Gui, TimerHelper:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
     Gui, TimerHelper:Add, Button, x18 y233 w136 h36 gLLARS_TimerHelperStart, Start (F10)
     Gui, TimerHelper:Add, Button, x166 y233 w136 h36 gLLARS_TimerHelperStop, Stop (F11)
     Gui, TimerHelper:Add, Button, x18 y282 w136 h36 gLLARS_TimerHelperEdit, Edit Timers

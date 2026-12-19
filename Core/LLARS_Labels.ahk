@@ -311,10 +311,10 @@ LLARS_VisualPrepare("Combo")
 setupCaps := LLARS_GetScriptCapabilities()
 ; All setup actions stay on this window, grouped by purpose.
 LLARS_VisualModalHeader("Combo", 480, "Setup")
-Gui Combo: Color, FFFFFF, FFFFFF
-Gui Combo: Font, s11 Bold c24324A, Segoe UI
+Gui Combo: Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true)
+Gui Combo: Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
 Gui Combo: Add, Text, x20 y90 w440 h22 Center BackgroundTrans, Script Setup
-Gui Combo: Font, s10 Bold c24324A, Segoe UI
+Gui Combo: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui Combo: Add, Button, x20 y117 w210 h35 gColor vSetupColorsButton, Colors
 if (!setupCaps.Colors)
     GuiControl, Combo:Disable, SetupColorsButton
@@ -325,18 +325,18 @@ Gui Combo: Add, Button, x20 y159 w210 h35 gHotkey vSetupHotkeysButton, Hotkeys
 Gui Combo: Add, Button, x250 y159 w210 h35 gLLARS_CustomComboTimer vSetupTimerButton, Timer
 if (!setupCaps.Timer)
     GuiControl, Combo:Disable, SetupTimerButton
-Gui Combo: Font, s11 Bold c24324A, Segoe UI
+Gui Combo: Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
 Gui Combo: Add, Text, x20 y220 w440 h22 Center BackgroundTrans, Settings
-Gui Combo: Font, s10 Bold c24324A, Segoe UI
+Gui Combo: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui Combo: Add, Button, x20 y247 w210 h35 gCheckSetup, Check Setup
 Gui Combo: Add, Button, x250 y247 w210 h35 gLLARS_SetupHeaderStyle, Header Style
 Gui Combo: Add, Button, x20 y289 w210 h35 gInputSettings, Input Settings
 Gui Combo: Add, Button, x250 y289 w210 h35 gSetupOpenScriptConfig vSetupScriptConfigButton, Script Config
 if (!setupCaps.ScriptConfig)
     GuiControl, Combo:Disable, SetupScriptConfigButton
-Gui Combo: Font, s11 Bold c24324A, Segoe UI
+Gui Combo: Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
 Gui Combo: Add, Text, x20 y350 w440 h22 Center BackgroundTrans, Helpers
-Gui Combo: Font, s10 Bold c24324A, Segoe UI
+Gui Combo: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui Combo: Add, Button, x20 y377 w210 h35 gLLARS_OpenCoordinateVerifier, Coordinate Verifier
 Gui Combo: Add, Button, x250 y377 w210 h35 gLLARS_OpenTimerHelper, Timer Helper
 ; Keep each Helpers row balanced. When Watchdog is available, Help Center
@@ -824,7 +824,7 @@ Gui Reset: +LastFound +OwnDialogs +AlwaysOnTop +HwndLLARSResetGuiHwnd
 LLARS_VisualPrepare("Reset")
 LLARS_VisualModalHeader("Reset", 320, "Reset Configuration")
 LLARS_VisualCard("Reset", 12, 82, 296, 178)
-Gui Reset: Font, s10 Bold c24324A, Segoe UI
+Gui Reset: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 resetConfigItems := {}
 resetSectionList := " ***** Make a Selection ***** "
 resetSections := LLARS_ConfigSectionList("Config.ini")
@@ -975,7 +975,7 @@ Gui 2: +LastFound +OwnDialogs +AlwaysOnTop +HwndLLARSConfigGuiHwnd
 LLARS_VisualPrepare("2")
 LLARS_VisualModalHeader("2", 320, "Coordinates")
 LLARS_VisualCard("2", 12, 82, 296, 106)
-Gui 2: Font, s10 Bold c24324A, Segoe UI
+Gui 2: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 DisableHotkey()
 scriptHotkeyConfigFile := LLARS_SCRIPT_DIR . "\Config.ini"
 allContents := LLARS_ConfigSectionList(scriptHotkeyConfigFile)
@@ -1882,21 +1882,21 @@ LLARS_DeveloperTrailSettingsOpen()
     lineColor := style.LineColor
     Gui, PathCfg:New, +HwndLLARS_DeveloperTrailSettingsHwnd +AlwaysOnTop +OwnDialogs
     Gui, PathCfg:Margin, 0, 0
-    Gui, PathCfg:Color, FFFFFF, FFFFFF
+    Gui, PathCfg:Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true)
     LLARS_VisualBanner("PathCfg", 560, 75)
-    Gui, PathCfg:Font, s14 Bold cFFFFFF, Segoe UI
+    Gui, PathCfg:Font, % LLARS_ThemeFont("s14 Bold cFFFFFF"), Segoe UI
     Gui, PathCfg:Add, Text, x12 y7 w536 h26 Center BackgroundTrans, LLARS
-    Gui, PathCfg:Font, s10 Bold cDCE7F4, Segoe UI
+    Gui, PathCfg:Font, % LLARS_ThemeFont("s10 Bold cDCE7F4"), Segoe UI
     Gui, PathCfg:Add, Text, x12 y36 w536 h22 Center BackgroundTrans, Mouse Path Settings
     LLARS_VisualCard("PathCfg", 18, 90, 524, 313)
-    Gui, PathCfg:Font, s10 Bold c173A61, Segoe UI
+    Gui, PathCfg:Font, % LLARS_ThemeFont("s10 Bold c173A61"), Segoe UI
     checked := LLARS_DeveloperTrailEnabled ? "Checked" : ""
     Gui, PathCfg:Add, Checkbox, x34 y106 w485 h24 BackgroundTrans vLLARSPathEnabled %checked%, Show completed mouse paths in Developer Mode
-    Gui, PathCfg:Font, s9 Norm c51677E, Segoe UI
+    Gui, PathCfg:Font, % LLARS_ThemeFont("s9 Norm c51677E"), Segoe UI
     Gui, PathCfg:Add, Text, x35 y132 w480 h19 BackgroundTrans, One path at a time by default; optional rolling history below.
-    Gui, PathCfg:Font, s10 Bold c24324A, Segoe UI
+    Gui, PathCfg:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
     Gui, PathCfg:Add, GroupBox, x31 y158 w498 h96, Movement line
-    Gui, PathCfg:Font, s9 Norm c24324A, Segoe UI
+    Gui, PathCfg:Font, % LLARS_ThemeFont("s9 Norm c24324A"), Segoe UI
     Gui, PathCfg:Add, Text, x46 y185 w80 h21 BackgroundTrans, Hex color
     Gui, PathCfg:Add, Edit, x130 y182 w100 h25 vLLARSPathLineColor gDeveloperTrailColorEdited, % "#" . style.LineColor
     Gui, PathCfg:Add, Button, x240 y182 w86 h25 gDeveloperTrailChooseLineColor, Pick Color
@@ -1904,22 +1904,22 @@ LLARS_DeveloperTrailSettingsOpen()
     Gui, PathCfg:Add, Text, x390 y185 w55 h21 BackgroundTrans, Width
     Gui, PathCfg:Add, Edit, x457 y182 w56 h25 Number vLLARSPathLineWidth, % style.LineWidth
     Gui, PathCfg:Add, UpDown, Range1-16, % style.LineWidth
-    Gui, PathCfg:Font, s9 Norm c51677E, Segoe UI
+    Gui, PathCfg:Font, % LLARS_ThemeFont("s9 Norm c51677E"), Segoe UI
     Gui, PathCfg:Add, Text, x45 y221 w467 h20 BackgroundTrans, Set any #RRGGBB line color and width from 1 to 16 pixels.
-    Gui, PathCfg:Font, s10 Bold c24324A, Segoe UI
+    Gui, PathCfg:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
     Gui, PathCfg:Add, GroupBox, x31 y263 w498 h101, Rolling history
-    Gui, PathCfg:Font, s9 Norm c24324A, Segoe UI
+    Gui, PathCfg:Font, % LLARS_ThemeFont("s9 Norm c24324A"), Segoe UI
     rollingChecked := style.HistoryEnabled ? "Checked" : ""
     Gui, PathCfg:Add, Checkbox, x46 y286 w255 h23 BackgroundTrans vLLARSPathHistoryEnabled gDeveloperTrailHistoryToggle %rollingChecked%, Keep previous movement paths
     Gui, PathCfg:Add, Edit, x362 y285 w120 h25 Number vLLARSPathHistoryLimit, % style.HistoryLimit
     Gui, PathCfg:Add, UpDown, Range1-250, % style.HistoryLimit
     if (!style.HistoryEnabled)
         GuiControl, PathCfg:Disable, LLARSPathHistoryLimit
-    Gui, PathCfg:Font, s9 Norm c51677E, Segoe UI
+    Gui, PathCfg:Font, % LLARS_ThemeFont("s9 Norm c51677E"), Segoe UI
     Gui, PathCfg:Add, Text, x46 y324 w465 h32 BackgroundTrans, Choose any number from 1 to 250. Only in-memory lines are retained.
-    Gui, PathCfg:Font, s11 Bold c173A61, Segoe UI
+    Gui, PathCfg:Font, % LLARS_ThemeFont("s11 Bold c173A61"), Segoe UI
     Gui, PathCfg:Add, Text, x36 y370 w492 h32 Center BackgroundTrans vLLARSPathSettingsStatus, Choose settings and click Apply to save.
-    Gui, PathCfg:Font, s10 Bold c24324A, Segoe UI
+    Gui, PathCfg:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
     Gui, PathCfg:Add, Button, x32 y420 w146 h32 gDeveloperTrailSettingsReset, Reset Defaults
     Gui, PathCfg:Add, Button, x207 y420 w146 h32 gDeveloperTrailSettingsApply, Apply
     Gui, PathCfg:Add, Button, x382 y420 w146 h32 gDeveloperTrailSettingsClose, Close
@@ -1972,7 +1972,7 @@ LLARS_DeveloperTrailSettingsApply()
     message := LLARS_DeveloperTrailEnabled
         ? (style.HistoryEnabled ? "Rolling history enabled: " . style.HistoryLimit . " paths maximum." : "Showing only the latest completed path.")
         : "Mouse path overlay is hidden for this Developer Mode session."
-    GuiControl, PathCfg:+c166B3B, LLARSPathSettingsStatus
+    GuiControl,  % "PathCfg:+" . LLARS_ThemeFont("c166B3B"), LLARSPathSettingsStatus
     GuiControl, PathCfg:, LLARSPathSettingsStatus, % "SAVED  -  " . message
     return true
 }
@@ -1988,7 +1988,7 @@ LLARS_DeveloperTrailSettingsReset()
     GuiControl, PathCfg:Disable, LLARSPathHistoryLimit
     lineColor := style.LineColor
     GuiControl, PathCfg:+c%lineColor%, LLARSPathLineSwatch
-    GuiControl, PathCfg:+c173A61, LLARSPathSettingsStatus
+    GuiControl,  % "PathCfg:+" . LLARS_ThemeFont("c173A61"), LLARSPathSettingsStatus
     GuiControl, PathCfg:, LLARSPathSettingsStatus, Defaults selected. Click Apply to save.
 }
 
@@ -2260,7 +2260,7 @@ Gui 2: +LastFound +OwnDialogs +AlwaysOnTop +HwndLLARSConfigGuiHwnd
 LLARS_VisualPrepare("2")
 LLARS_VisualModalHeader("2", 320, "Colors")
 LLARS_VisualCard("2", 12, 82, 296, 106)
-Gui 2: Font, s10 Bold c24324A, Segoe UI
+Gui 2: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 DisableHotkey()
 colorConfigFile := LLARS_SCRIPT_DIR . "\Config.ini"
 allContents := LLARS_ConfigSectionList(colorConfigFile)
@@ -2494,7 +2494,7 @@ Gui 3: +LastFound +OwnDialogs +AlwaysOnTop +HwndLLARSHotkeyGuiHwnd
 LLARS_VisualPrepare("3")
 LLARS_VisualModalHeader("3", 320, "Hotkeys")
 LLARS_VisualCard("3", 12, 82, 296, 176)
-Gui 3: Font, s10 Bold c24324A, Segoe UI
+Gui 3: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 DisableHotkey()
 scriptHotkeyConfigFile := LLARS_SCRIPT_DIR . "\Config.ini"
 allContents := LLARS_ConfigSectionList(scriptHotkeyConfigFile)
@@ -2926,18 +2926,21 @@ informationHeight := closeInfoY + 45
 
 Gui 20: +AlwaysOnTop +OwnDialogs +LastFound +HwndLLARSInfoGuiHwnd -ToolWindow +E0x40000 -Caption
 LLARS_VisualPrepare("20")
-Gui 20: Color, FFFFFF, FFFFFF
+Gui 20: Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true)
 LLARS_VisualBanner("20", 360, 73)
-Gui 20: Font, s16 Bold cFFFFFF, Segoe UI
+Gui 20: Font, % LLARS_ThemeFont("s16 Bold cFFFFFF"), Segoe UI
 Gui 20: Add, Text, x14 y10 w332 h29 Center BackgroundTrans, LLARS
-Gui 20: Font, s11 Bold cDCE7F4, Segoe UI
+Gui 20: Font, % LLARS_ThemeFont("s11 Bold cDCE7F4"), Segoe UI
 Gui 20: Add, Text, x14 y40 w332 h21 Center BackgroundTrans, Information
 ; Hotkey section: heading is a colored band, not body text.
-Gui 20: Add, Text, % "x21 y" . hotkeyHeadingY . " w318 h28 Disabled BackgroundEAF1FB"
-Gui 20: Add, Text, % "x21 y" . hotkeyHeadingY . " w4 h28 Disabled Background3676E8"
-Gui 20: Font, s11 Bold c1D4F8D, Segoe UI
+Gui 20: Add, Text, % LLARS_ThemeOptions("x21 y" . hotkeyHeadingY . " w318 h28 Disabled BackgroundEAF1FB hwndllarsThemeFillHwnd")
+LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"EAF1FB")
+Gui 20: Add, Text, % LLARS_ThemeOptions("x21 y" . hotkeyHeadingY . " w4 h28 Disabled Background3676E8 hwndllarsThemeFillHwnd")
+LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"3676E8")
+Gui 20: Font, % LLARS_ThemeFont("s11 Bold c1D4F8D"), Segoe UI
 Gui 20: Add, Text, % "x25 y" . (hotkeyHeadingY+4) . " w310 h22 Center BackgroundTrans", Script Hotkeys
-Gui 20: Add, Text, % "x21 y" . (hotkeyHeadingY+28) . " w318 h1 Disabled BackgroundD0DAE7"
+Gui 20: Add, Text, % LLARS_ThemeOptions("x21 y" . (hotkeyHeadingY+28) . " w318 h1 Disabled BackgroundD0DAE7 hwndllarsThemeFillHwnd")
+LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"D0DAE7")
 ; Separate key labels from actual key combinations. Values are bold and
 ; retain the familiar 11pt reading size; no opaque Edit field is needed.
 hotkeyRowY := hotkeyTextY + 4
@@ -2949,62 +2952,73 @@ Loop, Parse, scriptHotkeys, `n, `r
     {
         hotkeyCaption := SubStr(hotkeyLine, 1, colonPos)
         hotkeyValue := Trim(SubStr(hotkeyLine, colonPos + 1))
-        Gui 20: Font, s11 Norm c24324A, Segoe UI
+        Gui 20: Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
         Gui 20: Add, Text, % "x26 y" . hotkeyRowY . " w160 h23 Right BackgroundTrans", %hotkeyCaption%
-        Gui 20: Font, s11 Bold c24324A, Segoe UI
+        Gui 20: Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
         Gui 20: Add, Text, % "x192 y" . hotkeyRowY . " w142 h23 BackgroundTrans", %hotkeyValue%
     }
     else
     {
-        Gui 20: Font, s11 Bold c24324A, Segoe UI
+        Gui 20: Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
         Gui 20: Add, Text, % "x27 y" . hotkeyRowY . " w305 h23 Center BackgroundTrans", %hotkeyLine%
     }
     hotkeyRowY += hotkeyRowHeight
 }
 ; Script Information is a real major section, with nested Options.
-Gui 20: Add, Text, % "x21 y" . informationHeadingY . " w318 h28 Disabled BackgroundEAF1FB"
-Gui 20: Add, Text, % "x21 y" . informationHeadingY . " w4 h28 Disabled Background3676E8"
-Gui 20: Font, s11 Bold c1D4F8D, Segoe UI
+Gui 20: Add, Text, % LLARS_ThemeOptions("x21 y" . informationHeadingY . " w318 h28 Disabled BackgroundEAF1FB hwndllarsThemeFillHwnd")
+LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"EAF1FB")
+Gui 20: Add, Text, % LLARS_ThemeOptions("x21 y" . informationHeadingY . " w4 h28 Disabled Background3676E8 hwndllarsThemeFillHwnd")
+LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"3676E8")
+Gui 20: Font, % LLARS_ThemeFont("s11 Bold c1D4F8D"), Segoe UI
 Gui 20: Add, Text, % "x25 y" . (informationHeadingY+4) . " w310 h22 Center BackgroundTrans", Script Information
-Gui 20: Add, Text, % "x21 y" . (informationHeadingY+28) . " w318 h1 Disabled BackgroundD0DAE7"
-Gui 20: Font, s11 Bold c45689A, Segoe UI
+Gui 20: Add, Text, % LLARS_ThemeOptions("x21 y" . (informationHeadingY+28) . " w318 h1 Disabled BackgroundD0DAE7 hwndllarsThemeFillHwnd")
+LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"D0DAE7")
+Gui 20: Font, % LLARS_ThemeFont("s11 Bold c45689A"), Segoe UI
 Gui 20: Add, Text, x25 y%optionsHeadingY% w310 h21 Center BackgroundTrans, Script Options
-Gui 20: Font, s11 Bold c253650, Segoe UI
+Gui 20: Font, % LLARS_ThemeFont("s11 Bold c253650"), Segoe UI
 Gui 20: Add, Text, x35 y%optionsRow1Y% w155 h20 BackgroundTrans, Logout
 Gui 20: Add, Text, x35 y%optionsRow2Y% w155 h20 BackgroundTrans, Random Sleep
 Gui 20: Add, Text, x35 y%optionsRow3Y% w155 h20 BackgroundTrans, Sleep Chance
-Gui 20: Font, s11 Bold c24324A, Segoe UI
+Gui 20: Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
 Gui 20: Add, Text, x193 y%optionsRow1Y% w132 h20 Right BackgroundTrans, %logout%
 Gui 20: Add, Text, x193 y%optionsRow2Y% w132 h20 Right BackgroundTrans, %sleepoption%
 Gui 20: Add, Text, x193 y%optionsRow3Y% w132 h20 Right BackgroundTrans, %chance%`%
 ; Script Notes uses a second genuine header band, not just bold body text.
-Gui 20: Add, Text, % "x21 y" . notesHeadingY . " w318 h28 Disabled BackgroundEAF1FB"
-Gui 20: Add, Text, % "x21 y" . notesHeadingY . " w4 h28 Disabled Background3676E8"
-Gui 20: Font, s11 Bold c1D4F8D, Segoe UI
+Gui 20: Add, Text, % LLARS_ThemeOptions("x21 y" . notesHeadingY . " w318 h28 Disabled BackgroundEAF1FB hwndllarsThemeFillHwnd")
+LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"EAF1FB")
+Gui 20: Add, Text, % LLARS_ThemeOptions("x21 y" . notesHeadingY . " w4 h28 Disabled Background3676E8 hwndllarsThemeFillHwnd")
+LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"3676E8")
+Gui 20: Font, % LLARS_ThemeFont("s11 Bold c1D4F8D"), Segoe UI
 Gui 20: Add, Text, % "x25 y" . (notesHeadingY+4) . " w310 h22 Center BackgroundTrans", Script Notes
-Gui 20: Add, Text, % "x21 y" . (notesHeadingY+28) . " w318 h1 Disabled BackgroundD0DAE7"
-Gui 20: Font, s11 Norm c24324A, Segoe UI
+Gui 20: Add, Text, % LLARS_ThemeOptions("x21 y" . (notesHeadingY+28) . " w318 h1 Disabled BackgroundD0DAE7 hwndllarsThemeFillHwnd")
+LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"D0DAE7")
+Gui 20: Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
 Gui 20: Add, Text, x30 y%notesTextY% w301 h%notesTextHeight% Center BackgroundTrans, Open Instructions on the idle LLARS window for script setup steps, requirements, and additional notes.
-Gui 20: Add, Text, % "x21 y" . (mitY-7) . " w318 h1 Disabled BackgroundD0DAE7"
-Gui 20: Font, s11 Bold c2868D9 underline, Segoe UI
+Gui 20: Add, Text, % LLARS_ThemeOptions("x21 y" . (mitY-7) . " w318 h1 Disabled BackgroundD0DAE7 hwndllarsThemeFillHwnd")
+LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"D0DAE7")
+Gui 20: Font, % LLARS_ThemeFont("s11 Bold c2868D9 underline"), Segoe UI
 Gui 20: Add, Text, x24 y%mitY% w312 h20 Center BackgroundTrans gMIT, MIT License
-Gui 20: Font, s11 Norm c24324A, Segoe UI
+Gui 20: Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
 Gui 20: Add, Text, x104 y%createdY% w88 h20 Right BackgroundTrans, Created by
-Gui 20: Font, s11 Bold c24324A, Segoe UI
+Gui 20: Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
 Gui 20: Add, Text, x197 y%createdY% w82 h20 BackgroundTrans, Gubna
 ; Resources is an actionable area and gets its own prominent heading.
-Gui 20: Add, Text, % "x21 y" . resourcesHeadingY . " w318 h28 Disabled BackgroundEAF1FB"
-Gui 20: Add, Text, % "x21 y" . resourcesHeadingY . " w4 h28 Disabled Background3676E8"
-Gui 20: Font, s11 Bold c1D4F8D, Segoe UI
+Gui 20: Add, Text, % LLARS_ThemeOptions("x21 y" . resourcesHeadingY . " w318 h28 Disabled BackgroundEAF1FB hwndllarsThemeFillHwnd")
+LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"EAF1FB")
+Gui 20: Add, Text, % LLARS_ThemeOptions("x21 y" . resourcesHeadingY . " w4 h28 Disabled Background3676E8 hwndllarsThemeFillHwnd")
+LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"3676E8")
+Gui 20: Font, % LLARS_ThemeFont("s11 Bold c1D4F8D"), Segoe UI
 Gui 20: Add, Text, % "x25 y" . (resourcesHeadingY+4) . " w310 h22 Center BackgroundTrans", Resources
-Gui 20: Add, Text, % "x21 y" . (resourcesHeadingY+28) . " w318 h1 Disabled BackgroundD0DAE7"
-Gui 20: Font, s10 Bold c24324A, Segoe UI
+Gui 20: Add, Text, % LLARS_ThemeOptions("x21 y" . (resourcesHeadingY+28) . " w318 h1 Disabled BackgroundD0DAE7 hwndllarsThemeFillHwnd")
+LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"D0DAE7")
+Gui 20: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui 20: Add, Button, x24 y%resourceButtonY% w150 h33 gDeveloperMode, Developer Mode
 Gui 20: Add, Button, x186 y%resourceButtonY% w150 h33 gInfoVerifyLLARSFiles, Verify LLARS Files
 Gui 20: Add, Button, x24 y%resourceButtonY2% w150 h33 gInfoCreateSupportBundle, Create Support Bundle
 Gui 20: Add, Button, x186 y%resourceButtonY2% w150 h33 gDiscord, Discord
 Gui 20: Add, Button, x92 y%resourceHelpY% w176 h33 gLLARS_ScriptInfoHelp, Help Center
-Gui 20: Add, Text, % "x21 y" . (closeInfoY-8) . " w318 h1 Disabled BackgroundD0DAE7"
+Gui 20: Add, Text, % LLARS_ThemeOptions("x21 y" . (closeInfoY-8) . " w318 h1 Disabled BackgroundD0DAE7 hwndllarsThemeFillHwnd")
+LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"D0DAE7")
 Gui 20: Add, Button, x92 y%closeInfoY% w176 h34 gCloseInfo, Close Information
 Gui 20: Show, center w360 h%informationHeight%, Information
 LLARS_VisualFinish("20")
@@ -3132,13 +3146,13 @@ Gui Dev: +AlwaysOnTop +OwnDialogs +LastFound +HwndDeveloperGuiHwnd
 LLARS_VisualPrepare("Dev")
 LLARS_VisualBanner("Dev", 560, 66)
 
-Gui Dev: Color, FFFFFF, FFFFFF
+Gui Dev: Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true)
 ; Native read-only panes avoid independently shown child windows obscuring labels.
-Gui Dev: Font, s14 Bold cFFFFFF, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s14 Bold cFFFFFF"), Segoe UI
 Gui Dev: Add, Text, x5 y4 w550 h24 Center BackgroundTrans, LLARS
-Gui Dev: Font, s10 Bold cDCE7F4, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Bold cDCE7F4"), Segoe UI
 Gui Dev: Add, Text, x5 y28 w550 h18 Center BackgroundTrans, Developer Mode
-Gui Dev: Font, s10 Bold cDCE7F4, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Bold cDCE7F4"), Segoe UI
 Gui Dev: Add, Text, x5 y45 w550 h18 Center BackgroundTrans, %scriptname%
 
 if (LLARS_RUNNING)
@@ -3204,41 +3218,41 @@ developerInputEngine := IsFunc("LLARS_AHI_DeveloperDisplay") ? LLARS_AHI_Develop
 developerDiagnostics := LLARS_DeveloperConfigDiagnostics()
 
 ; Compact two-row run summary.
-Gui Dev: Font, s10 Norm c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui Dev: Add, Text, x20 y71 w70 h18 Right, State:
-Gui Dev: Font, s10 Bold c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui Dev: Add, Text, x94 y71 w96 h18 vDeveloperRunningText, %developerRunning%
-Gui Dev: Font, s10 Norm c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui Dev: Add, Text, x195 y71 w78 h18 Right, Run Type:
-Gui Dev: Font, s10 Bold c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui Dev: Add, Text, x277 y71 w88 h18 vDeveloperRunTypeText, %developerRunType%
-Gui Dev: Font, s10 Norm c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui Dev: Add, Text, x370 y71 w74 h18 Right, Progress:
-Gui Dev: Font, s10 Bold c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui Dev: Add, Text, x448 y71 w92 h18 vDeveloperProgressText, %developerProgress%
-Gui Dev: Font, s10 Norm c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui Dev: Add, Text, x65 y92 w78 h18 Right, Elapsed:
-Gui Dev: Font, s10 Bold c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui Dev: Add, Text, x147 y92 w123 h18 vDeveloperElapsedText, %developerElapsed%
-Gui Dev: Font, s10 Norm c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui Dev: Add, Text, x290 y92 w88 h18 Right, Final Sleep:
-Gui Dev: Font, s10 Bold c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui Dev: Add, Text, x382 y92 w113 h18 vDeveloperFinalSleepText, %developerFinalSleep%
-Gui Dev: Font, s10 Norm c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui Dev: Add, Text, x5 y113 w82 h18 Right, Input Engine:
-Gui Dev: Font, s10 Bold c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui Dev: Add, Text, x91 y113 w464 h18 -Wrap vDeveloperInputEngineText, %developerInputEngine%
 Gui Dev: Add, Text, x20 y139 w520 h2 0x10
 
-Gui Dev: Font, s10 Bold c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui Dev: Add, Text, x30 y151 w230 h22 Center BackgroundTrans, Live Inspector
 Gui Dev: Add, Text, x300 y151 w230 h22 Center BackgroundTrans, Active Hotkeys
-Gui Dev: Font, s10 Norm c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 initialInspectorText := LLARS_DeveloperInspectorSummary(developerInspectorStatus, developerMouseX, developerMouseY, developerPixelColor, developerPixelTargets)
 Gui Dev: Add, Edit, x30 y179 w230 h154 ReadOnly -TabStop +VScroll vDeveloperInspectorSummaryText, %initialInspectorText%
 ; Keep the hovered Mouse RGB and its native preview together in a fixed row,
 ; independent of the scrolling list of configured target colors.
-Gui Dev: Font, s10 Norm c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui Dev: Add, Text, x36 y347 w78 h20 BackgroundTrans, Mouse RGB:
 developerActualRGB := LLARS_DeveloperActualRGBText(developerInspectorStatus, developerPixelColor)
 Gui Dev: Add, Text, x115 y347 w95 h20 BackgroundTrans vDeveloperActualRGBText, %developerActualRGB%
@@ -3251,20 +3265,20 @@ Gui Dev: Add, Edit, x300 y179 w230 h154 ReadOnly -TabStop +VScroll vDeveloperHot
 LLARS_DeveloperLastInspectorText := initialInspectorText
 
 ; Full-width diagnostics keep this section easy to scan.
-Gui Dev: Font, s10 Bold c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui Dev: Add, Text, x20 y378 w520 h18 Center, Configuration Diagnostics
 
-Gui Dev: Font, s10 Norm c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui Dev: Add, Edit, x30 y402 w500 h73 ReadOnly -TabStop +VScroll +0x4 +0x40 -0x80 vDeveloperDiagnosticsText, %developerDiagnostics%
 
-Gui Dev: Font, s10 Bold c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui Dev: Add, Text, x20 y482 w520 h18 Center, Recent Framework Actions
 
-Gui Dev: Font, s10 Norm c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui Dev: Add, Edit, x30 y505 w500 h151 ReadOnly +VScroll -TabStop hwndDeveloperActionsHwnd vDeveloperActionsText
 LLARS_DeveloperConfigureActionControl(DeveloperActionsHwnd)
 
-Gui Dev: Font, s10 Bold c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui Dev: Add, Button, x20 y671 w125 h27 gToggleDeveloperLightweight, Lightweight
 Gui Dev: Add, Button, x152 y671 w125 h27 gDeveloperTimingAudit, Timing Audit
 Gui Dev: Add, Button, x284 y671 w125 h27 gCopyAHISupportReport, Copy Support
@@ -3334,59 +3348,59 @@ LLARS_DeveloperMousePixel(developerMouseX, developerMouseY, developerPixelColor,
 developerLWMouseRGB := LLARS_DeveloperActualRGBText(developerInspectorStatus, developerPixelColor)
 developerLWSwatch := LLARS_DeveloperSwatchColor(developerInspectorStatus, developerPixelColor)
 
-Gui Dev: Color, FFFFFF, FFFFFF
-Gui Dev: Font, s14 Bold cFFFFFF, Segoe UI
+Gui Dev: Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true)
+Gui Dev: Font, % LLARS_ThemeFont("s14 Bold cFFFFFF"), Segoe UI
 Gui Dev: Add, Text, x5 y4 w550 h25 Center BackgroundTrans, LLARS
-Gui Dev: Font, s10 Bold cDCE7F4, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Bold cDCE7F4"), Segoe UI
 Gui Dev: Add, Text, x5 y29 w550 h18 Center BackgroundTrans, Developer Mode - Lightweight
-Gui Dev: Font, s10 Bold cDCE7F4, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Bold cDCE7F4"), Segoe UI
 Gui Dev: Add, Text, x5 y47 w550 h18 Center BackgroundTrans, %scriptname%
 
-Gui Dev: Font, s10 Bold c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 
 
 ; Keep Lightweight focused on the status a user needs at a glance.
-Gui Dev: Font, s10 Norm c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui Dev: Add, Text, x32 y78 w42 h18 Right, State:
-Gui Dev: Font, s10 Bold c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui Dev: Add, Text, x80 y78 w78 h18 -Wrap vDeveloperLWStateText, %developerLWState%
-Gui Dev: Font, s10 Norm c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui Dev: Add, Text, x170 y78 w68 h18 Right, Run Type:
-Gui Dev: Font, s10 Bold c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui Dev: Add, Text, x244 y78 w120 h18 -Wrap vDeveloperLWRunTypeText, %developerLWRunType%
-Gui Dev: Font, s10 Norm c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui Dev: Add, Text, x370 y78 w65 h18 Right, Progress:
-Gui Dev: Font, s10 Bold c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui Dev: Add, Text, x441 y78 w85 h18 -Wrap vDeveloperLWProgressText, %developerLWProgress%
 
-Gui Dev: Font, s10 Norm c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui Dev: Add, Text, x32 y99 w58 h18 Right, Elapsed:
-Gui Dev: Font, s10 Bold c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui Dev: Add, Text, x96 y99 w132 h18 -Wrap vDeveloperLWElapsedText, %developerLWElapsed%
-Gui Dev: Font, s10 Norm c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui Dev: Add, Text, x246 y99 w82 h18 Right, Final Sleep:
-Gui Dev: Font, s10 Bold c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui Dev: Add, Text, x334 y99 w150 h18 -Wrap vDeveloperLWFinalSleepText, %developerLWFinalSleep%
 
-Gui Dev: Font, s10 Norm c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui Dev: Add, Text, x32 y120 w92 h18 Right, Input Engine:
-Gui Dev: Font, s10 Bold c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui Dev: Add, Text, x130 y120 w396 h18 -Wrap vDeveloperLWEngineText, %developerLWEngine%
 
-Gui Dev: Font, s10 Norm c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui Dev: Add, Text, x32 y141 w82 h18 Right, Mouse Route:
-Gui Dev: Font, s10 Bold c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui Dev: Add, Text, x120 y141 w145 h18 -Wrap vDeveloperLWMouseRouteText, %developerLWMouseRoute%
-Gui Dev: Font, s10 Norm c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui Dev: Add, Text, x274 y141 w104 h18 Right, Keyboard Route:
-Gui Dev: Font, s10 Bold c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui Dev: Add, Text, x384 y141 w142 h18 -Wrap vDeveloperLWKeyboardRouteText, %developerLWKeyboardRoute%
 
-Gui Dev: Font, s10 Norm c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui Dev: Add, Text, x36 y166 w88 h20 BackgroundTrans, Mouse RGB:
-Gui Dev: Font, s10 Bold c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui Dev: Add, Text, x130 y166 w98 h20 BackgroundTrans vDeveloperLWMouseRGBText, %developerLWMouseRGB%
-Gui Dev: Font, s10 Norm c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui Dev: Add, Progress, x236 y162 w24 h24 +Border -Theme c%developerLWSwatch% BackgroundE1E7EF vDeveloperLWColorSwatch Range0-100, 100
 Gui Dev: Add, Button, x357 y163 w177 h28 gDeveloperTrailSettings, Mouse Path Settings
 LLARS_DeveloperLastActualRGB := developerLWMouseRGB
@@ -3395,7 +3409,7 @@ LLARS_DeveloperLastSwatchColor := developerLWSwatch
 Gui Dev: Add, Edit, x30 y199 w500 h210 ReadOnly +VScroll -TabStop hwndDeveloperActionsHwnd vDeveloperActionsText
 LLARS_DeveloperConfigureActionControl(DeveloperActionsHwnd)
 
-Gui Dev: Font, s10 Bold c24324A, Segoe UI
+Gui Dev: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui Dev: Add, Button, x20 y424 w125 h27 gToggleDeveloperLightweight, Full Mode
 Gui Dev: Add, Button, x152 y424 w125 h27 gDeveloperTimingAudit, Timing Audit
 Gui Dev: Add, Button, x284 y424 w125 h27 gCopyAHISupportReport, Copy Support
@@ -3471,18 +3485,18 @@ LLARS_VisualPrepare("Audit")
 LLARS_VisualBanner("Audit", 540, 77)
 LLARS_VisualCard("Audit", 12, 80, 516, 295)
 LLARS_VisualCard("Audit", 12, 378, 516, 43)
-Gui Audit: Font, s14 Bold cFFFFFF, Segoe UI
+Gui Audit: Font, % LLARS_ThemeFont("s14 Bold cFFFFFF"), Segoe UI
 Gui Audit: Add, Text, x5 y5 w530 h26 Center BackgroundTrans, LLARS
-Gui Audit: Font, s11 Bold cDCE7F4, Segoe UI
+Gui Audit: Font, % LLARS_ThemeFont("s11 Bold cDCE7F4"), Segoe UI
 Gui Audit: Add, Text, x5 y30 w530 h19 Center BackgroundTrans, Timing Audit
-Gui Audit: Font, s10 Norm cDCE7F4, Segoe UI
+Gui Audit: Font, % LLARS_ThemeFont("s10 Norm cDCE7F4"), Segoe UI
 Gui Audit: Add, Text, x5 y51 w530 h19 Center BackgroundTrans, Last 500 audit actions. Newest first.
-Gui Audit: Font, s10 Norm c24324A, Segoe UI
+Gui Audit: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui Audit: Add, Text, x20 y87 w42 h22 +0x200, Filter:
 Gui Audit: Add, Edit, x64 y86 w326 h23 gDeveloperTimingAuditFilterChanged vDeveloperTimingAuditFilter
-Gui Audit: Font, s9 Bold c24324A, Segoe UI
+Gui Audit: Font, % LLARS_ThemeFont("s9 Bold c24324A"), Segoe UI
 Gui Audit: Add, Button, x400 y85 w120 h25 gResetDeveloperTimingAuditView, Reset View
-Gui Audit: Font, s10 Norm c24324A, Segoe UI
+Gui Audit: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui Audit: Add, ListView, x20 y119 w500 h253 Grid -Multi AltSubmit gDeveloperTimingAuditListEvent +HwndDeveloperTimingAuditListHwnd vDeveloperTimingAuditList, Action|Detail|Value
 Gui Audit: Default
 Gui Audit: ListView, DeveloperTimingAuditList
@@ -3490,7 +3504,7 @@ LV_ModifyCol(1, 105)
 LV_ModifyCol(2, 230)
 LV_ModifyCol(3, 145)
 LLARS_DeveloperPopulateTimingAudit()
-Gui Audit: Font, s11 Bold c24324A, Segoe UI
+Gui Audit: Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
 Gui Audit: Add, Button, x115 y385 w145 h28 gToggleDeveloperTimingAuditPause vDeveloperTimingAuditPauseButton, Pause
 Gui Audit: Add, Button, x280 y385 w145 h28 gCloseDeveloperTimingAudit, Close
 Gui Audit: -Caption
@@ -4561,13 +4575,13 @@ if FileExist("C:\Program Files (x86)\Jagex Launcher\JagexLauncher.exe")
 		Menu, Tray, NoIcon
 		Gui Client: +LastFound +OwnDialogs +AlwaysOnTop
 		LLARS_VisualPrepare("Client")
-		Gui Client: Font, s13 Bold cEF4444, Segoe UI
+		Gui Client: Font, % LLARS_ThemeFont("s13 Bold cEF4444"), Segoe UI
 		Gui Client: Add, Text, Center w220 x5, ERROR
 		Gui Client: Add, Text, center x5 w220,
-		Gui Client: Font, s12 Bold c24324A, Segoe UI
+		Gui Client: Font, % LLARS_ThemeFont("s12 Bold c24324A"), Segoe UI
 		Gui Client: Add, Text, Center w220 x5, RuneScape and Jagex Launcher Both Found.
 		Gui Client: Add, Text, center x5 w220,
-		Gui Client: Font, s10 Norm c24324A, Segoe UI
+		Gui Client: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 		Gui Client: Add, Text, Center w220 x5, Please select below either RuneScape or Jagex to launch the appropriate client for your account.
 		Gui Client: Add, Text, center x5 w220,
 		Gui Client: Add, Button, gJagex w150 x40 center, Jagex
@@ -4598,13 +4612,13 @@ else
 	Menu, Tray, NoIcon
 	Gui Client: +LastFound +OwnDialogs +AlwaysOnTop
 	LLARS_VisualPrepare("Client")
-	Gui Client: Font, s13 Bold cEF4444, Segoe UI
+	Gui Client: Font, % LLARS_ThemeFont("s13 Bold cEF4444"), Segoe UI
 	Gui Client: Add, Text, Center w220 x5, ERROR
 	Gui Client: Add, Text, center x5 w220,
-	Gui Client: Font, s12 Bold c24324A, Segoe UI
+	Gui Client: Font, % LLARS_ThemeFont("s12 Bold c24324A"), Segoe UI
 	Gui Client: Add, Text, Center w220 x5, Neither RuneScape Nor Jagex Launcher Were Found.
 	Gui Client: Add, Text, center x5 w220,
-	Gui Client: Font, s10 Norm c24324A, Segoe UI
+	Gui Client: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 	Gui Client: Add, Text, Center w220 x5, No game client was detected in its expected location, please manually launch RuneScape.
 	Gui Client: Add, Text, center x5 w220,
 	Gui Client: Add, Text, Center w220 x5, Please ensure that RuneScape is open before attempting to start the script again.

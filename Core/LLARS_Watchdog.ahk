@@ -75,21 +75,21 @@ LLARS_WatchdogShow()
     LLARS_VisualPrepare("Watchdog")
     LLARS_VisualModalHeader("Watchdog", 560, "Watchdog")
     LLARS_VisualCard("Watchdog", 14, 84, 532, 518)
-    Gui, Watchdog:Font, s11 Bold c20334E, Segoe UI
+    Gui, Watchdog:Font, % LLARS_ThemeFont("s11 Bold c20334E"), Segoe UI
     Gui, Watchdog:Add, Text, x28 y96 w504 h25 Center BackgroundTrans, %profileTitle% - Watchdog
     ; One point larger than the previous s9 steps, with space for wrapped lines.
-    Gui, Watchdog:Font, s10 Norm c526783, Segoe UI
+    Gui, Watchdog:Font, % LLARS_ThemeFont("s10 Norm c526783"), Segoe UI
     Gui, Watchdog:Add, Text, x28 y129 w504 h24 BackgroundTrans, 1. Install and enable Watchdog in the RuneScape Plugin Hub.
     Gui, Watchdog:Add, Text, x28 y155 w504 h24 BackgroundTrans, 2. Press F8, choose Import (top right), and paste the copied code.
     Gui, Watchdog:Add, Text, x28 y183 w504 h40 BackgroundTrans, % "3. Open the imported Watchdog alert: " . alertName
     Gui, Watchdog:Add, Text, x28 y226 w504 h40 BackgroundTrans, 4. In the LAST node, Screen Marker - Colored Box, click the coordinates in its rect field.
     Gui, Watchdog:Add, Text, x28 y272 w504 h40 BackgroundTrans, 5. Draw a new red rectangle to fit your UI, screen size and zoom. Close Watchdog when done.
     Gui, Watchdog:Add, Text, x28 y316 w504 h40 BackgroundTrans, 6. When red appears, capture [Pixel Coordinate] and [Red] INSIDE the box in LLARS Setup.
-    Gui, Watchdog:Font, s9 Norm c20334E, Consolas
+    Gui, Watchdog:Font, % LLARS_ThemeFont("s9 Norm c20334E"), Consolas
     Gui, Watchdog:Add, Edit, x28 y366 w504 h137 ReadOnly +VScroll -WantReturn vLLARSWatchdogCode, %json%
-    Gui, Watchdog:Font, s9 Norm c2868D9, Segoe UI
+    Gui, Watchdog:Font, % LLARS_ThemeFont("s9 Norm c2868D9"), Segoe UI
     Gui, Watchdog:Add, Text, x28 y518 w504 h23 Center vLLARSWatchdogCopyStatus BackgroundTrans, Copying profile...
-    Gui, Watchdog:Font, s10 Bold c24324A, Segoe UI
+    Gui, Watchdog:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
     Gui, Watchdog:Add, Button, x50 y554 w220 h38 gLLARS_WatchdogCopyButton, Copy Code Again
     Gui, Watchdog:Add, Button, x290 y554 w220 h38 gLLARS_WatchdogCloseButton, Close
     Gui, Watchdog:Show, Center w560 h620, LLARS - Watchdog Setup

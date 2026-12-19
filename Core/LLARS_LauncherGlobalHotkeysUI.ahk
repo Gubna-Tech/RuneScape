@@ -16,30 +16,30 @@ LLARS_LauncherHotkeysShow()
     Gui, LauncherHotkeys:Destroy
     Gui, LauncherHotkeys:New, +Owner1 +AlwaysOnTop +OwnDialogs +HwndLLARSLauncherHotkeysHwnd, LLARS Global Hotkeys
     Gui, LauncherHotkeys:Margin, 20, 18
-    Gui, LauncherHotkeys:Color, FFFFFF, FFFFFF
-    Gui, LauncherHotkeys:Font, s15 Bold c15253E, Segoe UI
+    Gui, LauncherHotkeys:Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true)
+    Gui, LauncherHotkeys:Font, % LLARS_ThemeFont("s15 Bold c15253E"), Segoe UI
     Gui, LauncherHotkeys:Add, Text, x20 y20 w480 h32, Global LLARS Hotkeys
-    Gui, LauncherHotkeys:Font, s10 Norm c253952, Segoe UI
+    Gui, LauncherHotkeys:Font, % LLARS_ThemeFont("s10 Norm c253952"), Segoe UI
     Gui, LauncherHotkeys:Add, Text, x20 y61 w480 h43 +Wrap, Review or change framework-wide bindings. Changes apply after each gameplay script restarts.
-    Gui, LauncherHotkeys:Font, s10 Bold c15253E, Segoe UI
+    Gui, LauncherHotkeys:Font, % LLARS_ThemeFont("s10 Bold c15253E"), Segoe UI
     Gui, LauncherHotkeys:Add, Text, x20 y107 w480 h22, CURRENT GLOBAL BINDINGS
-    Gui, LauncherHotkeys:Font, s10 Norm c253952, Segoe UI
+    Gui, LauncherHotkeys:Font, % LLARS_ThemeFont("s10 Norm c253952"), Segoe UI
     Gui, LauncherHotkeys:Add, Edit, x20 y131 w480 h112 ReadOnly -WantReturn vLLARSLauncherHotkeySummary,
-    Gui, LauncherHotkeys:Font, s10 Bold c15253E, Segoe UI
+    Gui, LauncherHotkeys:Font, % LLARS_ThemeFont("s10 Bold c15253E"), Segoe UI
     Gui, LauncherHotkeys:Add, Text, x20 y259 w480 h22, Choose an LLARS action
-    Gui, LauncherHotkeys:Font, s10 Norm c152039, Segoe UI
+    Gui, LauncherHotkeys:Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
     Gui, LauncherHotkeys:Add, DropDownList, x20 y286 w480 vLLARSLauncherHotkeySection gLauncherHotkeysSectionChanged Choose1, Start|Information|Setup/Pause/Resume|Exit|Developer Mode
-    Gui, LauncherHotkeys:Font, s10 Bold c15253E, Segoe UI
+    Gui, LauncherHotkeys:Font, % LLARS_ThemeFont("s10 Bold c15253E"), Segoe UI
     Gui, LauncherHotkeys:Add, Text, x20 y330 w480 h22, Current binding
-    Gui, LauncherHotkeys:Font, s11 Norm c152039, Segoe UI
+    Gui, LauncherHotkeys:Font, % LLARS_ThemeFont("s11 Norm c152039"), Segoe UI
     Gui, LauncherHotkeys:Add, Text, x20 y356 w480 h28 vLLARSLauncherHotkeyCurrent, 
-    Gui, LauncherHotkeys:Font, s10 Bold c15253E, Segoe UI
+    Gui, LauncherHotkeys:Font, % LLARS_ThemeFont("s10 Bold c15253E"), Segoe UI
     Gui, LauncherHotkeys:Add, Text, x20 y403 w480 h22, New binding
-    Gui, LauncherHotkeys:Font, s10 Norm c152039, Segoe UI
+    Gui, LauncherHotkeys:Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
     Gui, LauncherHotkeys:Add, Hotkey, x20 y430 w480 h33 vLLARSLauncherHotkeyChosen
-    Gui, LauncherHotkeys:Font, s10 Norm c40546A, Segoe UI
+    Gui, LauncherHotkeys:Font, % LLARS_ThemeFont("s10 Norm c40546A"), Segoe UI
     Gui, LauncherHotkeys:Add, Text, x20 y478 w480 h42 +Wrap, Click the input above and press the desired key combination. Saving will not change a currently running script's hotkeys.
-    Gui, LauncherHotkeys:Font, s10 Bold c152039, Segoe UI
+    Gui, LauncherHotkeys:Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
     Gui, LauncherHotkeys:Add, Button, x20 y542 w232 h40 gLauncherHotkeysSave Default, Save Hotkey
     Gui, LauncherHotkeys:Add, Button, x268 y542 w232 h40 gLauncherHotkeysClose, Cancel
     Gui, LauncherHotkeys:Show, w520 h602 Center, LLARS Global Hotkeys

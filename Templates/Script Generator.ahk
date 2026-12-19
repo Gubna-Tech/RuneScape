@@ -99,42 +99,42 @@ Gui, 1:Default
 LLARS_VisualPrepare("1", 11)
 LLARS_VisualAccent("1", 790)
 LLARS_VisualBanner("1", 790, 106)
-Gui, Font, s21 Bold cFFFFFF, Bahnschrift
+Gui, Font, % LLARS_ThemeFont("s21 Bold cFFFFFF"), Bahnschrift
 Gui, Add, Text, x25 y17 w740 h38 Center BackgroundTrans, LLARS CREATOR STUDIO
-Gui, Font, s11 Norm cFFFFFF, Segoe UI
+Gui, Font, % LLARS_ThemeFont("s11 Norm cFFFFFF"), Segoe UI
 Gui, Add, Text, x35 y59 w720 h30 Center BackgroundTrans, Create and edit your own scripts without writing code.
 
 LLARS_VisualCard("1", 18, 119, 754, 152)
-Gui, Font, s13 Bold c183352, Segoe UI
+Gui, Font, % LLARS_ThemeFont("s13 Bold c183352"), Segoe UI
 Gui, Add, Text, x35 y129 w720 h30 BackgroundTrans, 1  Give your script a name
-Gui, Font, s11 Norm c24324A, Segoe UI
+Gui, Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
 Gui, Add, Text, x36 y168 w113 h27 BackgroundTrans, Script name
 Gui, Add, Edit, x163 y161 w586 h32 vGeneratorScriptName hwndGeneratorScriptNameHwnd gGeneratorScriptIdentityChanged
-Gui, Font, s11 Norm c24324A, Segoe UI
+Gui, Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
 Gui, Add, Text, x36 y212 w113 h27 BackgroundTrans, Banking type
 Gui, Add, DropDownList, x163 y206 w586 vGeneratorMainBankingMethod gGeneratorMainBankingChanged Choose1, Standard banking (Bank Preset)|Menu Entry Swapper (no preset)
-Gui, Font, s10 Norm c526885, Segoe UI
+Gui, Font, % LLARS_ThemeFont("s10 Norm c526885"), Segoe UI
 Gui, Add, Text, x163 y239 w586 h22 BackgroundTrans, Not sure? Keep Standard. You can change it in the Builder.
 
 LLARS_VisualCard("1", 18, 280, 754, 208)
-Gui, Font, s13 Bold c183352, Segoe UI
+Gui, Font, % LLARS_ThemeFont("s13 Bold c183352"), Segoe UI
 Gui, Add, Text, x35 y291 w720 h28 BackgroundTrans, 2  Choose how to begin
-Gui, Font, s11 Norm c24324A, Segoe UI
+Gui, Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
 Gui, Add, Text, x36 y326 w708 h26 BackgroundTrans, Examples are the easiest way to learn. All steps can be changed later.
-Gui, Font, s11 Bold c24324A, Segoe UI
+Gui, Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
 Gui, Add, Button, x36 y367 w341 h46 gGeneratorStartExample Default, Start With an Example
 Gui, Add, Button, x393 y367 w356 h46 gGeneratorStartBlank, Build From Scratch
 Gui, Add, Button, x36 y428 w713 h40 gGeneratorOpenSaved, Open an Existing Creator Script
 
 LLARS_VisualCard("1", 18, 498, 754, 112)
-Gui, Font, s12 Bold c183352, Segoe UI
+Gui, Font, % LLARS_ThemeFont("s12 Bold c183352"), Segoe UI
 Gui, Add, Text, x35 y508 w714 h26 BackgroundTrans, Optional: code templates for experienced users
-Gui, Font, s10 Norm c24324A, Segoe UI
+Gui, Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui, Add, DropDownList, x36 y549 w470 vGeneratorTemplateChoice gGeneratorTemplateChanged Choose1, RunCount - Basic Loop|RunCount - Advanced Loop|Timer|MultiTimer|Color Detection|Multi Color Detection
 Gui, Add, Button, x518 y545 w231 h36 gGeneratorCreate, Copy Code Template
 ; Preserve the existing description as a registered control for template updates.
 Gui, Add, Text, x36 y585 w713 h19 vGeneratorDescription BackgroundTrans, %GeneratorDescription%
-Gui, Font, s11 Bold c24324A, Segoe UI
+Gui, Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
 Gui, 1:Add, Button, x605 y621 w167 h40 +HwndGeneratorStartCloseHwnd gGeneratorClose, Close
 Gui, Show, w790 h676, LLARS Creator Studio
 LLARS_VisualFinish("1")
@@ -1087,29 +1087,29 @@ Generator_ShowScriptDetails()
     LLARS_VisualPrepare("Identity", 11)
     LLARS_VisualBanner("Identity", 590, 92)
     LLARS_VisualCard("Identity", 15, 106, 560, 464)
-    Gui, Identity:Font, s17 Bold cFFFFFF, Bahnschrift
+    Gui, Identity:Font, % LLARS_ThemeFont("s17 Bold cFFFFFF"), Bahnschrift
     Gui, Identity:Add, Text, x20 y18 w550 h34 Center BackgroundTrans, SCRIPT INFORMATION
-    Gui, Identity:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, Identity:Font, % LLARS_ThemeFont("s11 Norm cFFFFFF"), Segoe UI
     Gui, Identity:Add, Text, x25 y58 w540 h25 Center BackgroundTrans, Help others understand your script before they run it.
-    Gui, Identity:Font, s11 Bold c24324A, Segoe UI
+    Gui, Identity:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
     Gui, Identity:Add, Text, x32 y124 w140 h27 BackgroundTrans, Category
     Gui, Identity:Add, Text, x32 y173 w140 h27 BackgroundTrans, Difficulty
     Gui, Identity:Add, Text, x32 y222 w140 h27 BackgroundTrans, Description
     Gui, Identity:Add, Text, x32 y300 w140 h27 BackgroundTrans, Author (optional)
-    Gui, Identity:Font, s11 Norm c24324A, Segoe UI
+    Gui, Identity:Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
     Gui, Identity:Add, Edit, x182 y118 w370 h32 vGeneratorCreatorCategory, %GeneratorCreatorCategory%
     Gui, Identity:Add, DropDownList, x182 y168 w370 vGeneratorCreatorDifficulty Choose1, Easy|Intermediate|Hard
     GuiControl, Identity:ChooseString, GeneratorCreatorDifficulty, %GeneratorCreatorDifficulty%
     Gui, Identity:Add, Edit, x182 y214 w370 h70 +Wrap vGeneratorCreatorDescription, %GeneratorCreatorDescription%
     Gui, Identity:Add, Edit, x182 y295 w370 h31 vGeneratorCreatorAuthor, %GeneratorCreatorAuthor%
-    Gui, Identity:Font, s10 Norm c526885, Segoe UI
+    Gui, Identity:Font, % LLARS_ThemeFont("s10 Norm c526885"), Segoe UI
     Gui, Identity:Add, Text, x32 y337 w518 h23 BackgroundTrans, Optional compatibility field for older projects:
     Gui, Identity:Add, Edit, x182 y362 w370 h29 vGeneratorTargetExe, %GeneratorTargetExe%
     Gui, Identity:Add, Text, x32 y363 w140 h29 BackgroundTrans, Legacy target app
     Gui, Identity:Add, Text, x32 y399 w520 h38 +Wrap BackgroundTrans, Leave blank for new scripts. Set Window Targeting from the normal LLARS Setup screen.
-    Gui, Identity:Font, s11 Norm c24324A, Segoe UI
+    Gui, Identity:Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
     Gui, Identity:Add, CheckBox, x32 y453 w520 h29 vGeneratorRegisterSelector Checked%GeneratorRegisterSelector%, Show this script in My Scripts
-    Gui, Identity:Font, s11 Bold c24324A, Segoe UI
+    Gui, Identity:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
     Gui, Identity:Add, Button, x32 y523 w260 h41 gGeneratorIdentitySave Default, Save Information
     Gui, Identity:Add, Button, x306 y523 w252 h41 gGeneratorIdentityCancel, Cancel
     Gui, Identity:Show, w590 h582, LLARS - Script Information
@@ -1291,15 +1291,15 @@ Generator_ShowCreatedOptions(destination, scriptFile)
     LLARS_VisualPrepare("Created", 11)
     LLARS_VisualBanner("Created", 605, 91)
     LLARS_VisualCard("Created", 16, 105, 573, 301)
-    Gui, Created:Font, s17 Bold cFFFFFF, Bahnschrift
+    Gui, Created:Font, % LLARS_ThemeFont("s17 Bold cFFFFFF"), Bahnschrift
     Gui, Created:Add, Text, x20 y19 w563 h32 Center BackgroundTrans, SCRIPT CREATED
-    Gui, Created:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, Created:Font, % LLARS_ThemeFont("s11 Norm cFFFFFF"), Segoe UI
     Gui, Created:Add, Text, x22 y56 w559 h25 Center BackgroundTrans, Your script is saved. Nothing has been run automatically.
-    Gui, Created:Font, s11 Norm c24324A, Segoe UI
+    Gui, Created:Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
     Gui, Created:Add, Text, x28 y122 w550 h75 +Wrap BackgroundTrans, % "File: " . scriptFile . "`n" . (GeneratorRegisterSelector ? "Added to My Scripts." : "Saved but not registered in My Scripts.")
     sharingHint := GeneratorRegisterSelector ? "Open Launcher > Share Scripts when you are ready to export." : "To register, use the Launcher Add a Script feature."
     Gui, Created:Add, Text, x28 y204 w548 h61 +Wrap BackgroundTrans, % "Review Instructions.txt before sharing. " . sharingHint . " Testing a script can send real input."
-    Gui, Created:Font, s11 Bold c24324A, Segoe UI
+    Gui, Created:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
     Gui, Created:Add, Button, x28 y281 w263 h40 gGeneratorCreatedEditInstructions, Edit Instructions
     Gui, Created:Add, Button, x309 y281 w265 h40 gGeneratorCreatedOpenFolder, Open Folder
     Gui, Created:Add, Button, x28 y338 w135 h39 gGeneratorCreatedOpenSource, View Script
@@ -2204,19 +2204,19 @@ Generator_ShowBeginnerGuide()
     LLARS_VisualPrepare("Guide", 11)
     LLARS_VisualBanner("Guide", 800, 102)
     LLARS_VisualCard("Guide", 20, 115, 760, 511)
-    Gui, Guide:Font, s18 Bold cFFFFFF, Bahnschrift
+    Gui, Guide:Font, % LLARS_ThemeFont("s18 Bold cFFFFFF"), Bahnschrift
     Gui, Guide:Add, Text, x22 y16 w756 h35 Center BackgroundTrans, LEARN TO BUILD A SCRIPT
-    Gui, Guide:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, Guide:Font, % LLARS_ThemeFont("s11 Norm cFFFFFF"), Segoe UI
     Gui, Guide:Add, Text, x24 y59 w752 h28 Center BackgroundTrans, One practical task at a time - try each task in your own Builder.
-    Gui, Guide:Font, s10 Bold c526885, Segoe UI
+    Gui, Guide:Font, % LLARS_ThemeFont("s10 Bold c526885"), Segoe UI
     Gui, Guide:Add, Text, x39 y139 w720 h25 vGeneratorGuidePageLabel BackgroundTrans, % "TASK 1 OF " . Generator_GuidePageCount()
-    Gui, Guide:Font, s15 Bold c183352, Segoe UI
+    Gui, Guide:Font, % LLARS_ThemeFont("s15 Bold c183352"), Segoe UI
     Gui, Guide:Add, Text, x39 y172 w720 h36 vGeneratorGuideTitle BackgroundTrans, % Generator_GuidePageHeading(1)
-    Gui, Guide:Font, s11 Norm c24324A, Segoe UI
+    Gui, Guide:Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
     Gui, Guide:Add, Text, x39 y224 w718 h214 +Wrap vGeneratorGuideBody BackgroundTrans, % Generator_GuidePageText(1)
-    Gui, Guide:Font, s11 Bold c183352, Segoe UI
+    Gui, Guide:Font, % LLARS_ThemeFont("s11 Bold c183352"), Segoe UI
     Gui, Guide:Add, Text, x39 y458 w718 h67 +Wrap vGeneratorGuideTask BackgroundTrans, % Generator_GuidePageTask(1)
-    Gui, Guide:Font, s11 Bold c24324A, Segoe UI
+    Gui, Guide:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
     Gui, Guide:Add, Button, x38 y563 w146 h43 vGeneratorGuideBackButton gGeneratorGuideBack Disabled, Previous
     Gui, Guide:Add, Button, x196 y563 w147 h43 vGeneratorGuideNextButton gGeneratorGuideNext, Next Task
     Gui, Guide:Add, Button, x354 y563 w222 h43 gGeneratorGuideDoThis, Show Me This Step
@@ -2378,42 +2378,42 @@ Generator_ShowSequenceBuilder()
     LLARS_VisualPrepare("Sequence")
     LLARS_VisualAccent("Sequence", 1810)
     LLARS_VisualBanner("Sequence", 1810, 78)
-    Gui, Sequence:Font, s17 Bold cFFFFFF, Bahnschrift
+    Gui, Sequence:Font, % LLARS_ThemeFont("s17 Bold cFFFFFF"), Bahnschrift
     Gui, Sequence:Add, Text, x24 y9 w430 h31 BackgroundTrans, LLARS CREATOR STUDIO
-    Gui, Sequence:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s11 Norm cFFFFFF"), Segoe UI
     Gui, Sequence:Add, Text, x25 y42 w430 h22 BackgroundTrans, Build steps, check setup, then save.
-    Gui, Sequence:Font, s10 Bold cFFFFFF, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s10 Bold cFFFFFF"), Segoe UI
     Gui, Sequence:Add, Text, x463 y32 w102 h24 BackgroundTrans, Banking type
-    Gui, Sequence:Font, s10 Norm c24324A, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     Gui, Sequence:Add, DropDownList, x570 y24 w300 vGeneratorSequenceBankingMethod gGeneratorSequenceFamilyChanged, Standard banking (Bank Preset)|Menu Entry Swapper (no preset)
     GuiControl, Sequence:ChooseString, GeneratorSequenceBankingMethod, %GeneratorSequenceBankingMethod%
-    Gui, Sequence:Font, s10 Bold c24324A, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
     Gui, Sequence:Add, Button, x884 y24 w175 h34 vGeneratorSequenceGoReviewButton gGeneratorSequenceReviewPage, Check & Save
     Gui, Sequence:Add, Button, x1069 y24 w155 h34 gGeneratorSequenceBeginnerHelp, How It Works
 
-    Gui, Sequence:Font, s12 Bold c24324A, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s12 Bold c24324A"), Segoe UI
     Gui, Sequence:Add, Tab2, x20 y79 w1210 h602 vGeneratorSequencePage gGeneratorSequencePageChanged, BUILD|REVIEW
     Gui, Sequence:Tab, 1
-    Gui, Sequence:Font, s11 Bold c24324A, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
     Gui, Sequence:Add, Button, x34 y116 w200 h33 gGeneratorSequenceStarterTemplates, Choose an Example
     Gui, Sequence:Add, Button, x245 y116 w200 h33 gGeneratorSequenceBankingWorkflow, Banking Helper
-    Gui, Sequence:Font, s10 Norm c24324A, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     Gui, Sequence:Add, Text, x465 y119 w735 h37 +Wrap vGeneratorWizardHint BackgroundTrans, Start with an example or choose a step below. Nothing runs until you launch your saved script.
-    Gui, Sequence:Font, s11 Bold c24324A, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
     Gui, Sequence:Add, Text, x34 y158 w1150 h25, Choose what your script should do next
-    Gui, Sequence:Font, s11 Norm c24324A, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
     Gui, Sequence:Add, Text, x54 y186 w105 h26, Step type
     Gui, Sequence:Add, DropDownList, x165 y182 w232 vGeneratorActionCategory gGeneratorSequenceCategoryChanged
     Gui, Sequence:Add, Text, x416 y186 w65 h25, Do this
     Gui, Sequence:Add, DropDownList, x483 y182 w425 vGeneratorActionChoice gGeneratorSequenceActionChanged
     Gui, Sequence:Add, CheckBox, x929 y184 w267 h26 vGeneratorSequenceAdvanced gGeneratorSequenceAdvancedChanged, Show advanced choices
-    Gui, Sequence:Font, s10 Bold c24324A, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
     Gui, Sequence:Add, Text, x54 y218 w740 h21, What this step does
     Gui, Sequence:Add, Text, x828 y218 w360 h21, When your script runs
-    Gui, Sequence:Font, s10 Norm c24324A, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     Gui, Sequence:Add, Edit, x54 y242 w753 h82 vGeneratorActionHelp ReadOnly +Wrap +VScroll, Choose a step to read what it does.
     Gui, Sequence:Add, Edit, x828 y242 w366 h82 vGeneratorActionOutcome ReadOnly +Wrap +VScroll, You are planning your script; nothing runs while you edit.
-    Gui, Sequence:Font, s10 Bold c24324A, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
     Gui, Sequence:Add, Button, x54 y331 w181 h32 vGeneratorSequenceAddActionButton gGeneratorSequenceAddAction, Add This Step
     Gui, Sequence:Add, Button, x245 y331 w120 h32 vGeneratorSequenceQuickClickButton gGeneratorSequenceQuickClick, Click
     Gui, Sequence:Add, Button, x375 y331 w120 h32 vGeneratorSequenceQuickKeyButton gGeneratorSequenceQuickKey, Press Key
@@ -2423,11 +2423,11 @@ Generator_ShowSequenceBuilder()
     Gui, Sequence:Add, Button, x966 y331 w112 h32 vGeneratorSequenceTestButton gGeneratorSequenceTestSelected, Test Step
     Gui, Sequence:Add, Button, x1085 y331 w129 h32 gGeneratorSequenceAddCustom vGeneratorSequenceCustomCode, Advanced Code
     Gui, Sequence:Add, Button, x1085 y331 w129 h32 vGeneratorSequenceLiveCodeButton gGeneratorDockToggle, Live Code
-    Gui, Sequence:Font, s11 Bold c24324A, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
     Gui, Sequence:Add, Text, x34 y370 w1160 h26, Your script, from first step to last - double-click any step to edit it
-    Gui, Sequence:Font, s10 Norm c24324A, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     Gui, Sequence:Add, ListView, x34 y398 w1180 h225 vGeneratorSequenceList Grid -Multi gGeneratorSequenceListEvent, #|Action|Setup / Target|Timing|Progress|Other details
-    Gui, Sequence:Font, s10 Bold c24324A, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
     Gui, Sequence:Add, Button, x34 y635 w142 h31 vGeneratorSequenceEditButton gGeneratorSequenceEdit, Edit Step
     Gui, Sequence:Add, Button, x184 y635 w142 h31 vGeneratorSequenceDuplicateButton gGeneratorSequenceDuplicate, Duplicate
     Gui, Sequence:Add, Button, x334 y635 w142 h31 vGeneratorSequenceRemoveButton gGeneratorSequenceDelete, Remove
@@ -2441,46 +2441,49 @@ Generator_ShowSequenceBuilder()
     Gui, Sequence:Tab, 2
     ; Match the main builder's navy/green hierarchy. These are three actionable
     ; sections, not a raw code workspace; all controls remain in the existing tab.
-    Gui, Sequence:Font, s14 Bold c183352, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s14 Bold c183352"), Segoe UI
     Gui, Sequence:Add, Text, x35 y121 w510 h31 BackgroundTrans, CHECK YOUR SCRIPT & SAVE
-    Gui, Sequence:Font, s11 Norm c526885, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s11 Norm c526885"), Segoe UI
     Gui, Sequence:Add, Text, x560 y128 w634 h27 Right BackgroundTrans vGeneratorReviewStepCount, Review your steps, setup and safety checks before creating.
-    Gui, Sequence:Add, Text, x34 y157 w1180 h2 BackgroundADDE8A Disabled
+    Gui, Sequence:Add, Text, % LLARS_ThemeOptions("x34 y157 w1180 h2 BackgroundADDE8A Disabled hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"ADDE8A")
 
-    Gui, Sequence:Font, s12 Bold c183352, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s12 Bold c183352"), Segoe UI
     Gui, Sequence:Add, Text, x37 y168 w780 h27 BackgroundTrans, 1. SET UP THE VALUES YOUR STEPS USE
-    Gui, Sequence:Font, s10 Norm c24324A, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     Gui, Sequence:Add, Text, x54 y197 w800 h38 +Wrap BackgroundTrans vGeneratorSequenceCapabilitySummary, LLARS will list which setup values your steps need here.
-    Gui, Sequence:Font, s10 Bold c24324A, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
     Gui, Sequence:Add, Button, x867 y189 w158 h37 gGeneratorSequenceConfigManager, Edit Setup Values
     Gui, Sequence:Add, Button, x1034 y189 w163 h37 gGeneratorSequenceSetupPreview, What Do I Need?
-    Gui, Sequence:Add, Text, x34 y236 w1180 h1 Disabled BackgroundDCE6ED
+    Gui, Sequence:Add, Text, % LLARS_ThemeOptions("x34 y236 w1180 h1 Disabled BackgroundDCE6ED hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"DCE6ED")
 
-    Gui, Sequence:Font, s12 Bold c183352, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s12 Bold c183352"), Segoe UI
     Gui, Sequence:Add, Text, x37 y247 w760 h27 BackgroundTrans, 2. CHECK FOR MISSING VALUES OR ERRORS
-    Gui, Sequence:Font, s10 Norm c24324A, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     Gui, Sequence:Add, Text, x54 y277 w794 h24 +Wrap BackgroundTrans vGeneratorPreflightSummary, LLARS will check your script for problems.
-    Gui, Sequence:Font, s10 Bold c24324A, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
     Gui, Sequence:Add, Button, x867 y269 w158 h36 gGeneratorSequenceValidate, Check Script Now
     Gui, Sequence:Add, Button, x1034 y269 w163 h36 gGeneratorSequenceFixFirst, Help Me Fix It
-    Gui, Sequence:Font, s10 Norm c24324A, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     Gui, Sequence:Add, Edit, x54 y307 w1143 h43 vGeneratorPreflightDetails ReadOnly +Wrap +VScroll -Tabstop, Any missing values or safety warnings will appear here.
-    Gui, Sequence:Add, Text, x34 y354 w1180 h1 Disabled BackgroundDCE6ED
+    Gui, Sequence:Add, Text, % LLARS_ThemeOptions("x34 y354 w1180 h1 Disabled BackgroundDCE6ED hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"DCE6ED")
 
-    Gui, Sequence:Font, s12 Bold c183352, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s12 Bold c183352"), Segoe UI
     Gui, Sequence:Add, Text, x37 y367 w732 h27 BackgroundTrans, 3. REVIEW WHAT YOUR SCRIPT WILL DO
-    Gui, Sequence:Font, s10 Norm c526885, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s10 Norm c526885"), Segoe UI
     Gui, Sequence:Add, Text, x785 y370 w410 h24 Right BackgroundTrans, Read-only summary - edit steps in the first tab.
     ; The source/config previews remain available for parity and optional View Code.
     Gui, Sequence:Add, Edit, x54 y401 w448 h242 vGeneratorSequencePreview ReadOnly +Wrap Hidden
     Gui, Sequence:Add, Edit, x518 y401 w446 h242 vGeneratorConfigPreview ReadOnly +Wrap Hidden
-    Gui, Sequence:Font, s12 Norm c24324A, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s12 Norm c24324A"), Segoe UI
     Gui, Sequence:Add, Edit, x54 y401 w910 h242 vGeneratorReviewPlainSummary ReadOnly +Wrap +VScroll -Tabstop, Your plain-language step summary appears here when you review your script.
-    Gui, Sequence:Font, s10 Bold c183352, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s10 Bold c183352"), Segoe UI
     Gui, Sequence:Add, Text, x54 y653 w910 h23 +Wrap BackgroundTrans vGeneratorReviewNextStep, NEXT: Add a step, then check setup and validation.
-    Gui, Sequence:Font, s10 Norm c526885, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s10 Norm c526885"), Segoe UI
     Gui, Sequence:Add, Text, x982 y654 w216 h22 BackgroundTrans vGeneratorRuntimeEstimateSummary, Time estimate appears here when one is available.
-    Gui, Sequence:Font, s10 Bold c24324A, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
     Gui, Sequence:Add, Button, x982 y401 w216 h38 vGeneratorSequenceReviewRunOrderButton gGeneratorSequenceRunOrder, Exact Run Order
     Gui, Sequence:Add, Button, x982 y447 w216 h38 vGeneratorSequenceRuntimeButton gGeneratorSequenceRuntimeDetails, Time Estimate
     Gui, Sequence:Add, Button, x982 y493 w216 h38 vGeneratorCodePreviewButton gGeneratorCodePreview, View Code / Config
@@ -2490,14 +2493,15 @@ Generator_ShowSequenceBuilder()
     ; Keep the saved-project picker and save-folder chooser on demand. A single
     ; compact footer makes room for more steps without enlarging the window.
     Gui, Sequence:Tab
-    Gui, Sequence:Font, s10 Norm c24324A, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     Gui, Sequence:Add, Text, x22 y687 w1206 h19 vGeneratorProjectStatus, New script: choose an example, or add your first step above.
-    Gui, Sequence:Add, Text, x22 y710 w1206 h1 Disabled BackgroundE6ECF3 vGeneratorSequenceTopDivider
-    Gui, Sequence:Font, s10 Bold c24324A, Segoe UI
+    Gui, Sequence:Add, Text, % LLARS_ThemeOptions("x22 y710 w1206 h1 Disabled BackgroundE6ECF3 vGeneratorSequenceTopDivider hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"E6ECF3")
+    Gui, Sequence:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
     Gui, Sequence:Add, Text, x22 y724 w83 h25 vGeneratorSequenceScriptNameLabel, Script name
-    Gui, Sequence:Font, s10 Norm c24324A, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     Gui, Sequence:Add, Edit, x107 y718 w199 h29 vGeneratorSequenceScriptName hwndGeneratorSequenceScriptNameHwnd gGeneratorSequenceScriptNameChanged, %GeneratorSequenceScriptName%
-    Gui, Sequence:Font, s10 Bold c24324A, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
     Gui, Sequence:Add, Button, x314 y717 w135 h34 vGeneratorSequenceIdentityButton gGeneratorSequenceIdentity, Script Information
     Gui, Sequence:Add, Button, x457 y717 w168 h34 vGeneratorSequenceOpenButton gGeneratorSequenceOpenProject, Open Saved Script
     Gui, Sequence:Add, Button, x633 y717 w142 h34 gGeneratorSequenceSaveProject vGeneratorSequenceSaveProject Disabled, Save Changes
@@ -2514,17 +2518,20 @@ Generator_ShowSequenceBuilder()
     if (dockAsset = "")
         dockAsset := LLARS_VisualAsset("panel.png")
     if (dockAsset != "")
-        Gui, Sequence:Add, Picture, x1250 y88 w550 h674 vGeneratorDockCard, %dockAsset%
+        Gui, Sequence:Add, Picture, x1250 y88 w550 h674 vGeneratorDockCard, % LLARS_ThemeArtwork(dockAsset,550,674)
     else
-        Gui, Sequence:Add, Text, x1250 y88 w550 h674 vGeneratorDockCard BackgroundFFFFFF
-    Gui, Sequence:Font, s14 Bold cFFFFFF, Segoe UI
+    {
+        Gui, Sequence:Add, Text, % LLARS_ThemeOptions("x1250 y88 w550 h674 vGeneratorDockCard BackgroundFFFFFF hwndllarsThemeFillHwnd")
+        LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    }
+    Gui, Sequence:Font, % LLARS_ThemeFont("s14 Bold cFFFFFF"), Segoe UI
     Gui, Sequence:Add, Text, x1262 y31 w526 h33 vGeneratorDockTitle Center BackgroundTrans, LIVE AHK CODE
-    Gui, Sequence:Font, s11 Norm c24324A, Consolas
+    Gui, Sequence:Font, % LLARS_ThemeFont("s11 Norm c24324A"), Consolas
     Gui, Sequence:Add, Edit, x1262 y102 w526 h650 vGeneratorDockCode +HwndGeneratorDockCodeHwnd ReadOnly +Wrap +VScroll -Tabstop
 
     ; Two large route buttons replace the awkward thin native tab labels.
     ; The underlying AHK Tab2 still owns and hides each page's controls.
-    Gui, Sequence:Font, s12 Bold c24324A, Segoe UI
+    Gui, Sequence:Font, % LLARS_ThemeFont("s12 Bold c24324A"), Segoe UI
     Gui, Sequence:Add, Button, x22 y80 w590 h34 +HwndGeneratorSequenceBuildNavHwnd gGeneratorSequenceBuildPage, 1   BUILD MY STEPS
     Gui, Sequence:Add, Button, x620 y80 w607 h34 +HwndGeneratorSequenceReviewNavHwnd gGeneratorSequenceReviewPage, 2   CHECK & SAVE
 
@@ -2912,17 +2919,17 @@ Generator_ShowCodePreview()
     LLARS_VisualPrepare("Preview", 11)
     LLARS_VisualBanner("Preview", 1050, 88)
     LLARS_VisualCard("Preview", 16, 102, 1018, 536)
-    Gui, Preview:Font, s17 Bold cFFFFFF, Bahnschrift
+    Gui, Preview:Font, % LLARS_ThemeFont("s17 Bold cFFFFFF"), Bahnschrift
     Gui, Preview:Add, Text, x26 y20 w990 h32 Center BackgroundTrans, LIVE CODE PREVIEW
-    Gui, Preview:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, Preview:Font, % LLARS_ThemeFont("s11 Norm cFFFFFF"), Segoe UI
     Gui, Preview:Add, Text, x24 y57 w1000 h25 Center BackgroundTrans, Read-only. Changes appear here when steps or setup values change. No code is executed.
-    Gui, Preview:Font, s11 Bold c24324A, Segoe UI
+    Gui, Preview:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
     Gui, Preview:Add, Text, x30 y118 w465 h27 BackgroundTrans, Generated script
     Gui, Preview:Add, Text, x550 y118 w465 h27 BackgroundTrans, Generated setup (Config.ini)
-    Gui, Preview:Font, s10 Norm c24324A, Consolas
+    Gui, Preview:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Consolas
     Gui, Preview:Add, Edit, x30 y150 w484 h401 vGeneratorLiveCodeAHK +HwndGeneratorCodeSourceHwnd ReadOnly +HScroll +VScroll, %sourceText%
     Gui, Preview:Add, Edit, x534 y150 w484 h401 vGeneratorLiveCodeConfig +HwndGeneratorCodeConfigHwnd ReadOnly +HScroll +VScroll, %configText%
-    Gui, Preview:Font, s11 Bold c24324A, Segoe UI
+    Gui, Preview:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
     Gui, Preview:Add, Button, x855 y591 w165 h38 vGeneratorLiveCodeCloseButton gGeneratorPreviewClose, Close
     Gui, Preview:Show, w1050 h647, LLARS Creator - Live Code Preview
     LLARS_VisualFinish("Preview")
@@ -3148,9 +3155,9 @@ Generator_ShowBankingWorkflow()
 	Gui, Banking:New, +OwnDialogs +HwndGeneratorBankingHWND +LabelGeneratorBanking +AlwaysOnTop +OwnerSequence
 	LLARS_VisualPrepare("Banking")
 	LLARS_VisualAccent("Banking", 576)
-	Gui, Banking:Font, s11 Bold c24324A, Segoe UI
+	Gui, Banking:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
 	Gui, Banking:Add, Text, x18 y15 w540 h24, Add Banking Steps
-	Gui, Banking:Font, s10 Norm c24324A, Segoe UI
+	Gui, Banking:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     Gui, Banking:Add, Text, x18 y48 w535 h28, % "Banking type: " . Generator_BankingLabel(GeneratorSequenceFamily)
 	Gui, Banking:Add, Edit, x18 y82 w540 h132 ReadOnly +Wrap vGeneratorBankingPreview
 	Gui, Banking:Add, Button, x18 y234 w145 h32 gGeneratorBankingAdd, Add Bank Steps
@@ -3375,16 +3382,16 @@ Generator_ShowStarterTemplates()
     LLARS_VisualPrepare("Starter", 11)
     LLARS_VisualBanner("Starter", 720, 94)
     LLARS_VisualCard("Starter", 18, 105, 684, 433)
-    Gui, Starter:Font, s17 Bold cFFFFFF, Bahnschrift
+    Gui, Starter:Font, % LLARS_ThemeFont("s17 Bold cFFFFFF"), Bahnschrift
     Gui, Starter:Add, Text, x20 y20 w680 h35 Center BackgroundTrans, PICK A STARTING EXAMPLE
-    Gui, Starter:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, Starter:Font, % LLARS_ThemeFont("s11 Norm cFFFFFF"), Segoe UI
     Gui, Starter:Add, Text, x30 y59 w660 h25 Center BackgroundTrans, Every action can be changed or removed later.
-    Gui, Starter:Font, s11 Bold c24324A, Segoe UI
+    Gui, Starter:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
     Gui, Starter:Add, Text, x33 y120 w650 h25 BackgroundTrans, What do you want to automate?
-    Gui, Starter:Font, s11 Norm c24324A, Segoe UI
+    Gui, Starter:Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
     Gui, Starter:Add, DropDownList, x33 y151 w653 vGeneratorStarterChoice gGeneratorStarterChoiceChanged Choose1, %names%
     Gui, Starter:Add, Edit, x33 y195 w653 h290 vGeneratorStarterPreview ReadOnly +Wrap +VScroll
-    Gui, Starter:Font, s11 Bold c24324A, Segoe UI
+    Gui, Starter:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
     Gui, Starter:Add, Button, x33 y497 w311 h38 gGeneratorStarterLoad, Use This Example
     Gui, Starter:Add, Button, x357 y497 w329 h38 gGeneratorStarterCancel, Cancel
     Gui, Starter:Show, w720 h553, LLARS - Starting Examples
@@ -3830,20 +3837,20 @@ Generator_ShowCreatorHelp(selectedFunction := "")
     else
         Gui, APIHelp:+OwnerSequence
     LLARS_VisualPrepare("APIHelp", 11)
-    Gui, APIHelp:Color, FFFFFF, FFFFFF
+    Gui, APIHelp:Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true)
     LLARS_VisualBanner("APIHelp", 1150, 91)
     LLARS_VisualCard("APIHelp", 16, 104, 1118, 638)
-    Gui, APIHelp:Font, s17 Bold cFFFFFF, Bahnschrift
+    Gui, APIHelp:Font, % LLARS_ThemeFont("s17 Bold cFFFFFF"), Bahnschrift
     Gui, APIHelp:Add, Text, x18 y18 w1114 h34 Center BackgroundTrans, ACTION REFERENCE
-    Gui, APIHelp:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, APIHelp:Font, % LLARS_ThemeFont("s11 Norm cFFFFFF"), Segoe UI
     Gui, APIHelp:Add, Text, x18 y57 w1114 h25 Center BackgroundTrans, Extra details for advanced Creator actions.
-    Gui, APIHelp:Font, s10 Norm c24324A, Segoe UI
+    Gui, APIHelp:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     Gui, APIHelp:Add, Text, x30 y130 w65 h25 BackgroundTrans, Search
     Gui, APIHelp:Add, Edit, x98 y124 w345 h31 vGeneratorCreatorHelpSearch gGeneratorCreatorHelpFilter
     Gui, APIHelp:Add, CheckBox, % "x460 y128 w240 h26 BackgroundTrans vGeneratorCreatorHelpAdvanced gGeneratorCreatorHelpFilter Checked" . GeneratorCreatorHelpAdvanced, Include advanced actions
     Gui, APIHelp:Add, CheckBox, x722 y128 w282 h26 BackgroundTrans vGeneratorCreatorHelpTechnical gGeneratorCreatorHelpFilter, Show technical signatures
     Gui, APIHelp:Add, ListView, x30 y176 w485 h545 +0x8 Grid -Multi vGeneratorCreatorHelpList hwndGeneratorCreatorHelpListHwnd gGeneratorCreatorHelpSelected, Function|Category|Access
-    Gui, APIHelp:Font, s11 Norm c24324A, Segoe UI
+    Gui, APIHelp:Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
     richModule := DllCall("GetModuleHandleW", "WStr", "Msftedit.dll", "Ptr")
     if (!richModule)
         richModule := DllCall("LoadLibraryW", "WStr", "Msftedit.dll", "Ptr")
@@ -3852,10 +3859,10 @@ Generator_ShowCreatorHelp(selectedFunction := "")
     {
         Gui, APIHelp:Add, Custom, ClassRICHEDIT50W x531 y176 w587 h545 +0x844 +VScroll -HScroll hwndGeneratorCreatorHelpDetailsHwnd vGeneratorCreatorHelpDetails
         ; EM_SETBKGNDCOLOR: keep the reference white, consistent with its card.
-        DllCall("SendMessageW", "Ptr", GeneratorCreatorHelpDetailsHwnd, "UInt", 0x443, "Ptr", 0, "Ptr", 0xFFFFFF)
+        DllCall("SendMessageW", "Ptr", GeneratorCreatorHelpDetailsHwnd, "UInt", 0x443, "Ptr", 0, "Ptr", LLARS_ThemeEnabled() ? LLARS_ThemeRef(LLARS_Theme().panel) : 0xFFFFFF)
     }
     else
-        Gui, APIHelp:Add, Edit, x531 y176 w587 h545 ReadOnly +Wrap +VScroll -HScroll BackgroundFFFFFF hwndGeneratorCreatorHelpDetailsHwnd vGeneratorCreatorHelpDetails
+        Gui, APIHelp:Add, Edit, % LLARS_ThemeOptions("x531 y176 w587 h545 ReadOnly +Wrap +VScroll -HScroll BackgroundFFFFFF hwndGeneratorCreatorHelpDetailsHwnd vGeneratorCreatorHelpDetails")
     Gui, APIHelp:Add, Text, x30 y751 w900 h45 +Wrap BackgroundTrans, Select a function once to read its explanation. Advanced actions may require manual AutoHotkey; the regular Builder supports safe no-code actions.
     Gui, APIHelp:Add, Button, x980 y755 w138 h39 gGeneratorCreatorHelpClose, Close
     Generator_RefreshCreatorHelp()
@@ -4117,11 +4124,11 @@ Generator_ShowKeyPicker()
     LLARS_VisualPrepare("KeyPick", 11)
     LLARS_VisualBanner("KeyPick", 800, 91)
     LLARS_VisualCard("KeyPick", 17, 104, 766, 533)
-    Gui, KeyPick:Font, s17 Bold cFFFFFF, Bahnschrift
+    Gui, KeyPick:Font, % LLARS_ThemeFont("s17 Bold cFFFFFF"), Bahnschrift
     Gui, KeyPick:Add, Text, x20 y18 w760 h35 Center BackgroundTrans, CHOOSE A KEY
-    Gui, KeyPick:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, KeyPick:Font, % LLARS_ThemeFont("s11 Norm cFFFFFF"), Segoe UI
     Gui, KeyPick:Add, Text, x22 y58 w756 h25 Center BackgroundTrans, Select a key by name. No AutoHotkey code is needed.
-    Gui, KeyPick:Font, s11 Norm c24324A, Segoe UI
+    Gui, KeyPick:Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
     Gui, KeyPick:Add, Text, x30 y118 w740 h39 +Wrap BackgroundTrans, Type a name (Space, Enter, F5) or browse the categories. Double-click a key to select it.
     Gui, KeyPick:Add, Text, x30 y164 w74 h27 BackgroundTrans, Search
     Gui, KeyPick:Add, Edit, x112 y160 w339 h31 vGeneratorKeyPickerSearch gGeneratorKeyPickerFilterChanged
@@ -4129,7 +4136,7 @@ Generator_ShowKeyPicker()
     Gui, KeyPick:Add, DropDownList, x525 y160 w244 vGeneratorKeyPickerCategory gGeneratorKeyPickerFilterChanged Choose1, All keys|Everyday keys|Letters (A-Z)|Numbers (0-9)|Navigation|Function keys (F1-F24)|Number pad|Modifiers and locks|Media and browser|Other supported keys
     Gui, KeyPick:Add, ListView, x30 y201 w739 h303 vGeneratorKeyPickerList gGeneratorKeyPickerListEvent Grid -Multi, Key to press|Group|AHK v1 key name
     Gui, KeyPick:Add, Text, x30 y517 w738 h46 +Wrap vGeneratorKeyPickerDeliveryHint BackgroundTrans, Select a key to see how LLARS sends it. Use Press Hotkey for combinations; use Click for mouse input.
-    Gui, KeyPick:Font, s11 Bold c24324A, Segoe UI
+    Gui, KeyPick:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
     Gui, KeyPick:Add, Button, x30 y578 w240 h42 gGeneratorKeyPickerUse Default, Use This Key
     Gui, KeyPick:Add, Button, x282 y578 w247 h42 vGeneratorKeyPickerAdvancedButton gGeneratorKeyPickerAdvanced, Unusual Key (Advanced)
     Gui, KeyPick:Add, Button, x570 y578 w199 h42 gGeneratorKeyPickerCancel, Cancel
@@ -4291,9 +4298,9 @@ Generator_OpenActionEditor(editIndex, functionName)
     LLARS_VisualPrepare("ActionEdit", 11)
     LLARS_VisualBanner("ActionEdit", 1000, 106)
     LLARS_VisualCard("ActionEdit", 17, 118, 965, 518)
-    Gui, ActionEdit:Font, s18 Bold cFFFFFF, Bahnschrift
+    Gui, ActionEdit:Font, % LLARS_ThemeFont("s18 Bold cFFFFFF"), Bahnschrift
     Gui, ActionEdit:Add, Text, x20 y14 w960 h35 Center BackgroundTrans, % entry.DisplayName
-    Gui, ActionEdit:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, ActionEdit:Font, % LLARS_ThemeFont("s11 Norm cFFFFFF"), Segoe UI
     Gui, ActionEdit:Add, Text, x35 y54 w930 h46 +Wrap Center BackgroundTrans, % entry.Purpose
 
     hasMore := entry.Parameters.Length() > 4
@@ -4301,13 +4308,13 @@ Generator_OpenActionEditor(editIndex, functionName)
     tabLabels := hasMore ? "1. Step values|2. More values|3. Progress" : "1. Step values|2. Progress"
     if (entry.PreviewKind = "status")
         tabLabels := StrReplace(tabLabels, "Progress", "Preview")
-    Gui, ActionEdit:Font, s11 Bold c24324A, Segoe UI
+    Gui, ActionEdit:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
     Gui, ActionEdit:Add, Tab2, x30 y143 w618 h431 vGeneratorActionEditorTabs, %tabLabels%
 
     GeneratorEditingKeyParamIndex := 0
     GeneratorEditingKeyOriginal := ""
     Gui, ActionEdit:Tab, 1
-    Gui, ActionEdit:Font, s11 Norm c24324A, Segoe UI
+    Gui, ActionEdit:Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
     if (entry.Parameters.Length() = 0)
         Gui, ActionEdit:Add, Text, x54 y212 w552 h65 +Wrap, No values are needed for this step. Use the Progress tab to decide whether to show a status message, then choose Save Step.
     row := 0
@@ -4334,7 +4341,7 @@ Generator_OpenActionEditor(editIndex, functionName)
                 label := "Activity (task or target)"
         }
         rowY := 205 + row * 75
-        Gui, ActionEdit:Font, s11 Bold c24324A, Segoe UI
+        Gui, ActionEdit:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
         if (param.Type = "key_name")
         {
             GeneratorEditingKeyParamIndex := index
@@ -4342,7 +4349,7 @@ Generator_OpenActionEditor(editIndex, functionName)
             label := "Key to press *"
         }
         Gui, ActionEdit:Add, Text, % "x52 y" . (rowY - 30) . " w558 h28 BackgroundTrans", %label%
-        Gui, ActionEdit:Font, s11 Norm c24324A, Segoe UI
+        Gui, ActionEdit:Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
         editOptions := "x52 y" . rowY . " w548 h33 vGeneratorActionParam" . index
         if (entry.PreviewKind = "status")
             editOptions .= " gGeneratorActionEditorPreviewChanged"
@@ -4384,7 +4391,7 @@ Generator_OpenActionEditor(editIndex, functionName)
     }
 
     Gui, ActionEdit:Tab, %progressTab%
-    Gui, ActionEdit:Font, s11 Norm c24324A, Segoe UI
+    Gui, ActionEdit:Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
     if (entry.PreviewKind != "status")
     {
         defaultShow := entry.PerformsInput ? 1 : 0
@@ -4401,9 +4408,9 @@ Generator_OpenActionEditor(editIndex, functionName)
         Gui, ActionEdit:Add, Edit, % "x53 y284 w547 h34 vGeneratorStepProgressStatus gGeneratorActionEditorProgressChanged", %defaultStatus%
         Gui, ActionEdit:Add, Text, x53 y331 w540 h26 BackgroundTrans, Task or target (optional)
         Gui, ActionEdit:Add, Edit, % "x53 y358 w547 h34 vGeneratorStepProgressActivity gGeneratorActionEditorProgressChanged", %defaultActivity%
-        Gui, ActionEdit:Font, s10 Bold c183352, Segoe UI
+        Gui, ActionEdit:Font, % LLARS_ThemeFont("s10 Bold c183352"), Segoe UI
         Gui, ActionEdit:Add, Text, x53 y408 w547 h24 BackgroundTrans, Preview (display only)
-        Gui, ActionEdit:Font, s10 Norm c24324A, Segoe UI
+        Gui, ActionEdit:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
         Gui, ActionEdit:Add, Text, x53 y440 w545 h106 +Wrap vGeneratorStepPreview BackgroundTrans
     }
     else
@@ -4413,14 +4420,14 @@ Generator_OpenActionEditor(editIndex, functionName)
     }
     Gui, ActionEdit:Tab
 
-    Gui, ActionEdit:Font, s13 Bold c183352, Segoe UI
+    Gui, ActionEdit:Font, % LLARS_ThemeFont("s13 Bold c183352"), Segoe UI
     Gui, ActionEdit:Add, Text, x673 y143 w285 h32 BackgroundTrans, FIELD-BY-FIELD HELP
-    Gui, ActionEdit:Font, s11 Norm c24324A, Segoe UI
+    Gui, ActionEdit:Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
     guide := Generator_ActionFieldGuide(entry)
     Gui, ActionEdit:Add, Edit, % "x673 y184 w288 h361 ReadOnly +Wrap +VScroll", %guide%
-    Gui, ActionEdit:Font, s10 Norm c526885, Segoe UI
+    Gui, ActionEdit:Font, % LLARS_ThemeFont("s10 Norm c526885"), Segoe UI
     Gui, ActionEdit:Add, Text, x674 y553 w285 h39 +Wrap BackgroundTrans, A * marks required information. No script runs while editing.
-    Gui, ActionEdit:Font, s11 Bold c24324A, Segoe UI
+    Gui, ActionEdit:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
     Gui, ActionEdit:Add, Button, x32 y590 w274 h40 vGeneratorActionEditorSaveButton gGeneratorActionEditorSave Default, Save Step
     Gui, ActionEdit:Add, Button, x318 y590 w273 h40 gGeneratorActionEditorCancel, Cancel
     Gui, ActionEdit:Add, Button, x603 y590 w357 h40 gGeneratorActionEditorHelp, More Details
@@ -4818,17 +4825,17 @@ Generator_OpenFlowEditor(editIndex)
     LLARS_VisualPrepare("FlowEdit", 11)
     LLARS_VisualBanner("FlowEdit", 490, 91)
     LLARS_VisualCard("FlowEdit", 17, 105, 456, 239)
-    Gui, FlowEdit:Font, s16 Bold cFFFFFF, Bahnschrift
+    Gui, FlowEdit:Font, % LLARS_ThemeFont("s16 Bold cFFFFFF"), Bahnschrift
     Gui, FlowEdit:Add, Text, x16 y19 w458 h33 Center BackgroundTrans, REPEAT OR DECIDE
-    Gui, FlowEdit:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, FlowEdit:Font, % LLARS_ThemeFont("s11 Norm cFFFFFF"), Segoe UI
     Gui, FlowEdit:Add, Text, x22 y57 w446 h24 Center BackgroundTrans, Choose how your script repeats or branches.
-    Gui, FlowEdit:Font, s11 Norm c24324A, Segoe UI
+    Gui, FlowEdit:Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
     Gui, FlowEdit:Add, Text, x32 y129 w124 h25 BackgroundTrans, Rule
     Gui, FlowEdit:Add, DropDownList, x168 y123 w284 vGeneratorFlowType gGeneratorFlowTypeChanged, Repeat N Times|Repeat Forever|Else|End Block|Break|Continue
     Gui, FlowEdit:Add, Text, x32 y178 w124 h26 vGeneratorFlowCountLabel BackgroundTrans, Number of times
     Gui, FlowEdit:Add, Edit, x168 y174 w284 h31 vGeneratorFlowCount, %flowCount%
     Gui, FlowEdit:Add, Text, x32 y218 w420 h77 +Wrap vGeneratorFlowExplanation BackgroundTrans, Choose a rule to see where it belongs in your list of steps.
-    Gui, FlowEdit:Font, s11 Bold c24324A, Segoe UI
+    Gui, FlowEdit:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
     Gui, FlowEdit:Add, Button, x32 y298 w205 h38 gGeneratorFlowEditorSave, Save Rule
     Gui, FlowEdit:Add, Button, x248 y298 w204 h38 gGeneratorFlowEditorCancel, Cancel
     GuiControl, FlowEdit:ChooseString, GeneratorFlowType, %flowType%
@@ -4945,12 +4952,12 @@ Generator_OpenCustomEditor(editIndex)
 	Gui, CustomEdit:New, +OwnDialogs +HwndGeneratorCustomEditorHWND +LabelGeneratorCustomEditor +AlwaysOnTop +OwnerSequence
 	LLARS_VisualPrepare("CustomEdit")
 	LLARS_VisualAccent("CustomEdit", 600)
-	Gui, CustomEdit:Font, s11 Bold c24324A, Segoe UI
+	Gui, CustomEdit:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
 	Gui, CustomEdit:Add, Text, x15 y12 w570 h28 Center, Custom AHK Block
-	Gui, CustomEdit:Font, s10 Norm c24324A, Segoe UI
+	Gui, CustomEdit:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 	Gui, CustomEdit:Add, Text, x20 y48 w560 h42, Advanced escape hatch: this code is inserted verbatim. LLARS cannot fully validate arbitrary AutoHotkey, so review the generated preview before creating the script.
 	Gui, CustomEdit:Add, Edit, x20 y96 w560 h280 vGeneratorCustomCode WantTab -Wrap, %code%
-	Gui, CustomEdit:Font, s10 Bold c24324A, Segoe UI
+	Gui, CustomEdit:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 	Gui, CustomEdit:Add, Button, x172 y392 w110 h32 gGeneratorCustomEditorSave, Save
 	Gui, CustomEdit:Add, Button, x312 y392 w110 h32 gGeneratorCustomEditorCancel, Cancel
 	Gui, CustomEdit:Show, w600 h442, LLARS Custom AHK
@@ -5398,13 +5405,13 @@ Generator_ShowRunOrder()
     LLARS_VisualPrepare("RunOrder", 11)
     LLARS_VisualBanner("RunOrder", 910, 91)
     LLARS_VisualCard("RunOrder", 17, 106, 876, 517)
-    Gui, RunOrder:Font, s17 Bold cFFFFFF, Bahnschrift
+    Gui, RunOrder:Font, % LLARS_ThemeFont("s17 Bold cFFFFFF"), Bahnschrift
     Gui, RunOrder:Add, Text, x25 y18 w860 h33 Center BackgroundTrans, WHAT YOUR SCRIPT DOES
-    Gui, RunOrder:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, RunOrder:Font, % LLARS_ThemeFont("s11 Norm cFFFFFF"), Segoe UI
     Gui, RunOrder:Add, Text, x25 y56 w860 h26 Center BackgroundTrans, Follow the steps in order. Waits delay the next action.
-    Gui, RunOrder:Font, s11 Norm c24324A, Segoe UI
+    Gui, RunOrder:Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
     Gui, RunOrder:Add, Edit, x30 y127 w850 h433 +HwndGeneratorRunOrderEditHwnd ReadOnly +Wrap +VScroll, %explanation%
-    Gui, RunOrder:Font, s11 Bold c24324A, Segoe UI
+    Gui, RunOrder:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
     Gui, RunOrder:Add, Button, x700 y571 w180 h39 vGeneratorRunOrderCloseButton gGeneratorRunOrderClose, Close
     Gui, RunOrder:Show, w910 h628, LLARS - Run Order
     LLARS_VisualFinish("RunOrder")
@@ -5957,14 +5964,14 @@ Generator_ShowConfigManager()
     LLARS_VisualPrepare("ConfigMgr", 11)
     LLARS_VisualBanner("ConfigMgr", 820, 92)
     LLARS_VisualCard("ConfigMgr", 16, 105, 788, 579)
-    Gui, ConfigMgr:Font, s17 Bold cFFFFFF, Bahnschrift
+    Gui, ConfigMgr:Font, % LLARS_ThemeFont("s17 Bold cFFFFFF"), Bahnschrift
     Gui, ConfigMgr:Add, Text, x24 y17 w772 h34 Center BackgroundTrans, SAVED SETUP VALUES
-    Gui, ConfigMgr:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, ConfigMgr:Font, % LLARS_ThemeFont("s11 Norm cFFFFFF"), Segoe UI
     Gui, ConfigMgr:Add, Text, x24 y56 w772 h24 Center BackgroundTrans, Locations, colors, hotkeys and waits needed by your script.
-    Gui, ConfigMgr:Font, s11 Norm c24324A, Segoe UI
+    Gui, ConfigMgr:Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
     Gui, ConfigMgr:Add, Text, x30 y119 w758 h52 +Wrap BackgroundTrans, Select a value to edit it. For waits, enter SECONDS (2 means 2 seconds). LLARS stores milliseconds for you. Missing values can be added using Add Missing Values.
     Gui, ConfigMgr:Add, ListView, x30 y175 w758 h278 vGeneratorConfigList Grid -Multi gGeneratorConfigSelected, Name|Kind|Source|Status|Used by steps
-    Gui, ConfigMgr:Font, s10 Bold c24324A, Segoe UI
+    Gui, ConfigMgr:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
     ; Keep destructive actions and the Close action at consistent sizes.
     ; Two balanced action rows avoid seven uneven, cramped buttons.
     Gui, ConfigMgr:Add, Button, x30 y473 w176 h40 gGeneratorConfigAdd, Add Value
@@ -5974,7 +5981,7 @@ Generator_ShowConfigManager()
     Gui, ConfigMgr:Add, Button, x30 y524 w240 h40 gGeneratorConfigCreateMissing, Add Missing Values
     Gui, ConfigMgr:Add, Button, x289 y524 w240 h40 gGeneratorConfigImport, Import Config
     Gui, ConfigMgr:Add, Button, x548 y524 w240 h40 gGeneratorConfigClose, Close
-    Gui, ConfigMgr:Font, s10 Norm c24324A, Segoe UI
+    Gui, ConfigMgr:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     Gui, ConfigMgr:Add, Text, x30 y581 w750 h24 BackgroundTrans, Used by — select a value to see its steps and parameters
     Gui, ConfigMgr:Add, Text, x30 y608 w750 h48 +Wrap BackgroundTrans vGeneratorConfigUsedByDetail, Select a value to see its consuming steps.
     Generator_RefreshConfigManager()
@@ -6265,14 +6272,14 @@ Generator_OpenConfigEditor(configKey := "")
 
 	Gui, ConfigEdit:New, +OwnDialogs +HwndGeneratorConfigEditorHWND +LabelGeneratorConfigEditor +AlwaysOnTop +OwnerConfigMgr
     LLARS_VisualPrepare("ConfigEdit", 11)
-    Gui, ConfigEdit:Color, F2F6FA, FFFFFF
+    Gui, ConfigEdit:Color, % LLARS_ThemeWindow("F2F6FA"), % LLARS_ThemeWindow("FFFFFF",true)
     LLARS_VisualBanner("ConfigEdit", 550, 89)
     LLARS_VisualCard("ConfigEdit", 14, 102, 522, 536)
-    Gui, ConfigEdit:Font, s16 Bold cFFFFFF, Bahnschrift
+    Gui, ConfigEdit:Font, % LLARS_ThemeFont("s16 Bold cFFFFFF"), Bahnschrift
     Gui, ConfigEdit:Add, Text, x15 y16 w520 h33 Center BackgroundTrans, EDIT A SETUP VALUE
-    Gui, ConfigEdit:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, ConfigEdit:Font, % LLARS_ThemeFont("s11 Norm cFFFFFF"), Segoe UI
     Gui, ConfigEdit:Add, Text, x20 y55 w510 h25 Center BackgroundTrans, Fill in what LLARS needs to perform this step.
-    Gui, ConfigEdit:Font, s11 Norm c24324A, Segoe UI
+    Gui, ConfigEdit:Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
 	Gui, ConfigEdit:Add, Text, x20 y129 w130 h22 BackgroundTrans, Value name
 	nameOptions := IsObject(section) ? "ReadOnly" : ""
 	Gui, ConfigEdit:Add, Edit, % "x160 y125 w360 h25 vGeneratorConfigSectionName " . nameOptions, %sectionName%
@@ -6298,7 +6305,7 @@ Generator_OpenConfigEditor(configKey := "")
     GuiControl, ConfigEdit:Choose, GeneratorConfigUnitsChoice, 1
     Gui, ConfigEdit:Add, Text, x20 y475 w500 h60 +Wrap BackgroundTrans vGeneratorConfigTimingHint,
     Gui, ConfigEdit:Add, Text, x20 y542 w500 h40 +Wrap BackgroundTrans vGeneratorConfigPurpose,
-	Gui, ConfigEdit:Font, s10 Bold c24324A, Segoe UI
+	Gui, ConfigEdit:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 	Gui, ConfigEdit:Add, Button, x150 y592 w110 h32 gGeneratorConfigEditorSave, Save Value
 	Gui, ConfigEdit:Add, Button, x290 y592 w110 h32 gGeneratorConfigEditorCancel, Cancel
 	values := IsObject(section) ? section.Values : ""
@@ -6894,13 +6901,13 @@ Generator_ShowSetupRequirements()
     LLARS_VisualPrepare("Requirements", 11)
     LLARS_VisualBanner("Requirements", 680, 96)
     LLARS_VisualCard("Requirements", 16, 109, 648, 380)
-    Gui, Requirements:Font, s17 Bold cFFFFFF, Bahnschrift
+    Gui, Requirements:Font, % LLARS_ThemeFont("s17 Bold cFFFFFF"), Bahnschrift
     Gui, Requirements:Add, Text, x24 y19 w632 h34 Center BackgroundTrans, WHAT DOES MY SCRIPT NEED?
-    Gui, Requirements:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, Requirements:Font, % LLARS_ThemeFont("s11 Norm cFFFFFF"), Segoe UI
     Gui, Requirements:Add, Text, x22 y59 w636 h25 Center BackgroundTrans, Required setup, in plain English
-    Gui, Requirements:Font, s11 Norm c24324A, Segoe UI
+    Gui, Requirements:Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
     Gui, Requirements:Add, Edit, x36 y131 w608 h279 ReadOnly +Wrap +VScroll -Tabstop vGeneratorRequirementsText, %detail%
-    Gui, Requirements:Font, s11 Bold c24324A, Segoe UI
+    Gui, Requirements:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
     Gui, Requirements:Add, Button, x36 y433 w295 h40 gGeneratorRequirementsEdit, Edit Setup Values
     Gui, Requirements:Add, Button, x346 y433 w298 h40 gGeneratorRequirementsClose, Close
     Gui, Requirements:Show, w680 h507, LLARS - What Do I Need?
@@ -7804,32 +7811,32 @@ Generator_ShowRuntimeEstimate()
     LLARS_VisualPrepare("RuntimeEstimate", 11)
     LLARS_VisualBanner("RuntimeEstimate", 860, 91)
     LLARS_VisualCard("RuntimeEstimate", 16, 106, 828, 566)
-    Gui, RuntimeEstimate:Font, s17 Bold cFFFFFF, Bahnschrift
+    Gui, RuntimeEstimate:Font, % LLARS_ThemeFont("s17 Bold cFFFFFF"), Bahnschrift
     Gui, RuntimeEstimate:Add, Text, x20 y17 w820 h34 Center BackgroundTrans, RUNTIME ESTIMATE
-    Gui, RuntimeEstimate:Font, s11 Norm cFFFFFF, Segoe UI
+    Gui, RuntimeEstimate:Font, % LLARS_ThemeFont("s11 Norm cFFFFFF"), Segoe UI
     Gui, RuntimeEstimate:Add, Text, x25 y56 w810 h24 Center BackgroundTrans, Understand the known waits in your RunCount script.
 
-    Gui, RuntimeEstimate:Font, s11 Bold c24324A, Segoe UI
+    Gui, RuntimeEstimate:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
     Gui, RuntimeEstimate:Add, Text, x30 y122 w550 h30 BackgroundTrans, How many times will the script repeat?
-    Gui, RuntimeEstimate:Font, s11 Norm c24324A, Segoe UI
+    Gui, RuntimeEstimate:Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
     Gui, RuntimeEstimate:Add, Edit, x635 y117 w173 h33 vGeneratorRuntimeEstimateRuns Number gGeneratorRuntimeEstimateChanged, %GeneratorRuntimeEstimateRuns%
-    Gui, RuntimeEstimate:Font, s10 Norm c526885, Segoe UI
+    Gui, RuntimeEstimate:Font, % LLARS_ThemeFont("s10 Norm c526885"), Segoe UI
     Gui, RuntimeEstimate:Add, Text, x30 y153 w778 h24 BackgroundTrans, This is planning for saved waits, not a prediction of total game time.
     LLARS_VisualDivider("RuntimeEstimate", 30, 180, 778)
 
-    Gui, RuntimeEstimate:Font, s12 Bold c183352, Segoe UI
+    Gui, RuntimeEstimate:Font, % LLARS_ThemeFont("s12 Bold c183352"), Segoe UI
     Gui, RuntimeEstimate:Add, Text, x30 y192 w778 h27 BackgroundTrans, KNOWN WAIT TIME
-    Gui, RuntimeEstimate:Font, s11 Bold c24324A, Segoe UI
+    Gui, RuntimeEstimate:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
     Gui, RuntimeEstimate:Add, Text, x32 y222 w340 h24 BackgroundTrans, ONE ITERATION
     Gui, RuntimeEstimate:Add, Text, x428 y222 w375 h24 vGeneratorRuntimeEstimateTotalLabel BackgroundTrans, ALL 10 ITERATIONS
-    Gui, RuntimeEstimate:Font, s10 Norm c526885, Segoe UI
+    Gui, RuntimeEstimate:Font, % LLARS_ThemeFont("s10 Norm c526885"), Segoe UI
     Gui, RuntimeEstimate:Add, Text, x32 y252 w86 h22 BackgroundTrans, Minimum
     Gui, RuntimeEstimate:Add, Text, x32 y278 w86 h22 BackgroundTrans, Midpoint
     Gui, RuntimeEstimate:Add, Text, x32 y304 w86 h22 BackgroundTrans, Maximum
     Gui, RuntimeEstimate:Add, Text, x428 y252 w86 h22 BackgroundTrans, Minimum
     Gui, RuntimeEstimate:Add, Text, x428 y278 w86 h22 BackgroundTrans, Midpoint
     Gui, RuntimeEstimate:Add, Text, x428 y304 w86 h22 BackgroundTrans, Maximum
-    Gui, RuntimeEstimate:Font, s11 Bold c24324A, Segoe UI
+    Gui, RuntimeEstimate:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
     Gui, RuntimeEstimate:Add, Text, x129 y249 w243 h23 vGeneratorRuntimeEstimateLoopMin BackgroundTrans, —
     Gui, RuntimeEstimate:Add, Text, x129 y275 w243 h23 vGeneratorRuntimeEstimateLoopMid BackgroundTrans, —
     Gui, RuntimeEstimate:Add, Text, x129 y301 w243 h23 vGeneratorRuntimeEstimateLoopMax BackgroundTrans, —
@@ -7838,16 +7845,16 @@ Generator_ShowRuntimeEstimate()
     Gui, RuntimeEstimate:Add, Text, x529 y301 w274 h23 vGeneratorRuntimeEstimateTotalMax BackgroundTrans, —
     LLARS_VisualDivider("RuntimeEstimate", 30, 333, 778)
 
-    Gui, RuntimeEstimate:Font, s12 Bold c183352, Segoe UI
+    Gui, RuntimeEstimate:Font, % LLARS_ThemeFont("s12 Bold c183352"), Segoe UI
     Gui, RuntimeEstimate:Add, Text, x30 y344 w778 h27 BackgroundTrans, WAITS INCLUDED IN THIS PLAN
-    Gui, RuntimeEstimate:Font, s10 Norm c24324A, Segoe UI
+    Gui, RuntimeEstimate:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     Gui, RuntimeEstimate:Add, ListView, x30 y375 w778 h152 vGeneratorRuntimeEstimateWaitList Grid -Multi -SortHdr, Saved wait / break|Count per loop|Minimum each|Maximum each
-    Gui, RuntimeEstimate:Font, s10 Bold c183352, Segoe UI
+    Gui, RuntimeEstimate:Font, % LLARS_ThemeFont("s10 Bold c183352"), Segoe UI
     Gui, RuntimeEstimate:Add, Text, x30 y535 w778 h40 +Wrap vGeneratorRuntimeEstimateStatus BackgroundTrans, Select a repeat count to see your wait-time estimate.
     LLARS_VisualDivider("RuntimeEstimate", 30, 581, 778)
-    Gui, RuntimeEstimate:Font, s10 Norm c526885, Segoe UI
+    Gui, RuntimeEstimate:Font, % LLARS_ThemeFont("s10 Norm c526885"), Segoe UI
     Gui, RuntimeEstimate:Add, Text, x30 y588 w778 h37 +Wrap BackgroundTrans, Excludes clicks, game responses, retries, OS delays and optional random breaks. Conditional or unbounded paths cannot have a guaranteed runtime.
-    Gui, RuntimeEstimate:Font, s11 Bold c24324A, Segoe UI
+    Gui, RuntimeEstimate:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
     Gui, RuntimeEstimate:Add, Button, x650 y631 w158 h34 vGeneratorRuntimeEstimateCloseButton gGeneratorRuntimeEstimateClose, Close
     Gui, RuntimeEstimate:Show, w860 h683, LLARS - Runtime Estimate
     LLARS_VisualFinish("RuntimeEstimate")

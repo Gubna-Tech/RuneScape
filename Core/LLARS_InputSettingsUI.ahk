@@ -18,19 +18,19 @@ if (LLARS_InputSettingsContext != "Launcher")
 Gui 21: Destroy
 Gui 21: +AlwaysOnTop +OwnDialogs +LastFound -ToolWindow +E0x40000 -caption +HwndLLARSInputSettingsGuiHwnd
 LLARS_VisualPrepare("21")
-Gui 21: Color, FFFFFF, FFFFFF
+Gui 21: Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true)
 LLARS_VisualModalHeader("21", 500, "Input Settings")
-Gui 21: Font, s10 Norm c24324A, Segoe UI
-Gui 21: Font, s10 Bold cB91C1C, Segoe UI
+Gui 21: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
+Gui 21: Font, % LLARS_ThemeFont("s10 Bold cB91C1C"), Segoe UI
 Gui 21: Add, Text, BackgroundTrans x20 y96 w460 h42 Center vInputSafetyStatus, Checking AHI safety status...
-Gui 21: Font, s10 Norm c24324A, Segoe UI
-Gui 21: Font, s10 Bold c24324A, Segoe UI
+Gui 21: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
+Gui 21: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui 21: Add, Text, BackgroundTrans x20 y144 w460 h20 Center, Current Input Status
 Gui 21: Add, Text, BackgroundTrans x15 y169 w470 h20 Center vInputBackendStatus
 Gui 21: Add, Text, BackgroundTrans x15 y193 w470 h20 Center vInputActiveStatus
 Gui 21: Add, Text, BackgroundTrans x15 y217 w470 h20 Center vInputDriverStatus
 Gui 21: Add, Text, x12 y243 w476 h2 0x10
-Gui 21: Font, s10 Norm c24324A, Segoe UI
+Gui 21: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui 21: Add, Text, BackgroundTrans x20 y254 w460 h20 vInputMouseRoute
 Gui 21: Add, Text, BackgroundTrans x20 y278 w460 h20 vInputKeyboardRoute
 Gui 21: Add, Text, BackgroundTrans x20 y302 w460 h20 vInputLastMouse
@@ -38,7 +38,7 @@ Gui 21: Add, Text, BackgroundTrans x20 y326 w460 h20 vInputLastKeyboard
 Gui 21: Add, Text, BackgroundTrans x20 y350 w460 h20 vInputStartupTiming
 Gui 21: Add, Text, BackgroundTrans x20 y374 w460 h20 vInputFallbackStatus
 Gui 21: Add, Text, x12 y402 w476 h2 0x10
-Gui 21: Font, s10 Bold c24324A, Segoe UI
+Gui 21: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui 21: Add, Button, x20 y414 w220 h31 gInputTestAHI, Test AHI
 Gui 21: Add, Button, x260 y414 w220 h31 gInputEnableAHI, Enable / Repair AHI
 Gui 21: Add, Button, x20 y450 w220 h31 gInputUseStandard, Use Standard AutoHotkey

@@ -96,11 +96,11 @@ LLARS_GUIBase(scriptName, hwnd, mode := "setup")
     ; A single original background is shared by the content and title area.
     ; Its layer is added before the live, accessible native controls.
     LLARS_VisualDashboard("1", mode)
-    Gui, Font, s20 Bold cFFFFFF, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s20 Bold cFFFFFF"), Segoe UI
     Gui, Add, Text, Center x28 y3 w377 h34 BackgroundTrans, LLARS
-    Gui, Font, s9 Bold cD6E5F8, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s9 Bold cD6E5F8"), Segoe UI
     Gui, Add, Text, Center x28 y35 w377 h30 +0x200 BackgroundTrans, Local Library of Automated Routines and Scripts
-    Gui, Font, s13 Bold cFFFFFF, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s13 Bold cFFFFFF"), Segoe UI
     titleHeight := LLARS_GUIHeaderTextHeight(scriptName, 377)
     titleY := (titleHeight > 26) ? 59 : 64
     Gui, Add, Text, % "Center x28 y" . titleY . " w377 h" . titleHeight . " BackgroundTrans", %scriptName%
@@ -114,7 +114,7 @@ LLARS_GUISection(caption, x, y, width := 325)
         LLARS_GUIRuntimeSection(caption, x, y, width)
         return
     }
-    Gui, Font, s9 Bold c4E6382, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s9 Bold c4E6382"), Segoe UI
     Gui, Add, Text, % "x" . Round(x * 432 / 468) . " y" . LLARS_GUISetupY(y) . " w" . Round(width * 432 / 468) . " h18 BackgroundTrans", %caption%
 }
 
@@ -127,7 +127,7 @@ LLARS_GUIActions(active := false)
         return
     }
     ; The buttons are self-explanatory; omit the redundant Actions caption.
-    Gui, Font, s10 Norm c20334E, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c20334E"), Segoe UI
     Gui, Add, Button, x33 y131 w175 h36 gStart, Start
     Gui, Add, Button, x222 y131 w175 h36 gInfo, Information
     if (active)
@@ -155,23 +155,23 @@ LLARS_GUIActivity(y, mode := "initial")
     }
     global ScriptGreen, State1, ScriptBlue, ScriptRed, State3, State2
     LLARS_GUISection("CURRENT ACTIVITY", 39, y+13)
-    Gui, Font, s9 Bold c70829C, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s9 Bold c70829C"), Segoe UI
     Gui, Add, Text, % "x315 y" . LLARS_GUISetupY(y+14) . " w83 h19 Right BackgroundTrans", STATUS
-    Gui, Font, s11 Bold c20334E, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s11 Bold c20334E"), Segoe UI
     controlY := LLARS_GUISetupY(y+45)
     if (mode = "running")
     {
         Gui, Add, Text, % "x34 y" . controlY . " w220 h24 +0x4000 vScriptGreen BackgroundTrans"
-        Gui, Font, s11 Bold c128C79, Segoe UI
+        Gui, Font, % LLARS_ThemeFont("s11 Bold c128C79"), Segoe UI
         Gui, Add, Text, % "x258 y" . controlY . " w140 h24 Right +0x4000 vState1 BackgroundTrans"
-        Gui, Font, s11 Bold c20334E, Segoe UI
+        Gui, Font, % LLARS_ThemeFont("s11 Bold c20334E"), Segoe UI
     }
     Gui, Add, Text, % "x34 y" . controlY . " w220 h24 +0x4000 vScriptBlue BackgroundTrans"
-    Gui, Font, s11 Bold c3676E8, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s11 Bold c3676E8"), Segoe UI
     Gui, Add, Text, % "x258 y" . controlY . " w140 h24 Right +0x4000 vState3 BackgroundTrans"
-    Gui, Font, s11 Bold c20334E, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s11 Bold c20334E"), Segoe UI
     Gui, Add, Text, % "x34 y" . controlY . " w220 h24 +0x4000 vScriptRed BackgroundTrans"
-    Gui, Font, s11 Bold cEF4444, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s11 Bold cEF4444"), Segoe UI
     Gui, Add, Text, % "x258 y" . controlY . " w140 h24 Right +0x4000 vState2 BackgroundTrans"
 }
 
@@ -216,13 +216,13 @@ LLARS_CreateMainGUI()
     LLARS_GUIActions(false)
 
     LLARS_GUISection("SETUP CHECKLIST", 39, 332)
-    Gui, Font, s10 Bold c253650, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c253650"), Segoe UI
     Gui, Add, Text, x36 y295 w209 h23 vConfigStatusHotkeysLabel gSetupStatusHotkeys BackgroundTrans, Hotkeys
     Gui, Add, Text, x36 y322 w209 h23 vConfigStatusCoordinatesLabel gSetupStatusCoordinates BackgroundTrans, Coordinates
     Gui, Add, Text, x36 y349 w209 h23 vConfigStatusColorsLabel gSetupStatusColors BackgroundTrans, Colors
     Gui, Add, Text, x36 y376 w209 h23 vConfigStatusTimerLabel gSetupStatusTimer BackgroundTrans, Timer
     Gui, Add, Text, x36 y403 w209 h23 vConfigStatusScriptConfigLabel gSetupStatusScriptConfig BackgroundTrans, Script Config
-    Gui, Font, s10 Bold c2868D9, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c2868D9"), Segoe UI
     Gui, Add, Text, x252 y295 w146 h23 Right +0x4000 vConfigStatusHotkeys gSetupStatusHotkeys BackgroundTrans, Checking
     Gui, Add, Text, x252 y322 w146 h23 Right +0x4000 vConfigStatusCoordinates gSetupStatusCoordinates BackgroundTrans, Checking
     Gui, Add, Text, x252 y349 w146 h23 Right +0x4000 vConfigStatusColors gSetupStatusColors BackgroundTrans, Checking
@@ -271,9 +271,9 @@ LLARS_CreateRunCountGUI()
     for i, metric in metrics
     {
         ry := 321 + 31*(i-1)
-        Gui, Font, s10 Bold c253650, Segoe UI
+        Gui, Font, % LLARS_ThemeFont("s10 Bold c253650"), Segoe UI
         Gui, Add, Text, % "x" . LLARS_GUIRuntimeSize(39) . " y" . LLARS_GUIRuntimeY(ry) . " w" . LLARS_GUIRuntimeSize(220) . " h" . LLARS_GUIRuntimeControlHeight(24) . " BackgroundTrans", % metric.name
-        Gui, Font, s11 Bold c22334A, Segoe UI
+        Gui, Font, % LLARS_ThemeFont("s11 Bold c22334A"), Segoe UI
         Gui, Add, Text, % "x" . LLARS_GUIRuntimeSize(265) . " y" . LLARS_GUIRuntimeY(ry) . " w" . LLARS_GUIRuntimeSize(166) . " h" . LLARS_GUIRuntimeControlHeight(24) . " Right +0x4000 v" . metric.id . " BackgroundTrans"
     }
     LLARS_GUIActivity(475, "running")
@@ -301,9 +301,9 @@ LLARS_CreateTimerGUI()
     LLARS_GUIBase(name, LLARSMainGuiHwnd, "timer")
     LLARS_GUIActions(true)
     ; The title and countdown share one centered content column.
-    Gui, Font, s9 Bold c4E6382, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s9 Bold c4E6382"), Segoe UI
     Gui, Add, Text, % "x" . LLARS_GUIRuntimeSize(39) . " y" . LLARS_GUIRuntimeY(287) . " w" . LLARS_GUIRuntimeSize(390) . " h" . LLARS_GUIRuntimeControlHeight(18) . " Center BackgroundTrans", TIME REMAINING
-    Gui, Font, s16 Bold c22334A, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s16 Bold c22334A"), Segoe UI
     ; Center the remaining-time value within its section of the unified card.
     Gui, Add, Text, % "x" . LLARS_GUIRuntimeSize(39) . " y" . LLARS_GUIRuntimeY(321) . " w" . LLARS_GUIRuntimeSize(390) . " h" . LLARS_GUIRuntimeControlHeight(34) . " Center vTimerCount BackgroundTrans"
     LLARS_GUIActivity(377, "initial")
@@ -346,11 +346,11 @@ LLARS_GUIRuntimeBase(scriptName, hwnd, mode)
     LLARS_VisualPrepare("1", 10)
     LLARS_VisualDashboard("1", mode)
     x := LLARS_GUIRuntimeSize(30), w := LLARS_GUIRuntimeSize(408)
-    Gui, Font, s20 Bold cFFFFFF, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s20 Bold cFFFFFF"), Segoe UI
     Gui, Add, Text, % "Center x" . x . " y3 w" . w . " h" . LLARS_GUIRuntimeControlHeight(34) . " BackgroundTrans", LLARS
-    Gui, Font, s9 Bold cD6E5F8, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s9 Bold cD6E5F8"), Segoe UI
     Gui, Add, Text, % "Center x" . x . " y35 w" . w . " h" . LLARS_GUIRuntimeControlHeight(30) . " +0x200 BackgroundTrans", Local Library of Automated Routines and Scripts
-    Gui, Font, s13 Bold cFFFFFF, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s13 Bold cFFFFFF"), Segoe UI
     titleHeight := LLARS_GUIHeaderTextHeight(scriptName, w)
     titleY := (titleHeight > 26) ? 59 : 64
     Gui, Add, Text, % "Center x" . x . " y" . titleY . " w" . w . " h" . titleHeight . " BackgroundTrans", %scriptName%
@@ -358,7 +358,7 @@ LLARS_GUIRuntimeBase(scriptName, hwnd, mode)
 
 LLARS_GUIRuntimeSection(caption, x, y, width := 325)
 {
-    Gui, Font, s9 Bold c4E6382, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s9 Bold c4E6382"), Segoe UI
     Gui, Add, Text, % "x" . LLARS_GUIRuntimeSize(x) . " y" . LLARS_GUIRuntimeY(y) . " w" . LLARS_GUIRuntimeSize(width) . " h" . LLARS_GUIRuntimeControlHeight(18) . " BackgroundTrans", %caption%
 }
 
@@ -366,7 +366,7 @@ LLARS_GUIRuntimeActions()
 {
     global LLARSRunPauseButton
     ; Removing the redundant label keeps the full button grid and its hotkeys.
-    Gui, Font, s10 Norm c20334E, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c20334E"), Segoe UI
     left := LLARS_GUIRuntimeSize(36), right := LLARS_GUIRuntimeSize(240)
     top := LLARS_GUIRuntimeY(175) + 2, bottom := LLARS_GUIRuntimeY(216) + 2
     width := LLARS_GUIRuntimeSize(190), topH := LLARS_GUIRuntimeControlHeight(36), bottomH := LLARS_GUIRuntimeControlHeight(35)
@@ -380,26 +380,26 @@ LLARS_GUIRuntimeActivity(y, mode := "initial")
 {
     global ScriptGreen, State1, ScriptBlue, ScriptRed, State3, State2
     LLARS_GUIRuntimeSection("CURRENT ACTIVITY", 39, y+13)
-    Gui, Font, s9 Bold c70829C, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s9 Bold c70829C"), Segoe UI
     Gui, Add, Text, % "x" . LLARS_GUIRuntimeSize(341) . " y" . LLARS_GUIRuntimeY(y+14) . " w" . LLARS_GUIRuntimeSize(90) . " h" . LLARS_GUIRuntimeControlHeight(19) . " Right BackgroundTrans", STATUS
     nameX := LLARS_GUIRuntimeSize(37), nameW := LLARS_GUIRuntimeSize(184)
     stateX := LLARS_GUIRuntimeSize(224), stateW := LLARS_GUIRuntimeSize(206)
     textY := LLARS_GUIRuntimeY(y+45) + 4, textH := LLARS_GUIRuntimeControlHeight(24)
-    Gui, Font, s11 Bold c20334E, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s11 Bold c20334E"), Segoe UI
     if (mode = "running")
     {
         Gui, Add, Text, % "x" . nameX . " y" . textY . " w" . nameW . " h" . textH . " +0x4000 vScriptGreen BackgroundTrans"
         runningColor := "128C79"
-        Gui, Font, % "s11 Bold c" . runningColor, Segoe UI
+        Gui, Font, % LLARS_ThemeFont("s11 Bold c" . runningColor), Segoe UI
         Gui, Add, Text, % "x" . stateX . " y" . textY . " w" . stateW . " h" . textH . " Right +0x4000 vState1 BackgroundTrans"
-        Gui, Font, s11 Bold c20334E, Segoe UI
+        Gui, Font, % LLARS_ThemeFont("s11 Bold c20334E"), Segoe UI
     }
     Gui, Add, Text, % "x" . nameX . " y" . textY . " w" . nameW . " h" . textH . " +0x4000 vScriptBlue BackgroundTrans"
-    Gui, Font, s11 Bold c3676E8, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s11 Bold c3676E8"), Segoe UI
     Gui, Add, Text, % "x" . stateX . " y" . textY . " w" . stateW . " h" . textH . " Right +0x4000 vState3 BackgroundTrans"
-    Gui, Font, s11 Bold c20334E, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s11 Bold c20334E"), Segoe UI
     Gui, Add, Text, % "x" . nameX . " y" . textY . " w" . nameW . " h" . textH . " +0x4000 vScriptRed BackgroundTrans"
-    Gui, Font, s11 Bold cEF4444, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s11 Bold cEF4444"), Segoe UI
     Gui, Add, Text, % "x" . stateX . " y" . textY . " w" . stateW . " h" . textH . " Right +0x4000 vState2 BackgroundTrans"
 }
 

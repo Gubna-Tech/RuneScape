@@ -8,6 +8,7 @@
 
 ; Loads the shared monotonic/run timing layer.
 #Include %A_LineFile%\..\LLARS_Timing.ahk
+#Include %A_LineFile%\..\LLARS_Movement.ahk
 
 ; Loads the authoritative configuration subsystem.
 #Include %A_LineFile%\..\LLARS_Config.ahk

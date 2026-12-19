@@ -44,7 +44,7 @@ LLARS_TimerSetupShow()
     LLARS_VisualPrepare("TimerSetup")
     LLARS_VisualModalHeader("TimerSetup", 460, "Timer Settings")
     LLARS_VisualCard("TimerSetup", 14, 84, 432, 265)
-    Gui, TimerSetup:Font, s11 Norm c24324A, Segoe UI
+    Gui, TimerSetup:Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
     Gui, TimerSetup:Add, Text, x32 y99 w396 h25 BackgroundTrans, Choose a timer from this script's configuration:
     names := ""
     for _, section in LLARS_TIMER_SECTIONS
@@ -54,9 +54,9 @@ LLARS_TimerSetupShow()
     Gui, TimerSetup:Add, Text, x238 y177 w190 h24 BackgroundTrans, Maximum (milliseconds)
     Gui, TimerSetup:Add, Edit, x32 y207 w190 h31 Number vLLARSTimerMin
     Gui, TimerSetup:Add, Edit, x238 y207 w190 h31 Number vLLARSTimerMax
-    Gui, TimerSetup:Font, s10 Norm c526783, Segoe UI
+    Gui, TimerSetup:Font, % LLARS_ThemeFont("s10 Norm c526783"), Segoe UI
     Gui, TimerSetup:Add, Text, x32 y250 w396 h43 BackgroundTrans, 1000 ms = 1 second. 60000 ms = 1 minute.`nKeep the minimum no higher than the maximum.
-    Gui, TimerSetup:Font, s11 Bold c24324A, Segoe UI
+    Gui, TimerSetup:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
     Gui, TimerSetup:Add, Button, x44 y301 w177 h36 gTimerSetupSave, Save Timer
     Gui, TimerSetup:Add, Button, x239 y301 w177 h36 gTimerSetupClose, Close
     LLARS_TimerSetupLoadSelected()

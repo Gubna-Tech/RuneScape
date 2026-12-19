@@ -14,6 +14,8 @@ required	Core/LLARS_ToolHub.ahk
 required	Core/LLARS_LauncherGlobalHotkeysUI.ahk
 required	Core/LLARS.ahk
 required	Core/LLARS_Timing.ahk
+required	Core/LLARS_Movement.ahk
+required	Core/LLARS_MovementUI.ahk
 required	Core/LLARS_Config.ahk
 required	Backup/Config Backup.bat
 required	Backup/Config Restore.bat
@@ -38,6 +40,7 @@ required	Core/LLARS_GitHubUpdate.ps1
 required	Core/LLARS_OfficialScripts.manifest
 required	Core/LLARS_CreatorAPI.ahk
 required	Core/LLARS_Visual.ahk
+required	Core/LLARS_Theme.ahk
 required	Assets/UI/dashboard_setup.png
 required	Assets/UI/dashboard_running.png
 required	Assets/UI/dashboard_timer.png

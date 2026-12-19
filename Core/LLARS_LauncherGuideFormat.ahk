@@ -9,8 +9,10 @@ LLARS_LauncherGuideAppendRich(textHwnd, part, makeBold)
         return
     VarSetCapacity(charFormat, 92, 0)
     NumPut(92, charFormat, 0, "UInt")
-    NumPut(0x1, charFormat, 4, "UInt")  ; CFM_BOLD
+    NumPut(LLARS_ThemeEnabled() ? 0x40000001 : 0x1, charFormat, 4, "UInt")  ; CFM_BOLD and theme text color
     NumPut(makeBold ? 0x1 : 0, charFormat, 8, "UInt")  ; CFE_BOLD
+    if (LLARS_ThemeEnabled())
+        NumPut(LLARS_ThemeRef(LLARS_Theme().text),charFormat,20,"UInt")
     DllCall("SendMessageW", "Ptr", textHwnd, "UInt", 0x00B1, "Ptr", -1, "Ptr", -1)
     DllCall("SendMessageW", "Ptr", textHwnd, "UInt", 0x0444, "Ptr", 1, "Ptr", &charFormat)
     DllCall("SendMessageW", "Ptr", textHwnd, "UInt", 0x00C2, "Ptr", 1, "WStr", part)

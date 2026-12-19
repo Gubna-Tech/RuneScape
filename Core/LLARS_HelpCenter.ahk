@@ -90,6 +90,8 @@ LLARS_HelpOpen(startTopic := "welcome", returnGui := "")
             startTopic := LLARS_HelpScriptTopic("setup")
         if (startTopic != "")
             LLARS_HelpNavigate(startTopic)
+        if (returnGui = "Motion")
+            LLARS_HelpRaiseForStudio()
         return true
     }
     helpRoot := (LLARS_ROOT != "" && FileExist(LLARS_ROOT . "\Core\LLARS_HelpArticles.dat")) ? LLARS_ROOT : A_ScriptDir
@@ -139,13 +141,15 @@ LLARS_HelpOpen(startTopic := "welcome", returnGui := "")
     }
 
     ; Script windows may hide their primary GUI: do not own Help to a hidden parent.
-    if (returnGui = "")
+    if (returnGui = "Motion")
+        Gui, LLARSHelp:New, +Owner1 +OwnDialogs +AlwaysOnTop +Resize +MinSize980x690 +HwndLLARS_HelpHwnd, LLARS Help Center
+    else if (returnGui = "")
         Gui, LLARSHelp:New, +Owner1 +OwnDialogs +Resize +MinSize980x690 +HwndLLARS_HelpHwnd, LLARS Help Center
     else
         Gui, LLARSHelp:New, +OwnDialogs +Resize +MinSize980x690 +HwndLLARS_HelpHwnd, LLARS Help Center
     Gui, LLARSHelp:Margin, 0, 0
     LLARS_VisualPrepare("LLARSHelp")
-    Gui, LLARSHelp:Color, F3F6FB, FFFFFF
+    Gui, LLARSHelp:Color, % LLARS_ThemeWindow("F3F6FB"), % LLARS_ThemeWindow("FFFFFF",true)
 
     ; The same shared banner and panel artwork used across LLARS. The left rail
     ; owns navigation; the article card begins directly below the banner.
@@ -155,44 +159,45 @@ LLARS_HelpOpen(startTopic := "welcome", returnGui := "")
         Gui, LLARSHelp:Add, Picture, x0 y0 w1180 h88 vLLARSHelpBanner, %bannerAssetPath%
     if (panelAssetPath != "" && FileExist(panelAssetPath))
     {
-        Gui, LLARSHelp:Add, Picture, x20 y99 w356 h600 vLLARSHelpLeftPanel, %panelAssetPath%
-        Gui, LLARSHelp:Add, Picture, x392 y99 w768 h600 vLLARSHelpRightPanel, %panelAssetPath%
+        Gui, LLARSHelp:Add, Picture, x20 y99 w356 h600 vLLARSHelpLeftPanel, % LLARS_ThemeArtwork(panelAssetPath,356,600)
+        Gui, LLARSHelp:Add, Picture, x392 y99 w768 h600 vLLARSHelpRightPanel, % LLARS_ThemeArtwork(panelAssetPath,768,600)
     }
-    Gui, LLARSHelp:Font, s18 Bold cFFFFFF, Segoe UI
+    Gui, LLARSHelp:Font, % LLARS_ThemeFont("s18 Bold cFFFFFF"), Segoe UI
     Gui, LLARSHelp:Add, Text, x0 y7 w1180 h36 Center BackgroundTrans vLLARSHelpBannerTitle, LLARS
-    Gui, LLARSHelp:Font, s11 Bold cE5EEF8, Segoe UI
+    Gui, LLARSHelp:Font, % LLARS_ThemeFont("s11 Bold cE5EEF8"), Segoe UI
     Gui, LLARSHelp:Add, Text, x0 y43 w1180 h26 Center BackgroundTrans vLLARSHelpBannerSubtitle, HELP CENTER
-    Gui, LLARSHelp:Font, s10 Norm cDBE9F5, Segoe UI
+    Gui, LLARSHelp:Font, % LLARS_ThemeFont("s10 Norm cDBE9F5"), Segoe UI
     Gui, LLARSHelp:Add, Text, x0 y64 w1180 h22 Center BackgroundTrans vLLARSHelpBannerDetail, Your complete offline guide
 
-    Gui, LLARSHelp:Font, s11 Bold c173E57, Segoe UI
+    Gui, LLARSHelp:Font, % LLARS_ThemeFont("s11 Bold c173E57"), Segoe UI
     Gui, LLARSHelp:Add, Text, x38 y109 w318 h25 BackgroundTrans vLLARSHelpInstructions, EXPLORE LLARS WITH CONFIDENCE
-    Gui, LLARSHelp:Font, s9 Norm c526783, Segoe UI
+    Gui, LLARSHelp:Font, % LLARS_ThemeFont("s9 Norm c526783"), Segoe UI
     Gui, LLARSHelp:Add, Text, x38 y137 w318 h30 +Wrap BackgroundTrans vLLARSHelpToolbarCaption, Start with a topic, search for a question, or follow a walkthrough.
     ; Native history sits in the library rail, before search and article topics.
-    Gui, LLARSHelp:Font, s9 Bold c24324A, Segoe UI
+    Gui, LLARSHelp:Font, % LLARS_ThemeFont("s9 Bold c24324A"), Segoe UI
     Gui, LLARSHelp:Add, Button, x38 y175 w101 h36 vLLARSHelpHome gLLARSHelpHome +HwndLLARS_HelpHomeHwnd, Home
     Gui, LLARSHelp:Add, Button, x146 y175 w101 h36 vLLARSHelpBack gLLARSHelpBack, Back
     Gui, LLARSHelp:Add, Button, x254 y175 w102 h36 vLLARSHelpForward gLLARSHelpForward, Forward
-    Gui, LLARSHelp:Add, Text, x38 y221 w318 h1 Disabled BackgroundE6ECF3 vLLARSHelpToolbarDivider
+    Gui, LLARSHelp:Add, Text, % LLARS_ThemeOptions("x38 y221 w318 h1 Disabled BackgroundE6ECF3 vLLARSHelpToolbarDivider hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"E6ECF3")
 
-    Gui, LLARSHelp:Font, s10 Bold c173E57, Segoe UI
+    Gui, LLARSHelp:Font, % LLARS_ThemeFont("s10 Bold c173E57"), Segoe UI
     Gui, LLARSHelp:Add, Text, x38 y232 w318 h22 vLLARSHelpSearchLabel BackgroundTrans, FIND A TOPIC OR ANSWER
-    Gui, LLARSHelp:Font, s10 Norm c24324A, Segoe UI
+    Gui, LLARSHelp:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     ; Search is driven by native EN_CHANGE (WM_COMMAND), independent of
     ; any GUI g-label delivery. This covers typing, paste and deletion.
     Gui, LLARSHelp:Add, Edit, x38 y257 w238 h32 vLLARSHelpSearch hwndLLARS_HelpSearchHwnd
     DllCall("SendMessageW", "Ptr", LLARS_HelpSearchHwnd, "UInt", 0x1501, "Ptr", 1, "WStr", "Try Creator API, LLARS_Click, AHI...", "Ptr") ; EM_SETCUEBANNER
     Gui, LLARSHelp:Add, Button, x284 y257 w72 h32 vLLARSHelpClear gLLARSHelpClear, Clear
-    Gui, LLARSHelp:Font, s9 Bold c526783, Segoe UI
+    Gui, LLARSHelp:Font, % LLARS_ThemeFont("s9 Bold c526783"), Segoe UI
     Gui, LLARSHelp:Add, Text, x38 y301 w318 h21 vLLARSHelpShortcutsLabel BackgroundTrans, START HERE OR GO DEEPER
-    Gui, LLARSHelp:Font, s9 Bold c24324A, Segoe UI
+    Gui, LLARSHelp:Font, % LLARS_ThemeFont("s9 Bold c24324A"), Segoe UI
     Gui, LLARSHelp:Add, Button, x38 y324 w101 h34 vLLARSHelpQuickStart gLLARSHelpQuickStart, First Run
     Gui, LLARSHelp:Add, Button, x146 y324 w101 h34 vLLARSHelpQuickFix gLLARSHelpQuickFix, Troubleshoot
     Gui, LLARSHelp:Add, Button, x254 y324 w102 h34 vLLARSHelpQuickAPI gLLARSHelpQuickAPI, Creator API
-    Gui, LLARSHelp:Font, s9 Norm c526783, Segoe UI
+    Gui, LLARSHelp:Font, % LLARS_ThemeFont("s9 Norm c526783"), Segoe UI
     Gui, LLARSHelp:Add, Text, x38 y369 w318 h48 +Wrap Hidden vLLARSHelpSearchPreview gLLARSHelpSearchPreview,
-    Gui, LLARSHelp:Font, s10 Norm c24324A, Segoe UI
+    Gui, LLARSHelp:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     ; Do not enable TVS_SINGLEEXPAND (0x0400). Windows otherwise collapses
     ; other library branches when a Quick Path selects a topic in a new section.
     ; The complete topic tree must remain browsable after every navigation.
@@ -203,29 +208,30 @@ LLARS_HelpOpen(startTopic := "welcome", returnGui := "")
     ; Keep the same Explorer tree treatment after the Help-only native-button
     ; exemption; ordinary native controls remain fully readable.
     DllCall("uxtheme\SetWindowTheme", "Ptr", LLARS_HelpTreeHwnd, "WStr", "Explorer", "Ptr", 0)
-    Gui, LLARSHelp:Font, s9 Norm c526783, Segoe UI
+    Gui, LLARSHelp:Font, % LLARS_ThemeFont("s9 Norm c526783"), Segoe UI
     Gui, LLARSHelp:Add, Text, x38 y673 w318 h19 vLLARSHelpStatus BackgroundTrans,
 
     ; The reader uses the upper-right card and extends to its bottom. There is
     ; intentionally no Related Topics panel or Open Topic action below it.
-    Gui, LLARSHelp:Font, s9 Bold c526783, Segoe UI
+    Gui, LLARSHelp:Font, % LLARS_ThemeFont("s9 Bold c526783"), Segoe UI
     Gui, LLARSHelp:Add, Text, x414 y115 w435 h21 vLLARSHelpBreadcrumb BackgroundTrans, HELP CENTER / START HERE
     ; Native article tools share the card header and never obscure the reader.
-    Gui, LLARSHelp:Font, s9 Bold c24324A, Segoe UI
+    Gui, LLARSHelp:Font, % LLARS_ThemeFont("s9 Bold c24324A"), Segoe UI
     Gui, LLARSHelp:Add, Button, x854 y109 w40 h29 vLLARSHelpFontDown gLLARSHelpFontDown, A-
     Gui, LLARSHelp:Add, Button, x900 y109 w40 h29 vLLARSHelpFontUp gLLARSHelpFontUp, A+
     Gui, LLARSHelp:Add, Button, x946 y109 w95 h29 vLLARSHelpBookmark gLLARSHelpBookmark, Bookmark
     Gui, LLARSHelp:Add, Button, x1047 y109 w91 h29 vLLARSHelpShortcutsButton gLLARSHelpShortcutsButton, Shortcuts
-    Gui, LLARSHelp:Font, s18 Bold c173E57, Segoe UI
+    Gui, LLARSHelp:Font, % LLARS_ThemeFont("s18 Bold c173E57"), Segoe UI
     Gui, LLARSHelp:Add, Text, x414 y143 w724 h38 vLLARSHelpTitle BackgroundTrans, Welcome to LLARS
-    Gui, LLARSHelp:Font, s10 Norm c526783, Segoe UI
+    Gui, LLARSHelp:Font, % LLARS_ThemeFont("s10 Norm c526783"), Segoe UI
     Gui, LLARSHelp:Add, Text, x414 y185 w724 h39 +Wrap vLLARSHelpSummary BackgroundTrans,
-    Gui, LLARSHelp:Add, Text, x414 y233 w724 h1 Disabled BackgroundE6ECF3 vLLARSHelpArticleDivider
+    Gui, LLARSHelp:Add, Text, % LLARS_ThemeOptions("x414 y233 w724 h1 Disabled BackgroundE6ECF3 vLLARSHelpArticleDivider hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"E6ECF3")
     richModule := DllCall("GetModuleHandleW", "WStr", "Msftedit.dll", "Ptr")
     if (!richModule)
         richModule := DllCall("LoadLibraryW", "WStr", "Msftedit.dll", "Ptr")
     LLARS_HelpRich := !!richModule
-    Gui, LLARSHelp:Font, s10 Norm c24324A, Segoe UI
+    Gui, LLARSHelp:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     if (LLARS_HelpRich)
         Gui, LLARSHelp:Add, Custom, ClassRICHEDIT50W x414 y245 w724 h438 +0x844 +VScroll -HScroll vLLARSHelpBody hwndLLARS_HelpBodyHwnd
     else
@@ -233,19 +239,21 @@ LLARS_HelpOpen(startTopic := "welcome", returnGui := "")
     if (LLARS_HelpRich)
     {
         ; White native reader surface, matching LLARS margins and colors.
-        DllCall("SendMessageW", "Ptr", LLARS_HelpBodyHwnd, "UInt", 0x0443, "Ptr", 0, "Ptr", 0x00FFFFFF)
+        DllCall("SendMessageW", "Ptr", LLARS_HelpBodyHwnd, "UInt", 0x0443, "Ptr", 0, "Ptr", LLARS_ThemeEnabled() ? LLARS_ThemeRef(LLARS_Theme().panel) : 0x00FFFFFF)
         DllCall("SendMessageW", "Ptr", LLARS_HelpBodyHwnd, "UInt", 0x00D3, "Ptr", 3, "Ptr", (12 | (12 << 16)))
         ; Receive native link clicks on source-verified in-article references.
         eventMask := DllCall("SendMessageW", "Ptr", LLARS_HelpBodyHwnd, "UInt", 0x043B, "Ptr", 0, "Ptr", 0, "Ptr")
         DllCall("SendMessageW", "Ptr", LLARS_HelpBodyHwnd, "UInt", 0x0445, "Ptr", 0, "Ptr", eventMask | 0x04000000)
     }
     DllCall("SendMessageW", "Ptr", LLARS_HelpBodyHwnd, "UInt", 0x0435, "Ptr", 0, "Ptr", 750000)
-    Gui, LLARSHelp:Font, s9 Norm c526783, Segoe UI
+    Gui, LLARSHelp:Font, % LLARS_ThemeFont("s9 Norm c526783"), Segoe UI
     Gui, LLARSHelp:Add, Text, x24 y717 w940 h21 vLLARSHelpFooter BackgroundTrans, % "LLARS KNOWLEDGE BASE  |  Free and open source (MIT)  |  " . LLARS_HelpArticles.Length() . " searchable topics"
-    Gui, LLARSHelp:Font, s9 Bold c24324A, Segoe UI
+    Gui, LLARSHelp:Font, % LLARS_ThemeFont("s9 Bold c24324A"), Segoe UI
     Gui, LLARSHelp:Add, Button, x1050 y709 w108 h40 vLLARSHelpClose gLLARSHelpClose +HwndLLARS_HelpCloseHwnd, Close
 
     Gui, LLARSHelp:Show, w1180 h765 Center, LLARS Help Center
+    WinRestore, % "ahk_id " . LLARS_HelpHwnd
+    WinActivate, % "ahk_id " . LLARS_HelpHwnd
     LLARS_VisualFinish("LLARSHelp")
     ; Register exactly the two themed actions. All other Help buttons remain
     ; ordinary Windows controls with OS-rendered captions, native focus and
@@ -276,7 +284,21 @@ LLARS_HelpOpen(startTopic := "welcome", returnGui := "")
     SetTimer, % LLARS_HelpSearchTimer, 175
     GuiControl, LLARSHelp:Focus, LLARSHelpTree
     LLARS_VisualPaintReady(LLARS_HelpHwnd)
+    if (returnGui = "Motion")
+        LLARS_HelpRaiseForStudio()
     return true
+}
+
+; Studio hides itself while Help is open, but its Launcher owner stays
+; topmost. Raise Help in that same band rather than just activating it.
+LLARS_HelpRaiseForStudio()
+{
+    global LLARS_HelpHwnd
+    if (!LLARS_HelpHwnd || !DllCall("user32\IsWindow","Ptr",LLARS_HelpHwnd))
+        return
+    Gui, LLARSHelp:+AlwaysOnTop
+    DllCall("user32\SetWindowPos","Ptr",LLARS_HelpHwnd,"Ptr",-1,"Int",0,"Int",0,"Int",0,"Int",0,"UInt",0x43)
+    WinActivate, % "ahk_id " . LLARS_HelpHwnd
 }
 
 ; Quick paths use a verified article ID and reset a prior search filter so
@@ -357,7 +379,13 @@ LLARS_HelpClose()
     LLARS_VisualPruneButtonRegistry()
     LLARS_HelpHwnd := 0
     LLARS_HelpCurrent := ""
-    if (restoreGui = "20")
+    if (restoreGui = "Motion")
+    {
+        Gui, Motion:+AlwaysOnTop +LastFound
+        Gui, Motion:Show
+        WinActivate
+    }
+    else if (restoreGui = "20")
         Gui, 20:Show
     else if (restoreGui = "Combo")
         Gui, Combo:Show
@@ -1030,7 +1058,7 @@ LLARS_HelpAppendRich(hwnd, part, bold := false, points := 10, color := 0x4E3924,
     NumPut(0xC0000025, cf, 4, "UInt") ; CFM_SIZE|COLOR|BOLD|UNDERLINE|LINK
     NumPut((bold ? 1 : 0) | (link ? 0x24 : 0), cf, 8, "UInt") ; CFE_LINK + CFE_UNDERLINE
     NumPut(points * 20, cf, 12, "Int")
-    NumPut(color, cf, 20, "UInt")
+    NumPut(LLARS_ThemeEnabled() ? LLARS_ThemeRef(link ? LLARS_Theme().accent : LLARS_Theme().text) : color, cf, 20, "UInt")
     DllCall("SendMessageW", "Ptr", hwnd, "UInt", 0x00B1, "Ptr", -1, "Ptr", -1)
     DllCall("SendMessageW", "Ptr", hwnd, "UInt", 0x0444, "Ptr", 1, "Ptr", &cf)
     DllCall("SendMessageW", "Ptr", hwnd, "UInt", 0x00C2, "Ptr", 1, "WStr", part)

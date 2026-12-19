@@ -210,6 +210,7 @@ LLARS_ConfigWriteFile(configPath, section, key, value)
     if ErrorLevel
         return false
 
+    LLARS_ConfigEnsureSectionSpacing(configPath)
     LLARS_ConfigInvalidateSnapshot(configPath)
     return true
 }
@@ -230,8 +231,185 @@ LLARS_ConfigDeleteFile(configPath, section, key := "")
     if ErrorLevel
         return false
 
+    LLARS_ConfigEnsureSectionSpacing(configPath)
     LLARS_ConfigInvalidateSnapshot(configPath)
     return true
+}
+
+; Only the shared LLARS Config.ini has this presentation contract.
+; Insert missing blank lines before sections (before an attached comment
+; block, if present). Copy the original bytes, including encoding and all
+; values, rather than serializing the INI or re-encoding user comments.
+LLARS_ConfigEnsureSectionSpacing(configPath)
+{
+    SplitPath, configPath, fileName
+    if (fileName!="LLARS Config.ini" || !FileExist(configPath))
+        return true
+    ; Hold an exclusive read/write handle throughout the formatting pass.
+    ; Do not replace a live INI by renaming over another process's handle.
+    ; If another process owns the file, retry on a subsequent config write.
+    source := FileOpen(configPath,"rw -rwd","CP0")
+    if !IsObject(source)
+        return false
+    length := source.Length
+    if (length<1 || length>4194304)
+    {
+        source.Close()
+        return length<1
+    }
+    source.Pos := 0
+    VarSetCapacity(bytes,length,0)
+    if (source.RawRead(bytes,length)!=length)
+    {
+        source.Close()
+        return false
+    }
+    unit := 1
+    start := 0
+    if (length>=2 && NumGet(bytes,0,"UShort")=0xFEFF)
+    {
+        unit := 2
+        start := 2
+    }
+    else if (length>=3 && NumGet(bytes,0,"UChar")=0xEF && NumGet(bytes,1,"UChar")=0xBB && NumGet(bytes,2,"UChar")=0xBF)
+        start := 3
+    else if (length>=2 && NumGet(bytes,0,"UShort")=0xFFFE)
+    {
+        ; Unsupported UTF-16 big-endian: leave the bytes untouched.
+        source.Close()
+        return false
+    }
+    if (Mod(length-start,unit))
+    {
+        source.Close()
+        return false
+    }
+    inserts := []
+    extra := 0
+    pos := start
+    previous := "blank"
+    seenSection := false
+    commentStart := 0
+    commentSeparated := true
+    kindType := unit=2 ? "UShort" : "UChar"
+    while (pos<length)
+    {
+        lineStart := pos
+        while (pos<length && NumGet(bytes,pos,kindType)!=10)
+            pos += unit
+        lineEnd := pos
+        if (lineEnd>lineStart && NumGet(bytes,lineEnd-unit,kindType)=13)
+            lineEnd -= unit
+        first := lineStart
+        last := lineEnd
+        while (first<last)
+        {
+            ch := NumGet(bytes,first,kindType)
+            if (ch!=32 && ch!=9)
+                break
+            first += unit
+        }
+        while (last>first)
+        {
+            ch := NumGet(bytes,last-unit,kindType)
+            if (ch!=32 && ch!=9)
+                break
+            last -= unit
+        }
+        kind := "data"
+        if (first=last)
+            kind := "blank"
+        else
+        {
+            ch := NumGet(bytes,first,kindType)
+            if (ch=59 || ch=35)
+                kind := "comment"
+            else if (ch=91 && last-first>=3*unit && NumGet(bytes,last-unit,kindType)=93)
+                kind := "section"
+        }
+        if (kind="comment" && previous!="comment")
+        {
+            commentStart := lineStart
+            commentSeparated := previous="blank"
+        }
+        if (kind="section")
+        {
+            if (seenSection && previous!="blank" && !(previous="comment" && commentSeparated))
+            {
+                offset := previous="comment" ? commentStart : lineStart
+                ; Reuse the exact newline bytes preceding this insertion.
+                gap := unit
+                if (offset>=start+2*unit && NumGet(bytes,offset-2*unit,kindType)=13)
+                    gap += unit
+                inserts.Push({offset:offset,bytes:gap})
+                extra += gap
+            }
+            seenSection := true
+        }
+        previous := kind
+        if (pos<length)
+            pos += unit
+    }
+    if (!inserts.Length())
+    {
+        source.Close()
+        return true
+    }
+    VarSetCapacity(result,length+extra,0)
+    cursor := 0
+    dest := 0
+    for _, item in inserts
+    {
+        count := item.offset-cursor
+        if (count)
+            DllCall("kernel32\RtlMoveMemory","Ptr",&result+dest,"Ptr",&bytes+cursor,"UPtr",count)
+        dest += count
+        DllCall("kernel32\RtlMoveMemory","Ptr",&result+dest,"Ptr",&bytes+item.offset-item.bytes,"UPtr",item.bytes)
+        dest += item.bytes
+        cursor := item.offset
+    }
+    if (length>cursor)
+        DllCall("kernel32\RtlMoveMemory","Ptr",&result+dest,"Ptr",&bytes+cursor,"UPtr",length-cursor)
+    ; Keep an exact recovery copy before changing the original. The lock
+    ; prevents a concurrent settings writer from losing its update. A failed
+    ; rewrite is restored before releasing the handle; if restoration fails,
+    ; leave the recovery copy intact rather than discarding the original data.
+    temp := configPath . ".spacing-" . DllCall("kernel32\GetCurrentProcessId","UInt") . "-" . A_TickCount . ".bak"
+    staged := FileOpen(temp,"w","CP0")
+    if !IsObject(staged)
+    {
+        source.Close()
+        return false
+    }
+    written := staged.RawWrite(bytes,length)
+    staged.Pos := written
+    backedUp := (written=length && DllCall("kernel32\FlushFileBuffers","Ptr",staged.__Handle,"Int"))
+    staged.Close()
+    if (!backedUp)
+    {
+        source.Close()
+        FileDelete, %temp%
+        return false
+    }
+    source.Pos := 0
+    written := source.RawWrite(result,length+extra)
+    source.Pos := written
+    ok := (written=length+extra && DllCall("kernel32\FlushFileBuffers","Ptr",source.__Handle,"Int"))
+    restored := false
+    if (!ok)
+    {
+        source.Pos := 0
+        restored := source.RawWrite(bytes,length)=length
+        source.Length := length
+        source.Pos := length
+        restored := restored && source.Length=length && DllCall("kernel32\FlushFileBuffers","Ptr",source.__Handle,"Int")
+    }
+    source.Close()
+    if (ok || restored)
+        FileDelete, %temp%
+    if (ok)
+        DllCall("kernel32\WritePrivateProfileStringW","Ptr",0,"Ptr",0,"Ptr",0,"WStr",configPath,"Int")
+    return !!ok
 }
 
 LLARS_ConfigSectionExistsFile(configPath, section)

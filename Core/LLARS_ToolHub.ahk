@@ -176,36 +176,36 @@ LLARS_ToolsShow(mode := "Browse", pick := 0)
     Gui, ToolsHub:New, +Owner1 +OwnDialogs +AlwaysOnTop +LabelToolsHubGui +HwndLLARSToolsWindow, LLARS - Tools & Apps
     Gui, ToolsHub:Margin, 0, 0
     LLARS_VisualPrepare("ToolsHub")
-    Gui, ToolsHub:Color, F2F6FA, FFFFFF
+    Gui, ToolsHub:Color, % LLARS_ThemeWindow("F2F6FA"), % LLARS_ThemeWindow("FFFFFF",true)
     LLARS_VisualModalHeader("ToolsHub", 720, title)
     LLARS_VisualCard("ToolsHub", 14, 86, 692, windowHeight - 100)
-    Gui, ToolsHub:Font, s12 Bold c152039, Segoe UI
+    Gui, ToolsHub:Font, % LLARS_ThemeFont("s12 Bold c152039"), Segoe UI
     heading := (mode = "Add") ? "Add an existing application" : "Choose an application to edit"
     Gui, ToolsHub:Add, Text, x30 y105 w650 h29 BackgroundTrans, %heading%
-    Gui, ToolsHub:Font, s10 Norm c40546A, Segoe UI
+    Gui, ToolsHub:Font, % LLARS_ThemeFont("s10 Norm c40546A"), Segoe UI
     intro := (mode = "Add") ? "Select a non-AHK program, shortcut or file (including Python scripts). LLARS registers its path without running or copying it." : "Change its name or select a newer file. Your original program is never changed. Scripts need their installed runtime or file association."
     Gui, ToolsHub:Add, Text, x30 y143 w655 h44 BackgroundTrans +Wrap, %intro%
     if (mode = "Add")
     {
-        Gui, ToolsHub:Font, s10 Bold c152039, Segoe UI
+        Gui, ToolsHub:Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
         Gui, ToolsHub:Add, Text, x30 y197 w160 h24 BackgroundTrans, Display name
-        Gui, ToolsHub:Font, s10 Norm c24324A, Segoe UI
+        Gui, ToolsHub:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
         Gui, ToolsHub:Add, Edit, x195 y191 w495 h34 vLLARSToolsNewName
-        Gui, ToolsHub:Font, s10 Bold c152039, Segoe UI
+        Gui, ToolsHub:Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
         Gui, ToolsHub:Add, Text, x30 y255 w160 h24 BackgroundTrans, Program / file
-        Gui, ToolsHub:Font, s10 Norm c24324A, Segoe UI
+        Gui, ToolsHub:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
         Gui, ToolsHub:Add, Edit, x195 y249 w345 h34 ReadOnly vLLARSToolsNewPath
         Gui, ToolsHub:Add, Button, x550 y249 w140 h34 gToolsHubBrowse, Browse Files
-        Gui, ToolsHub:Font, s10 Bold c152039, Segoe UI
+        Gui, ToolsHub:Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
         Gui, ToolsHub:Add, Text, x30 y293 w650 h23 BackgroundTrans, What does this tool do? (optional)
-        Gui, ToolsHub:Font, s10 Norm c24324A, Segoe UI
+        Gui, ToolsHub:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
         Gui, ToolsHub:Add, Edit, x30 y316 w660 h65 +Wrap vLLARSToolsDescription
-        Gui, ToolsHub:Font, s10 Bold c152039, Segoe UI
+        Gui, ToolsHub:Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
         Gui, ToolsHub:Add, Text, x30 y392 w650 h23 BackgroundTrans, Setup and usage instructions (optional)
-        Gui, ToolsHub:Font, s10 Norm c24324A, Segoe UI
+        Gui, ToolsHub:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
         Gui, ToolsHub:Add, Edit, x30 y417 w660 h145 +Wrap +VScroll vLLARSToolsInstructions
         Gui, ToolsHub:Add, Text, x30 y574 w660 h40 +Wrap BackgroundTrans, LLARS saves a link only. It will not install or run the file now. Use My Tools to read these notes and launch it when ready.
-        Gui, ToolsHub:Font, s10 Bold c152039, Segoe UI
+        Gui, ToolsHub:Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
         Gui, ToolsHub:Add, Button, x30 y626 w315 h42 gToolsHubRegister +HwndLLARSToolsAddHwnd, Add Tool
         Gui, ToolsHub:Add, Button, x365 y626 w325 h42 gToolsHubClose +HwndLLARSToolsCloseHwnd, Close
         LLARS_VisualRegisterButton(LLARSToolsAddHwnd, "Add Tool", true)
@@ -213,28 +213,28 @@ LLARS_ToolsShow(mode := "Browse", pick := 0)
     }
     else
     {
-        Gui, ToolsHub:Font, s10 Bold c152039, Segoe UI
+        Gui, ToolsHub:Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
         Gui, ToolsHub:Add, Text, x30 y194 w154 h25 BackgroundTrans, Registered tool
-        Gui, ToolsHub:Font, s10 Norm c24324A, Segoe UI
+        Gui, ToolsHub:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
         Gui, ToolsHub:Add, DropDownList, x192 y188 w498 r8 vLLARSToolsSelect gToolsHubChoose, Choose an application
-        Gui, ToolsHub:Font, s10 Bold c152039, Segoe UI
+        Gui, ToolsHub:Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
         Gui, ToolsHub:Add, Text, x30 y249 w150 h24 BackgroundTrans, Display name
-        Gui, ToolsHub:Font, s10 Norm c24324A, Segoe UI
+        Gui, ToolsHub:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
         Gui, ToolsHub:Add, Edit, x192 y242 w498 h34 vLLARSToolsNewName
-        Gui, ToolsHub:Font, s10 Bold c152039, Segoe UI
+        Gui, ToolsHub:Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
         Gui, ToolsHub:Add, Text, x30 y310 w150 h24 BackgroundTrans, Program / file
-        Gui, ToolsHub:Font, s10 Norm c24324A, Segoe UI
+        Gui, ToolsHub:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
         Gui, ToolsHub:Add, Edit, x192 y303 w352 h34 ReadOnly vLLARSToolsNewPath
         Gui, ToolsHub:Add, Button, x552 y303 w138 h34 gToolsHubBrowse, Change Version
-        Gui, ToolsHub:Font, s10 Bold c152039, Segoe UI
+        Gui, ToolsHub:Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
         Gui, ToolsHub:Add, Text, x30 y350 w650 h23 BackgroundTrans, Overview / description
-        Gui, ToolsHub:Font, s10 Norm c24324A, Segoe UI
+        Gui, ToolsHub:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
         Gui, ToolsHub:Add, Edit, x30 y371 w660 h58 +Wrap vLLARSToolsDescription
-        Gui, ToolsHub:Font, s10 Bold c152039, Segoe UI
+        Gui, ToolsHub:Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
         Gui, ToolsHub:Add, Text, x30 y444 w650 h23 BackgroundTrans, Setup and usage instructions
-        Gui, ToolsHub:Font, s10 Norm c24324A, Segoe UI
+        Gui, ToolsHub:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
         Gui, ToolsHub:Add, Edit, x30 y465 w660 h140 +Wrap +VScroll vLLARSToolsInstructions
-        Gui, ToolsHub:Font, s10 Bold c152039, Segoe UI
+        Gui, ToolsHub:Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
         Gui, ToolsHub:Add, Button, x30 y617 w315 h40 gToolsHubFolder, Open Folder
         Gui, ToolsHub:Add, Button, x365 y617 w325 h40 gToolsHubRemove +HwndLLARSToolsRemoveHwnd, Remove Shortcut
         LLARS_VisualRegisterButton(LLARSToolsRemoveHwnd, "Remove Shortcut", true)

@@ -302,12 +302,12 @@ See [Add a Script](#/article/add-script), [Personal files](#/article/personal-da
 | Area | Controls |
 |---|---|
 | Personalization | Appearance Settings; Launcher Preferences; Reset Preferences |
-| Input & Controls | Input Settings |
+| Input & Controls | Input Settings; Movement Studio |
 | LLARS-wide Configuration | Global Hotkeys; Window Targeting; View LLARS Config; Backup Config + Notes |
 | Maintenance | Verify LLARS Files; Latest Releases; Project Folder; System Information |
 | Community & About | Discord Support; MIT License; History of LLARS; Help Center |
 
-Use [Launcher Preferences](#/article/launcher-preferences) to choose the startup page and window behavior. [Appearance Settings](#/article/header-appearance) controls header artwork and reading/list text size. [Reset Preferences](#/article/reset-preferences) restores selected preference groups without replacing your script data. [System Information](#/article/system-information) shows a local diagnostic report.
+Use [Launcher Preferences](#/article/launcher-preferences) to choose the startup page and window behavior. [Appearance Settings](#/article/header-appearance) controls color themes, header artwork and reading/list text size. [Movement Studio](#/article/naturalclick-studio) previews and applies shared movement profiles. [Reset Preferences](#/article/reset-preferences) restores selected preference groups without replacing your script data. [System Information](#/article/system-information) shows a local diagnostic report.
 
 The Help Center is an offline read-only reference. Opening articles never starts a script, installs a driver, changes a preference or launches a registered tool.
 
@@ -316,7 +316,26 @@ The Help Center is an offline read-only reference. Opening articles never starts
 - [Window Targeting and focus](#/article/window-targeting)
 - [Backup Config + Notes and restore](#/article/backup-restore)
 - [Verify LLARS Files and repair a release](#/article/verify-files)
-header-appearanceAppearance Settings: headers and Launcher textLauncherChoose artwork, rotation and readable text sizes for the Launcher.header appearance, banner, artwork, fixed, sequential, random, font, text size, list, reader, accessibilitysettings-map,verify-files,launcher-preferences,reset-preferencesOpen **Settings → Appearance Settings** to choose the header artwork and Launcher text sizes.
+header-appearanceAppearance Settings: themes, headers and Launcher textLauncherChoose a shared color theme, custom palette, header artwork and text sizes.header appearance, banner, artwork, fixed, sequential, random, font, text size, list, reader, accessibility, dark mode, theme, palette, custom colors, hex, contrast, midnight, evergreen, sand, candy, rainbow, ocean, lavender, sunset, eclipsesettings-map,verify-files,launcher-preferences,reset-preferencesOpen **Settings → Appearance Settings** to choose the interface theme, header artwork and Launcher text sizes.
+
+## Color theme
+Open **Theme and colors...** to choose from ten built-in palettes:
+- **Classic** — the original LLARS appearance.
+- **Midnight** — dark navy with teal accents.
+- **Evergreen** — forest green with soft green accents.
+- **Sand** — warm cream, tan and muted teal.
+- **Candy** — playful pink with bold fuchsia accents.
+- **Rainbow** — lilac, sky blue, golden buttons, purple accents and teal secondary text.
+- **Ocean** — airy blues with deep blue accents.
+- **Lavender** — dark violet with soft lilac accents.
+- **Sunset** — peach and cream with terracotta accents.
+- **Eclipse** — near-black, white text and bright yellow accents for extra contrast.
+
+All built-in palettes are checked automatically and can be selected directly without contrast correction. The checks cover main text, secondary text and accent colors on both the window and panels, plus button text on its background. Choose Custom to edit your own palette, or change any preset field to create a custom palette.
+
+You can enter six-digit RGB hex values directly (for example, 77D7C5), or use Pick... to select a color. Window background, panels and fields, main and secondary text, accent and links, and standard button background and text can all be set independently. The preview updates even while contrast is too low; an incomplete hex field retains its last complete color in the preview. Each color row shows the lowest contrast ratio for the text/background pairs it participates in. Low readings show which fields need attention. The status below names the worst pair and shows its actual ratio. Choose a lighter or darker text color, or click Fix contrast to adjust unreadable text automatically while keeping your background colors and already readable text. If the two backgrounds cannot share one readable text color, LLARS asks before matching the panel background to the window background. Main, secondary and accent text must have at least 4.5:1 contrast on both backgrounds, and button text must meet this threshold on its button background. The primary action automatically uses the more legible black or white label.
+
+Click Use this theme to select the palette. Appearance Settings shows a confirmation beneath the theme name; then click Save Appearance to store it in LLARS Config.ini. Canceling either dialog leaves saved settings unchanged. Restart Launcher to update its windows. Scripts and Creator use the saved theme the next time they are launched. All LLARS first-party window types share the saved palette. Windows-owned dialogs, native control details and external tools can still follow the operating system. Header artwork, actual target/pixel colors and Movement Studio chart series keep their separate meanings and settings. Reset Appearance to return to Classic and remove the custom palette.
 
 ## Header artwork
 - **Sequential:** rotate in order through the available header designs.
@@ -364,10 +383,10 @@ To open straight to Favorites on a laptop, choose Favorites as the startup page 
 | Group | What changes |
 |---|---|
 | Launcher behavior and saved filters | Home startup page; no saved filters; remembers position; topmost on; exit confirmation off. Clears remembered category, difficulty, variant and tool-type filters. |
-| Appearance settings | Sequential header rotation and default reading/list text sizes. |
+| Appearance settings | Classic theme (deletes the saved custom palette), sequential header rotation and default reading/list text sizes. |
 | Saved window positions | Centers Launcher and sets the script and Developer Mode GUI positions back to the shipped defaults (0, 0). |
 
-List text resets immediately. Startup and reading pane changes take effect the next time Launcher opens. The Launcher position is centered immediately when that option is selected.
+List text resets immediately. Startup, theme and reading pane changes take effect the next time Launcher opens. Scripts and Creator launched afterward use the restored Classic theme. The Launcher position is centered immediately when that option is selected.
 
 ## What is not reset?
 This action is not a factory reset of LLARS. It does not delete or change your scripts, script-local Config.ini values, shared hotkeys, input backend, window targeting, favorites, recently viewed scripts, tools, notes, or Help Center bookmarks and reading history.
@@ -531,7 +550,7 @@ API authors can use `LLARS_ConfigEnabled` and typed reads to respect conditional
 - [Missing or invalid configuration values](#/article/config-errors)
 shared-configShared LLARS configurationConfigurationInstallation-wide settings versus each activity script.settings-map,backup-restore,api-index,launcher-preferences,reset-preferencesThe root **`LLARS Config.ini`** contains installation-wide preferences. Per-script files usually sit beside the `.ahk` activity script. Do not mix the two just because both filenames contain Config.
 
-Use **Settings → View LLARS Config** to inspect shared settings. Launcher Preferences and Appearance Settings also save their values in the `[Launcher]` section; header rotation remains in `[GUI Header]`. Use the native settings and Reset Preferences rather than editing those keys by hand. Keep a backup before editing. Advanced scripts can select the shared scope explicitly through documented configuration API parameters; the usual default is the script scope.
+Use **Settings → View LLARS Config** to inspect shared settings. Launcher Preferences and reading/list text sizes are stored in `[Launcher]`; header rotation is stored in `[GUI Header]`, color palettes in `[Appearance]`, and movement settings and saved profiles in the NaturalClick sections. Use the native settings and Reset Preferences rather than editing those keys by hand. Keep a backup before editing. Advanced scripts can select the shared scope explicitly through documented configuration API parameters; the usual default is the script scope.
 
 Refer to [Settings](#/article/settings-map), [Config API](#/article/api-index) and [Backup/restore](#/article/backup-restore).
 
@@ -596,7 +615,7 @@ Watchdog background pixel checks are separate from game-facing click focus resto
 ## Continue exploring
 - [Input Settings: AHI and Standard input](#/article/input-settings)
 - [Wrong window, lost focus or minimized client](#/article/focus-troubleshooting)
-input-settingsInput Settings: AHI and Standard inputInput & TargetingWhat the two input routes mean and when to inspect them.ahi-troubleshooting,window-targeting,focus-troubleshootingOpen **Settings → Input Settings**. LLARS has a shared input layer: gameplay scripts should not bypass it with raw mouse or keyboard injection. Depending on the installation, users can inspect **AutoHotInterception (AHI)** device routing or choose **Standard AutoHotkey compatibility input**.
+input-settingsInput Settings: AHI and Standard inputInput & TargetingWhat the two input routes mean and when to inspect them.ahi-troubleshooting,window-targeting,focus-troubleshooting,naturalclick-studioOpen **Settings → Input Settings**. LLARS has a shared input layer: gameplay scripts should not bypass it with raw mouse or keyboard injection. Depending on the installation, users can inspect **AutoHotInterception (AHI)** device routing or choose **Standard AutoHotkey compatibility input**.
 
 ## Choosing a route
 - **AHI:** relies on a working Interception driver, compatible devices and successful device enumeration. An installed vendor folder alone is not proof that it is functioning.
@@ -614,6 +633,167 @@ Developer Mode displays **commanded** path geometry; it is not proof of physical
 - [AHI / Interception troubleshooting](#/article/ahi-troubleshooting)
 - [Window Targeting and focus](#/article/window-targeting)
 - [Wrong window, lost focus or minimized client](#/article/focus-troubleshooting)
+
+## Tune movement
+Open [Movement Studio](#/article/naturalclick-studio) in Launcher Settings to adjust movement, compare paths and save repeatable tests.
+naturalclick-studioMovement StudioInput & TargetingPreview mouse paths, change movement and compare saved tests before applying anything.mouse movement studio naturalclick controls tuning test guide preview pathsstudio-controls,studio-paths,studio-compare,studio-profiles,input-settings## Start here
+Open **Launcher > Settings > Input & Controls > Movement Studio**. Studio previews planned movements on the dark canvas without moving or clicking your mouse. Orange is LLARS Original and teal is your current draft.
+1. **Essentials** is the starting page. Adjust **Speed**, **Curvature** or **Smoothness**. The preview updates as you make changes. Set a value to 100% to restore its original behavior.
+2. Choose a direction, distance and path count above the preview. For example, select Horizontal, 150 px and 10 paths.
+3. Check **Compare to original** to see the orange original paths. Uncheck it to concentrate on your own result.
+4. Click **Save test** and name your experiment. Change one slider to see what changed. Use the View list to choose Overlay, Side by side or Bend detail.
+5. Choose **Saved tests**, select an experiment and click **Load selected** to restore all its settings and test conditions. Check up to four names and choose **Show comparison** to compare several.
+6. When you like the result, click **Apply to Scripts**. This is the only action that changes the settings scripts will use. Scripts launched afterward use the applied settings.
+## Where are the other controls?
+- **Path shape** contains all seven controls for the shape of the path. **Timing** contains all four travel-time controls. Values shared with Essentials are the same settings. Changing pages never resets an adjustment.
+- **Profile actions** contains Save as new profile, Save to selected profile, Rename, Delete, Import, Export and Reload active settings.
+- **Show graphs** is checked by default when there is room for the speed and acceleration plots. **Expand preview** opens the larger inspection view.
+## What changes my scripts?
+The top-right status shows whether the preview matches your active settings or how many settings differ. Apply to Scripts changes the active values. Reload active settings in Profile actions restores the applied values for preview. Close discards unsaved edits. Your named tests and profiles remain available.
+## Learn more
+- [What each movement slider changes](#/article/studio-controls)
+- [Test patterns, playback and graphs](#/article/studio-paths)
+- [Saving, comparing and recalling tests](#/article/studio-compare)
+- [Profiles, sharing and restoring defaults](#/article/studio-profiles)
+- [Input Settings and device routing](#/article/input-settings)
+## Three different states: draft, saved and applied
+The editor is a safe experiment area. It reads the active movement settings when opened, but edits do not change what running scripts use. A profile is a named copy of the eleven settings; a test also retains the conditions that produced the paths. Saving either is not the same as applying a change. The bold Preview only status and red unapplied-settings count show how many slider values differ from the currently applied settings, not the number of unsaved profiles. When you reopen Studio, the editor loads the applied values and selects the applied named profile if it still exists.
+Use **Reload active settings** to abandon an experiment without touching the active settings. Use **Reset all** if you want the LLARS Original values in the editor; apply them only after deciding to restore defaults. Closing the Studio does not apply edits.
+## Your first controlled experiment
+1. Select **LLARS Original**, Horizontal, 150 px and 10 paths. Leave comparison and graphs enabled. Save a test with a short descriptive name such as Baseline150.
+2. Change only Curvature to 75%. Compare the teal trace with the orange trace. The endpoints remain the same; the perpendicular deviation from the straight line is what changed. Switch to Bend detail to magnify that deviation.
+3. Restore 100%, then try Speed at 115%. Watch the graph and compare average milliseconds. An apparently similar path can take a different amount of time.
+4. Repeat at 600 px with the other values restored. A short-reach change may have little effect at this distance. Record the test conditions as well as the slider change, so that later comparisons are meaningful.
+5. Reload your baseline before trying another adjustment. If a result suits your intended workflow, save it as a profile. You can continue experimenting without applying it.
+## What the Studio cannot measure
+The preview works with planned points and step durations. No input device is activated and no actual window or target is clicked. It does not measure system scheduling, HID transport, target recognition, window focus, click confirmation, or application response time. A faster planned path is not a guarantee of a faster or more reliable script. The real runtime keeps its own safety bounds and uses its normal randomness. A replayed preview sequence is for comparison only, not a reusable sequence for input automation.
+If a script behaves differently after applying a profile, compare it against the original settings in a controlled environment. Check the selected input backend and target configuration separately; do not compensate for a routing or focus problem with movement sliders.
+## Finding the right article
+- For the exact ranges, which adjustments interact and how to isolate them, read [Movement Studio controls](#/article/studio-controls).
+- For units, the meaning of a graph spike, individual paths and the expanded preview, read [Studio paths, playback and graphs](#/article/studio-paths).
+- For reproducible comparisons, saved-test limits and differences between layouts, read [Saving and comparing tests](#/article/studio-compare).
+- For configuration storage, profile import and recovery, read [Profiles and restoring defaults](#/article/studio-profiles).
+
+
+
+**Side by side is the default** when opening Movement Studio. Change **View** to Overlay, Side by side or Bend detail in either the main studio or the expanded preview. The two selectors stay synchronized.
+studio-controlsMovement Studio controlsInput & TargetingChoose which slider to adjust and see what each percentage means.speed curves curvature drift short long fine wind corridor acceleration deceleration timing smoothnessstudio-compare,studio-paths,naturalclick-studio## How to adjust one thing at a time
+Start on Essentials for the three most common adjustments. Open Path shape or Timing to access every setting. Drag a slider or type a whole number in its percentage box. Point at a setting to read its valid range and explanation in the guidance area. **100%** restores the original value. **Reset** changes one row. **Reset all** restores all eleven values for preview, including the hidden controls on the other pages.
+## Path shape
+- **Short bend (0–180)** adds a bow to nearby movements. Try 150 px. The effect fades out by 350 px.
+- **Fine wind (0–160)** changes quick, small sideways variations. Lower it if the path looks too busy.
+- **Drift (0–160)** changes slower sideways movement. Try a 600 px reach to see the difference.
+- **Corridor (50–150)** controls how far a path can wander before it is pulled toward the direct line. Higher values give it more room.
+- **Curvature (0–150)** scales all sideways movement. At zero the path follows a straight line, so other bending controls have little visible effect.
+- **Long bend (0–160)** changes lateral movement beyond 350 px. The full effect starts at 600 px.
+- **Smoothness (0–160)** rounds nearby bends on paths of at least 55 px. Higher values soften sharp changes.
+## Speed and timing
+- **Speed (65–135)** changes overall travel time. At 125 the requested travel takes about four fifths as long as at 100. Safe step and duration limits still apply.
+- **Acceleration (50–150)** changes the departure. A higher value starts moving faster.
+- **Deceleration (50–150)** changes the approach. A higher value starts easing into the target sooner.
+- **Timing spread (0–150)** changes how much pace and duration vary between similar reaches. Zero requests a consistent pace for the same distance and target width. Step limits can still extend travel.
+## See the difference
+Use [the same test conditions](#/article/studio-compare) and change one slider. See [speed and acceleration graphs](#/article/studio-paths) for changes that leave the path shape similar. [Back to Studio](#/article/naturalclick-studio)
+## Understand the center point and ranges
+The percentage is a multiplier or tuning setting referenced to LLARS Original, not a score or percentage of mouse sensitivity. Every slider is centered at 100% even when its two numeric ranges are unequal. The left half maps from the field minimum to 100; the right half maps from 100 to its maximum. Thus one pixel of slider travel need not represent the same percentage change on the two halves. Enter a whole number in the box for precise comparisons. An empty, decimal or out-of-range value pauses generation until it is corrected.
+The fields are intentionally bounded. The percentage is an instruction to the path planner, not a promise that a metric changes linearly. Pixel rounding, screen boundaries, exact endpoints and feasible step timing can all limit a visible change.
+## Geometry: choose the scale of the change
+- **Short bend (0–180)**: isolate this at 75 or 150 px, keeping the same endpoints. It affects the extra short-reach arc and fades out by 350 px. A high value may barely change a 1200 px test.
+- **Long bend (0–160)**: use 600 or 1200 px for comparison. Between 350 and 600 px the additional long-reach scaling blends in. At or beyond 600 px its full multiplier is used with Curvature. At shorter distances it is not a replacement for Short bend.
+- **Fine wind (0–160)** versus **Drift (0–160)**: the first changes local sideways variation, while drift changes broader changes of heading. Compare the same path in Bend detail; a small-scale change can be easy to miss in a fit-to-screen overview.
+- **Corridor (50–150)**: adjusts lateral room during path generation. This interacts with the other geometry controls and the available boundaries. It is not a literal corridor width measured in pixels.
+- **Curvature (0–150)**: acts on perpendicular offsets overall. Zero removes lateral offset; raising Short bend or Long bend while Curvature is zero cannot bring back visible curvature. Long bend and Curvature multiply on sufficiently long reaches. For example, 80% Curvature and 125% Long bend combine to a nominal lateral factor of 1.0 at full long-reach weight, before other constraints.
+- **Smoothness (0–160)**: controls blending of neighboring bends on paths where the smoothing pass applies (55 px and above). It changes shape, not the operating-system pointer acceleration setting. Zero removes that adjustable blend; it does not disable all of the planner's existing safety logic.
+## Timing: read the graph, not just the path
+A Speed value of 125% requests travel duration of 100/125, or 80%, of the corresponding untuned profile duration. For a hypothetical 500 ms requested duration, that is 400 ms before path feasibility and duration bounds. Speed 80% requests 625 ms from the same baseline. The planner constrains requested durations before the feasible playback plan is built, so actual planned durations may differ from these examples.
+Acceleration changes departure pace; deceleration changes approach behavior. Compare the speed curve near the start and end rather than expecting changes to endpoints. Timing spread changes the variation around the distance-based duration and timing-exponent centers. Zero reduces that profile variation, but path lengths and minimum feasible step limits can still make measured durations differ.
+## When a change seems ineffective
+First verify the correct tab and percentage box, then keep the same seed (do not select New paths). Match the distance to the control being tested. Turn off other saved comparisons temporarily and inspect one path if traces overlap. Expect some controls to interact and some settings to be limited by the planner. Return to 100% one control at a time to identify the cause; do not judge a setting from a single newly randomized path.
+
+studio-pathsStudio paths, playback and graphsInput & TargetingRead the path display and inspect individual movements.diagonal horizontal vertical custom random targets inspect graphs speed acceleration offset bend timingstudio-compare,naturalclick-studio## Choose a pattern
+**Paths** sets the number of paths from 10 to 25. Choose a distance in pixels. Full width uses the primary work area minus 100 px, up to 2400 px. Saved tests remember the actual distance.
+- **Horizontal** draws left to right in rows, starting at the top.
+- **Vertical** draws top to bottom in columns.
+- **Diagonal** varies the start, finish, direction and slope. Each movement gets a separate cell. The requested distance stays the same apart from pixel rounding.
+- **Random targets** chooses a new pair of points for each cell. **New Paths** generates a different set.
+- **Custom** repeats your Start X / Y and End X / Y in separate cells. X increases to the right and Y increases down. Use coordinates from 0 to 2400 with a separation of 3 to 2400 pixels. Random and Custom set distance from their endpoints.
+## Watch or inspect
+**Play test** starts or resumes playback. The button becomes **Pause test** while playing. **Restart** plays again from the beginning. Drag the timeline to see any moment. The time readout shows the current position and total synchronized playback duration in seconds. **Show all** jumps to the end. In Bend detail it also returns to Overlay so you can see every path.
+**Show graphs** shows or hides the speed and acceleration plots. Graphs are on by default. Uncheck Show graphs for more path space. On short views graphs may be hidden automatically. **Expand preview** opens a larger view with both graphs. Change Direction, Distance, Paths, View or Compare to original directly in that window. Custom direction displays the coordinate inputs. New paths generates a fresh set. The time slider, playback controls and Inspect work without returning to the Studio. Both windows share the same preview settings. A green ring marks the start. A matching red ring appears at the finish when the path is complete. Pick a path number under **Inspect** to isolate it. Choose **All paths** to return. In Bend detail, choose **Follow playback** and press **Restart** to watch each path in order. **Back** or Escape returns to Studio.
+## Read the numbers
+- **ms avg** is average planned travel time in milliseconds. **Bend** is the average of each path’s greatest sideways distance from its direct line. Lower values mean straighter paths. Inspect shows individual values.
+- **Speed** shows pixels per second. **Acceleration** shows how fast speed changes. Above the middle line the pointer speeds up. Below it the pointer slows down. The vertical marker follows playback.
+- The graph labels show the largest values across the tests for the displayed path. Faster paths finish first and wait for the others. The small ring on a graph marks its last actual sample; a dashed line at zero indicates the idle wait, not extra samples or measured acceleration. Timing and distance totals refer to the current preview alone.
+- The picture fits the available space. Rows and columns can use different scales along and across a path. Read the pixel values to compare actual distances. Graphs estimate movement from planned points. Real travel may include target size, corrections, click delays and device latency.
+[Compare tests](#/article/studio-compare) or [return to Studio](#/article/naturalclick-studio).
+## Choose the distance intentionally
+The named distances are requested endpoint separations in pixels. Horizontal and Vertical hold that separation constant; Diagonal rounds its X and Y components to integer pixels, so the measured separation may differ slightly. Full width is the primary work-area width minus 100 pixels, clamped from 300 to 2400. A saved test retains that measured choice instead of recalculating it on another monitor. Changing the distance selection clears that saved full-width override.
+Random targets selects endpoint pairs within a bounded sample area, so each row can have a different separation and direction. The Distance selector is disabled for Random targets and Custom because their endpoints determine the actual distance. For a custom 300 px horizontal reach, enter Start (100, 100), End (400, 100). For a diagonal example use Start (100, 100), End (400, 500), a 500 px direct distance. The coordinates are for the simulation, not a screen-click target. X grows to the right, Y downward; both coordinates must be whole numbers between 0 and 2400.
+## Read the preview quantitatively
+The direct distance between two endpoints is not necessarily the travelled distance. A path that bends can be longer; the preview totals sum planned travel across the current test. The Bend statistic is the mean of the largest absolute perpendicular offset of each path, not the sum of all offsets or the amount of every small correction. In Bend detail the plot uses a signed sideways offset relative to the direct route, and the legend reports the inspected path instead of an average.
+The horizontal axis of the speed and acceleration plots is time within the selected path; compared traces share a duration scale. The vertical speed value represents planned pixels per second; acceleration represents a change in speed in pixels per second squared. Both are computed from sampled points and planned step durations. Rapid small changes or pixel rounding can make acceleration spiky even when the path looks relatively smooth. Compare patterns across several paths rather than treating an isolated peak as proof of a problem. The speed peak and acceleration magnitude shown in the headers are the largest displayed values for that path across the included tests; isolating one test changes the displayed scale.
+## Understand synchronized playback
+The current-preview total travel time under the main canvas sums current path durations. The timeline instead sums the longest participating duration for each path position. When one trace finishes first, it waits at its endpoint so the next paths start together. The solid graph ends at the actual duration; the dashed continuation shows the remaining synchronized idle time. Both graphs retain the same time axis, so a faster trace is never stretched to look like a slower one. That is why the playback total can exceed the current-preview travel total. The green ring marks the beginning and the red ring appears on completion. In the expanded window, Inspect can select one path while the graph still shows the corresponding test traces.
+If the graph looks flat or paths are crowded, isolate one test or use Bend detail. Increase window space or reduce the number of paths. Opening a native drop-down temporarily defers bitmap repainting while the list is visible; closing it restores the current preview. Changing conditions in either window updates the same underlying draft and comparison; Back returns to the Studio without applying anything.
+
+studio-compareSave, compare and reload testsInput & TargetingKeep up to 80 named tests and compare four at once with the current preview and original.compare side by side overlay bend detail color save test recall load delete new paths sample seedstudio-profiles,naturalclick-studio## Save a test
+**Save test** records all eleven movement settings, the pattern, path count, distance, custom coordinates when used, and the random choices needed to recreate the test. Give it a unique name up to 16 characters. Short names are easier to read. The list survives closing Studio and restarting LLARS.
+## Pick the tests to show
+Click **Saved tests** and check up to four names. Click **Show comparison**. **Clear checks** followed by **Show comparison** hides the saved paths without deleting anything. To delete a test, select its row, click **Delete selected** and confirm.
+**Compare to original** draws the default movement for the same conditions. Your current preview is solid teal. LLARS Original is solid orange. Each saved test has its own solid color. The key above the paths shows a matching stroke beside each name. These strokes also identify the curves on both graphs.
+Click a name in the key to see its paths and graphs alone. Click it again to restore all results. The comparison under the preview shows the change from LLARS Original in average time and bend. Bend measures the greatest sideways distance from a straight path, averaged across the test.
+## Choose a view
+- **Overlay** puts matching paths on the same drawing. A wider orange line behind teal means both paths follow the same route there. If several tests overlap, click a name to inspect that test alone.
+- **Bend detail** magnifies one path at a time. Read left to right from start to finish, even for vertical or diagonal tests. The center line is the direct route. The numbers show sideways distance in pixels on a shared scale. Negative means left of the travel direction and positive means right. Use **Previous** and **Next** or choose **Expand preview** and select a path. The key now reports that path alone. Playback advances through the paths. This view changes only the drawing.
+- **Side by side** gives each result a separate panel. The speed and acceleration graphs share a scale so you can compare timing.
+- Different directions, line counts, distances or endpoints automatically use separate panels. A shorter test has no data for later path numbers.
+## Repeat a test
+Open **Saved tests**, click a name and choose **Load selected**, or double-click the name. The test restores the exact slider values, count, distance and direction. The comparison checkboxes are independent of the selected row. Saved tests stay unchanged. Give an edited version a new name to save it separately.
+Changing a slider reuses the same random choices. **New Paths** replaces those choices for the current preview only. To isolate the effect of one slider, reload the same test before making edits.
+[Profiles and active settings](#/article/studio-profiles) or [return to Studio](#/article/naturalclick-studio).
+## A fair before-and-after test
+Use identical direction, path count, endpoints and random choices when the question is how one setting affects geometry or timing. Studio uses a repeatable sample sequence for preview only. Changing a slider retains the sequence; New paths changes it. Random targets also derives endpoints from that sequence, so two random sets may have different lengths and directions even if the same percentages were used.
+A practical naming scheme such as Base150, Curve75150 and Speed115150 helps you remember which condition differs. Names may be at most 16 characters, begin with a letter or digit, and use letters, digits, spaces, periods, underscores and hyphens. Keep a baseline result in the list before editing. When a comparison is unclear, load the baseline, change one control and save the new version under a different name.
+## When overlay is not appropriate
+Overlay is a comparison of matching geometry. Studio switches to side-by-side when it detects different layouts (direction, count, reach, custom endpoints or random-target sequence). The projected panes fit the available area independently: do not compare visual pixel width between separate panels as though the panes were a ruler. Instead, use average time, bend in pixels and the speed/acceleration scales.
+The default comparison below the main preview reports relative average time and bend against LLARS Original for the same current test conditions. It does not compare the current result to whichever saved test row is highlighted. The colored legend identifies each included test. In dense comparisons, isolate a trace by clicking its name to see its individual geometry and graphs; click it again to restore the others.
+## Saved data and practical limits
+The saved-test list holds up to 80 named tests; up to four can be included alongside Current and the optional Original comparison. A short name is preferable to a long name because the legend shares the available width among displayed tests. Loading a test and checking a test are separate actions. Loading restores that experiment's draft and conditions; checking it adds a comparison trace. Clearing checks does not delete data. Deleting a saved test does not remove a movement profile or alter applied script settings.
+Saved tests store the parameters necessary to reconstruct the preview, not screenshots or actual cursor recordings. Rebuilding a test in a later version that changes the planner can produce a different result; use the same LLARS version for strict before-and-after validation.
+
+studio-profilesStudio profiles and active settingsInput & TargetingStore a reusable movement style, share it and restore the original settings.save as import export llmotion profile reset apply active settings scriptsinput-settings,studio-compare,naturalclick-studio## Choose what to keep
+**Save test** stores the setup needed to repeat an experiment. A **profile** stores just the eleven sliders for use with any pattern.
+## Manage profiles
+Open **Profile actions** next to the profile selector.
+- **Save as new profile** creates a new profile or duplicates one you loaded. Use a unique name up to 32 characters beginning with a letter or digit.
+- Select a profile in the top list to preview it. **Save to selected profile** updates the selected custom profile. **Rename selected profile** and **Delete selected profile** affect the saved profile only. Active settings and LLARS Original are protected.
+- **Export current values** writes the current slider values to a new .llmotion file. **Import profile** checks the values and asks you to name the new profile. Choose a new filename when exporting.
+## Apply or undo
+**Apply to Scripts** writes the current slider settings to LLARS Config.ini and records the selected profile name when applicable. The next time Studio opens, it selects that profile and loads the actual applied values, even if its separately saved copy has changed. Scripts launched afterward use the applied values. **Reload active settings** discards slider edits and loads the applied settings. To restore original behavior, choose **Reset all** and then **Apply to Scripts**.
+NaturalClick and verified clicks use these movement settings. Dragging and Anti-AFK keep their existing behavior. Device routing remains in [Input Settings](#/article/input-settings).
+[Save a repeatable test](#/article/studio-compare) or [return to Studio](#/article/naturalclick-studio).
+## Where the data lives
+Movement settings are shared across scripts through LLARS Config.ini. The active row is Movement under [NaturalClick]. MovementProfile in the same section records the name associated with the applied snapshot. The name is editor metadata only; scripts continue using Movement. Applying a modified named profile does not overwrite its saved copy. Renaming the applied profile updates the name; deleting it leaves the applied values intact and falls back to Active settings. Older configurations without MovementProfile can recover a uniquely matching saved profile; identical profiles are not guessed. Named profiles live under [NaturalClick Profiles]. Named tests live under [NaturalClick Tests]. These are separate records: saving or deleting a named record does not change the active Movement row. The active setting is read when the runtime first needs its movement profile and is then cached; restart any open LLARS scripts after applying changes.
+The eleven comma-separated values use this exact order:
+1. Short bend
+2. Fine wind
+3. Drift
+4. Corridor
+5. Speed
+6. Acceleration
+7. Deceleration
+8. Curvature
+9. Long bend
+10. Smoothness
+11. Timing spread
+An original-value profile contains eleven 100 values. Do not reorder the numbers to match the visual order of the tabs: Essentials and Path shape and Timing intentionally share controls. Spaces between INI sections improve readability and do not change a setting. Use the Studio to edit values rather than manually changing the comma-separated representation.
+## Share or recover a profile safely
+A .llmotion export contains the version marker LLARS-MOTION-1: followed by the eleven values. It does not contain the current test conditions, coordinates, seed, scripts, window targeting or input-device settings. Import verifies the marker, field count and every allowed whole-number range before creating a named profile. Existing export files are not overwritten. To reproduce an experiment, also record the distance, direction, path count and test conditions; sharing only a profile cannot recreate a particular saved preview.
+For backup, close running LLARS processes before manually copying LLARS Config.ini, and retain an untouched copy before replacing a file. To restore one profile without replacing the rest of your configuration, import its .llmotion file. A missing active row uses the original values; malformed active settings fall back to LLARS Original rather than using an incomplete profile. Loading an invalid named profile is rejected. If the preview reports invalid active settings, correct them through Reset all or a known valid profile and Apply to Scripts.
+## Troubleshooting saving and applying
+If a name is rejected, check length and characters and ensure it does not duplicate a profile. Active settings and LLARS Original are reserved. If the save fails, confirm LLARS Config.ini exists in the installation root and is writable. Do not delete the configuration just to clear an invalid profile.
+If a naming or export dialog opens, finish or cancel that dialog before returning to the main Studio. The dialog belongs to Movement Studio. If a saved profile appears to have no effect in an otherwise working script, load it, verify the Preview only count, select Apply to Scripts, and restart the script. Changing a profile does not alter device routing; check Input Settings if the problem concerns the input backend.
+
 ahi-troubleshootingAHI / Interception troubleshootingTroubleshootingDiagnose missing devices, blocked or misrouted input without unsafe guesswork.input-settings,focus-troubleshooting,api-index**Symptom:** keyboard works but mouse input does not; the AHI setup reports no compatible device; or input is blocked.
 
 ## Safe checks

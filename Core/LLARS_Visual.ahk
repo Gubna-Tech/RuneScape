@@ -1,4 +1,6 @@
-﻿LLARS_VisualConfigPath()
+﻿#Include %A_LineFile%\..\LLARS_Theme.ahk
+
+LLARS_VisualConfigPath()
 {
     global LLARS_CONFIG_FILE, LLARS_ROOT
     configPath := ""
@@ -373,7 +375,7 @@ LLARS_VisualDashboard(guiName, mode := "setup")
         return false
     }
     LLARS_VisualBanner(guiName, w, headerH)
-    Gui, %guiName%:Add, Picture, % "x0 y" . headerH . " w" . w . " h" . bodyH, %dashboardAssetPath%
+    Gui, %guiName%:Add, Picture, % "x0 y" . headerH . " w" . w . " h" . bodyH, % LLARS_ThemeArtwork(dashboardAssetPath,w,bodyH)
     return true
 }
 
@@ -399,8 +401,8 @@ LLARS_VisualPrepare(guiName := "1", textSize := 10)
         LLARS_VisualShowHookInstalled := true
     }
     LLARS_VisualEnsureIcon()
-    Gui, %guiName%:Color, F3F6FB, FFFFFF
-    Gui, %guiName%:Font, % "s" . textSize . " Norm c24324A", Segoe UI
+    Gui, %guiName%:Color, % LLARS_ThemeWindow("F3F6FB"), % LLARS_ThemeWindow("FFFFFF",true)
+    Gui, %guiName%:Font, % LLARS_ThemeFont("s" . textSize . " Norm c24324A"), Segoe UI
 }
 
 ; Shared modal geometry. All measurements are in AHK GUI logical pixels.
@@ -444,7 +446,7 @@ LLARS_VisualConfigNotice(title, detail, context := "", duration := 1500)
     Gui, 19:Destroy
     Gui, 19:+ToolWindow -Caption
     Gui, 19:Margin, 0, 0
-    Gui, 19:Font, s13 Bold c173A61, Segoe UI
+    Gui, 19:Font, % LLARS_ThemeFont("s13 Bold c173A61"), Segoe UI
     Gui, 19:Add, Text, % "x0 y0 w" . textWidth . " vLLARSNoticeMeasure Center", %detail%
     Gui, 19:Show, Hide AutoSize, LLARSNoticeMeasure
     GuiControlGet, textPos, 19:Pos, LLARSNoticeMeasure
@@ -466,16 +468,16 @@ LLARS_VisualConfigNotice(title, detail, context := "", duration := 1500)
     LLARS_VisualPrepare("13")
     LLARS_VisualBanner("13", width, 44)
     LLARS_VisualCard("13", 12, 52, innerWidth, cardHeight)
-    Gui, 13:Font, s10 Bold cFFFFFF, Segoe UI
+    Gui, 13:Font, % LLARS_ThemeFont("s10 Bold cFFFFFF"), Segoe UI
     Gui, 13:Add, Text, % "x14 y9 w" . (width-28) . " h25 Center BackgroundTrans", LLARS  |  SETTINGS SAVED
-    Gui, 13:Font, s11 Bold c173A61, Segoe UI
+    Gui, 13:Font, % LLARS_ThemeFont("s11 Bold c173A61"), Segoe UI
     Gui, 13:Add, Text, % "x25 y64 w" . (width-50) . " h25 Center BackgroundTrans", %title%
     LLARS_VisualDivider("13", 30, 94, width - 60)
-    Gui, 13:Font, s13 Bold c173A61, Segoe UI
+    Gui, 13:Font, % LLARS_ThemeFont("s13 Bold c173A61"), Segoe UI
     Gui, 13:Add, Text, % "x42 y" . detailY . " w" . textWidth . " h" . textHeight . " Center BackgroundTrans", %detail%
     if (context != "")
     {
-        Gui, 13:Font, s10 Bold c526783, Segoe UI
+        Gui, 13:Font, % LLARS_ThemeFont("s10 Bold c526783"), Segoe UI
         Gui, 13:Add, Text, % "x30 y" . contextY . " w" . (width-60) . " h23 Center BackgroundTrans", %context%
     }
     Gui, 13:Show, % "NoActivate xCenter y24 w" . width . " h" . height, LLARS Settings Confirmation
@@ -508,17 +510,17 @@ LLARS_VisualColorNotice(sectionName, rgb, matches, context := "", duration := 18
     LLARS_VisualPrepare("13")
     LLARS_VisualBanner("13", width, 44)
     LLARS_VisualCard("13", 12, 52, width - 24, height - 62)
-    Gui, 13:Font, s10 Bold cFFFFFF, Segoe UI
+    Gui, 13:Font, % LLARS_ThemeFont("s10 Bold cFFFFFF"), Segoe UI
     Gui, 13:Add, Text, % "x14 y9 w" . (width - 28) . " h25 Center BackgroundTrans", LLARS  |  SETTINGS SAVED
-    Gui, 13:Font, s11 Bold c173A61, Segoe UI
+    Gui, 13:Font, % LLARS_ThemeFont("s11 Bold c173A61"), Segoe UI
     Gui, 13:Add, Text, % "x25 y64 w" . (width - 50) . " h25 Center BackgroundTrans", COLOR UPDATED
     LLARS_VisualDivider("13", 30, 94, width - 60)
-    Gui, 13:Font, s13 Bold c173A61, Segoe UI
+    Gui, 13:Font, % LLARS_ThemeFont("s13 Bold c173A61"), Segoe UI
     Gui, 13:Add, Text, % "x42 y" . sectionY . " w" . (width - 84) . " h" . sectionHeight . " Center BackgroundTrans", %sectionName%
     Gui, 13:Add, Text, % "x147 y" . rgbY . " w124 h27 Center BackgroundTrans", %rgb%
     swatchColor := SubStr(rgb, 3)
     Gui, 13:Add, Progress, % "x276 y" . (rgbY + 1) . " w24 h24 +Border -Theme c" . swatchColor . " BackgroundE1E7EF Range0-100", 100
-    Gui, 13:Font, s10 Bold c526783, Segoe UI
+    Gui, 13:Font, % LLARS_ThemeFont("s10 Bold c526783"), Segoe UI
     Gui, 13:Add, Text, % "x35 y" . matchesY . " w" . (width - 70) . " h" . matchesHeight . " Center BackgroundTrans", %matchesText%
     if (context != "")
         Gui, 13:Add, Text, % "x30 y" . contextY . " w" . (width - 60) . " h23 Center BackgroundTrans", %context%
@@ -533,7 +535,7 @@ LLARS_VisualNoticeTextHeight(text, size, width)
     Gui, 19:Destroy
     Gui, 19:+ToolWindow -Caption
     Gui, 19:Margin, 0, 0
-    Gui, 19:Font, % "s" . size . " Bold c173A61", Segoe UI
+    Gui, 19:Font, % LLARS_ThemeFont("s" . size . " Bold c173A61"), Segoe UI
     Gui, 19:Add, Text, % "x0 y0 w" . width . " vLLARSNoticeMeasure Center", %text%
     Gui, 19:Show, Hide AutoSize, LLARSNoticeMeasure
     GuiControlGet, textPos, 19:Pos, LLARSNoticeMeasure
@@ -549,7 +551,7 @@ LLARS_VisualCapturePrompt(guiName, title, detail, width := 540)
     Gui, 18:Destroy
     Gui, 18:+ToolWindow -Caption
     Gui, 18:Margin, 0, 0
-    Gui, 18:Font, s11 Bold c173A61, Segoe UI
+    Gui, 18:Font, % LLARS_ThemeFont("s11 Bold c173A61"), Segoe UI
     Gui, 18:Add, Text, % "x0 y0 w" . textWidth . " vLLARSCapturePromptMeasure Center", %detail%
     Gui, 18:Show, Hide AutoSize, LLARSCapturePromptMeasure
     GuiControlGet, capturePos, 18:Pos, LLARSCapturePromptMeasure
@@ -571,12 +573,12 @@ LLARS_VisualCapturePrompt(guiName, title, detail, width := 540)
     Gui, %guiName%:Margin, 0, 0
     LLARS_VisualPrepare(guiName)
     LLARS_VisualBanner(guiName, width, headerHeight)
-    Gui, %guiName%:Font, s14 Bold cFFFFFF, Segoe UI
+    Gui, %guiName%:Font, % LLARS_ThemeFont("s14 Bold cFFFFFF"), Segoe UI
     Gui, %guiName%:Add, Text, % "x12 y8 w" . (width-24) . " h24 Center BackgroundTrans", LLARS
-    Gui, %guiName%:Font, s10 Bold cDCE7F4, Segoe UI
+    Gui, %guiName%:Font, % LLARS_ThemeFont("s10 Bold cDCE7F4"), Segoe UI
     Gui, %guiName%:Add, Text, % "x12 y34 w" . (width-24) . " h18 Center BackgroundTrans", %title%
     LLARS_VisualCard(guiName, cardX, cardY, cardW, cardH)
-    Gui, %guiName%:Font, s11 Bold c173A61, Segoe UI
+    Gui, %guiName%:Font, % LLARS_ThemeFont("s11 Bold c173A61"), Segoe UI
     Gui, %guiName%:Add, Text, % "x28 y" . textY . " w" . textWidth . " h" . textHeight . " Center +0x200 BackgroundTrans vLLARSCapturePromptDetail", %detail%
     Gui, %guiName%:Show, % "NoActivate xCenter y0 w" . width . " h" . height, LLARS Capture Prompt
 }
@@ -589,11 +591,11 @@ LLARS_VisualCapturePromptUpdate(guiName, detail)
 LLARS_VisualModalHeader(guiName, width, title)
 {
     LLARS_VisualBanner(guiName, width, 73)
-    Gui, %guiName%:Font, s14 Bold cFFFFFF, Segoe UI
+    Gui, %guiName%:Font, % LLARS_ThemeFont("s14 Bold cFFFFFF"), Segoe UI
     Gui, %guiName%:Add, Text, % "x12 y9 w" . (width-24) . " h27 Center BackgroundTrans", LLARS
-    Gui, %guiName%:Font, s10 Bold cDCE7F4, Segoe UI
+    Gui, %guiName%:Font, % LLARS_ThemeFont("s10 Bold cDCE7F4"), Segoe UI
     Gui, %guiName%:Add, Text, % "x12 y38 w" . (width-24) . " h21 Center BackgroundTrans", %title%
-    Gui, %guiName%:Font, s10 Bold c24324A, Segoe UI
+    Gui, %guiName%:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 }
 
 ; Solid-color native surfaces avoid the disabled/themed progress-bar treatment.
@@ -608,12 +610,16 @@ LLARS_VisualCard(guiName, x, y, width, height, kind := "white")
     if (panelAssetPath = "")
         panelAssetPath := LLARS_VisualAsset(asset)
     if (panelAssetPath != "")
-        Gui, %guiName%:Add, Picture, % "x" . x . " y" . y . " w" . width . " h" . height, %panelAssetPath%
+    {
+        Gui, %guiName%:Add, Picture, % "x" . x . " y" . y . " w" . width . " h" . height . " hwndllarsCardHwnd", % LLARS_ThemeArtwork(panelAssetPath,width,height)
+        LLARS_ThemeRegisterCard(llarsCardHwnd)
+    }
 }
 
 LLARS_VisualDivider(guiName, x, y, width)
 {
-    Gui, %guiName%:Add, Text, % "x" . x . " y" . y . " w" . width . " h1 Disabled BackgroundE6ECF3"
+    Gui, %guiName%:Add, Text, % LLARS_ThemeOptions("x" . x . " y" . y . " w" . width . " h1 Disabled BackgroundE6ECF3 hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"E6ECF3")
 }
 
 LLARS_VisualAccent(guiName, width)
@@ -657,6 +663,49 @@ LLARS_VisualPaintReady(hwnd)
     return true
 }
 
+; Movement Studio is a critical-thread GUI that also paints while its
+; simulation or a modal child is active. Handle WM_DRAWITEM synchronously
+; at the window procedure, without relying on an interruptible OnMessage
+; thread or on a hover-triggered repaint. Other LLARS GUIs are unchanged.
+LLARS_VisualAttachStudioPaint(hwnd)
+{
+    static callback := 0
+    if (!hwnd || !DllCall("user32\IsWindow","Ptr",hwnd))
+        return false
+    if (!callback)
+        callback := RegisterCallback("LLARS_VisualStudioSubclass","Fast",6)
+    if (!callback)
+        return false
+    return !!DllCall("comctl32\SetWindowSubclass","Ptr",hwnd,"Ptr",callback,"UPtr",1,"UPtr",callback,"Int")
+}
+
+LLARS_VisualStudioSubclass(hwnd,msg,wParam,lParam,subclassId,callback)
+{
+    savedError := ErrorLevel
+    if (msg=0x2B && LLARS_VisualDrawButton(wParam,lParam,msg,hwnd)=1)
+    {
+        ErrorLevel := savedError
+        return 1
+    }
+    if ((msg=0x138 || msg=0x135) && LLARS_ThemeEnabled())
+    {
+        ; Let AHK set the HDC's existing foreground and font first. Replace
+        ; only the backing brush for registered labels/decoration and checks.
+        originalBrush := DllCall("comctl32\DefSubclassProc","Ptr",hwnd,"UInt",msg,"Ptr",wParam,"Ptr",lParam,"Ptr")
+        brush := LLARS_ThemeControlBrush(hwnd,msg,wParam,lParam)
+        ErrorLevel := savedError
+        return brush ? brush : originalBrush
+    }
+    if (msg=0x82)
+    {
+        LLARS_ThemeSurfaceState(hwnd,"remove")
+        DllCall("comctl32\RemoveWindowSubclass","Ptr",hwnd,"Ptr",callback,"UPtr",subclassId,"Int")
+    }
+    result := DllCall("comctl32\DefSubclassProc","Ptr",hwnd,"UInt",msg,"Ptr",wParam,"Ptr",lParam,"Ptr")
+    ErrorLevel := savedError
+    return result
+}
+
 LLARS_VisualFinish(guiName)
 {
     Gui, %guiName%:+LastFound
@@ -693,14 +742,16 @@ LLARS_VisualWindow(hwnd)
 {
     if (!hwnd)
         return
-    caption := 0x00FBF6F3
-    ink := 0x004A3224
+    caption := LLARS_ThemeEnabled() ? LLARS_ThemeRef(LLARS_Theme().surface) : 0x00FBF6F3
+    ink := LLARS_ThemeEnabled() ? LLARS_ThemeRef(LLARS_Theme().text) : 0x004A3224
+    if (LLARS_ThemeEnabled())
+        LLARS_VisualAttachStudioPaint(hwnd)
     DllCall("dwmapi\DwmSetWindowAttribute", "Ptr", hwnd, "UInt", 35, "UInt*", caption, "UInt", 4, "Int")
     DllCall("dwmapi\DwmSetWindowAttribute", "Ptr", hwnd, "UInt", 36, "UInt*", ink, "UInt", 4, "Int")
     corner := 2
     DllCall("dwmapi\DwmSetWindowAttribute", "Ptr", hwnd, "UInt", 33, "UInt*", corner, "UInt", 4, "Int")
     LLARS_VisualMainIcon(hwnd)
-    if (!LLARS_VisualNativeButtonWindow(hwnd))
+    if (LLARS_ThemeEnabled() || !LLARS_VisualNativeButtonWindow(hwnd))
         LLARS_VisualStyleControls(hwnd)
     ; Updating a control to BS_OWNERDRAW after creation only invalidates it.
     ; Force a full synchronous first paint so no caption, icon or control can
@@ -790,7 +841,7 @@ LLARS_VisualStyleControls(hwnd)
     global LLARS_VisualButtons, LLARS_VisualButtonCaptions
     ; AHK native pushbuttons are an intentional reliability requirement in
     ; the launcher. Never rewrite their BS_PUSHBUTTON style as BS_OWNERDRAW.
-    if (LLARS_VisualNativeButtonWindow(hwnd))
+    if (!LLARS_ThemeEnabled() && LLARS_VisualNativeButtonWindow(hwnd))
         return
     LLARS_VisualPruneButtonRegistry()
     ; Pre-show control lookup must also discover buttons on hidden GUIs.
@@ -824,6 +875,8 @@ LLARS_VisualStyleControls(hwnd)
             }
             DllCall("user32\InvalidateRect", "Ptr", control, "Ptr", 0, "Int", 1)
         }
+        else if (LLARS_ThemeEnabled())
+            LLARS_ThemeNative(control,class)
         else if (class = "SysListView32" || class = "SysTreeView32" || class = "Edit" || class = "ComboBox" || class = "ListBox")
             DllCall("uxtheme\SetWindowTheme", "Ptr", control, "WStr", "Explorer", "Ptr", 0)
     }
@@ -845,7 +898,9 @@ LLARS_VisualOnShowWindow(isShowing, lParam, msg, hwnd)
         return
     ; Apply the process icon before the first visible GUI paint.
     LLARS_VisualMainIcon(hwnd)
-    if (LLARS_VisualNativeButtonWindow(hwnd))
+    if (LLARS_ThemeEnabled())
+        LLARS_VisualAttachStudioPaint(hwnd)
+    if (!LLARS_ThemeEnabled() && LLARS_VisualNativeButtonWindow(hwnd))
         return
     LLARS_VisualStyleControls(hwnd)
     if (!IsObject(LLARS_VisualButtons))
@@ -877,7 +932,7 @@ LLARS_VisualPostShowPaint(hwnd)
         LLARS_VisualPostShowPending.Delete(hwnd)
     if (!LLARS_VisualIsGuiWindow(hwnd) || !DllCall("user32\IsWindowVisible", "Ptr", hwnd))
         return
-    if (LLARS_VisualNativeButtonWindow(hwnd))
+    if (!LLARS_ThemeEnabled() && LLARS_VisualNativeButtonWindow(hwnd))
         return
     LLARS_VisualStyleControls(hwnd)
     for buttonHwnd, role in LLARS_VisualButtons
@@ -986,6 +1041,7 @@ LLARS_VisualMouseLeave(wParam, lParam, msg, hwnd)
 ; WM_DRAWITEM is scoped to only the button HWNDs registered above.
 LLARS_VisualDrawButton(wParam, lParam, msg, parentHwnd)
 {
+    global LLARS_Lab
     global LLARS_VisualButtons, LLARS_VisualButtonCaptions, LLARS_VisualHoverHwnd
     if (!IsObject(LLARS_VisualButtons) || !lParam)
         return
@@ -1034,6 +1090,8 @@ LLARS_VisualDrawButton(wParam, lParam, msg, parentHwnd)
     else if (IsObject(LLARS_VisualButtonCaptions) && LLARS_VisualButtonCaptions.HasKey(control))
         caption := LLARS_VisualButtonCaptions[control]
     role := LLARS_VisualButtons[control]
+    if (IsObject(LLARS_Lab) && parentHwnd=LLARS_Lab.hwnd && caption="Apply to Scripts")
+        role := "primary"
     ; Home has one consistent soft-mint identity, even when another page is
     ; selected. Only the actual Launcher Home navigation button receives it.
     isLauncherHome := (caption = "Home" && LLARS_VisualNativeLauncherWindow(parentHwnd))
@@ -1094,7 +1152,9 @@ LLARS_VisualDrawButton(wParam, lParam, msg, parentHwnd)
         border := 0xDEDEDE
         ink := 0xA0A0A0
     }
-    if (disabled && caption = "Start")
+    if (LLARS_ThemeEnabled())
+        LLARS_ThemeButton(role,selected,hovered,disabled,focused,fill,border,ink)
+    if (disabled && caption = "Start" && !LLARS_ThemeEnabled())
     {
         ; Erase the entire former button outline, including stale focus edges.
         ; Disabled Start is muted text on the card, not an interactive border.
@@ -1104,6 +1164,23 @@ LLARS_VisualDrawButton(wParam, lParam, msg, parentHwnd)
     }
     else
     {
+        ; Clear the entire rounded button against its actual GUI background.
+        ; The expanded preview canvas is dark, but its toolbar is F3F6FB.
+        if (LLARS_ThemeEnabled() || (IsObject(LLARS_Lab) && (parentHwnd=LLARS_Lab.hwnd || parentHwnd=LLARS_Lab.wideHwnd)))
+        {
+            background := LLARS_ThemeEnabled() ? LLARS_ThemeRef(LLARS_Theme().panel) : (parentHwnd=LLARS_Lab.wideHwnd ? 0xFBF6F3 : 0xFFFFFF)
+            if (LLARS_ThemeEnabled() && LLARS_VisualNativeLauncherWindow(parentHwnd))
+            {
+                VarSetCapacity(position,16,0)
+                DllCall("user32\GetWindowRect","Ptr",control,"Ptr",&position)
+                DllCall("user32\MapWindowPoints","Ptr",0,"Ptr",parentHwnd,"Ptr",&position,"UInt",2)
+                if (NumGet(position,0,"Int")<181*A_ScreenDPI/96)
+                    background := LLARS_ThemeRef(LLARS_Theme().surface)
+            }
+            backgroundBrush := DllCall("gdi32\CreateSolidBrush", "UInt", background, "Ptr")
+            DllCall("user32\FillRect", "Ptr", hdc, "Ptr", rect, "Ptr", backgroundBrush)
+            DllCall("gdi32\DeleteObject", "Ptr", backgroundBrush)
+        }
         brush := DllCall("gdi32\CreateSolidBrush", "UInt", fill, "Ptr")
         pen := DllCall("gdi32\CreatePen", "Int", 0, "Int", (focused || hovered) ? 3 : 2, "UInt", border, "Ptr")
         oldBrush := DllCall("gdi32\SelectObject", "Ptr", hdc, "Ptr", brush, "Ptr")
@@ -1378,18 +1455,18 @@ LLARS_HeaderPrefsShow(ownerGui := "1")
     LLARS_VisualPrepare("HeaderPrefs")
     LLARS_VisualModalHeader("HeaderPrefs", 440, "HEADER APPEARANCE")
     LLARS_VisualCard("HeaderPrefs", 10, 82, 420, 220)
-    Gui, HeaderPrefs:Font, s10 Bold c173A61, Segoe UI
+    Gui, HeaderPrefs:Font, % LLARS_ThemeFont("s10 Bold c173A61"), Segoe UI
     Gui, HeaderPrefs:Add, Text, x22 y94 w390 h21 BackgroundTrans, Header rotation
-    Gui, HeaderPrefs:Font, s10 Norm c24324A, Segoe UI
+    Gui, HeaderPrefs:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     Gui, HeaderPrefs:Add, DropDownList, x22 y117 w390 h120 vLLARSHeaderPrefsMode, Sequential|Random|Fixed
     modeTitle := (mode = "random") ? "Random" : (mode = "fixed") ? "Fixed" : "Sequential"
     GuiControl, HeaderPrefs:ChooseString, LLARSHeaderPrefsMode, %modeTitle%
-    Gui, HeaderPrefs:Font, s9 Norm c526783, Segoe UI
+    Gui, HeaderPrefs:Font, % LLARS_ThemeFont("s9 Norm c526783"), Segoe UI
     Gui, HeaderPrefs:Add, Text, x22 y151 w390 h36 BackgroundTrans, Previous/Next selects Fixed. Changes take effect on the next launch.
     Gui, HeaderPrefs:Add, Picture, x22 y190 w396 h53 vLLARSHeaderPrefsPicture
-    Gui, HeaderPrefs:Font, s11 Bold cFFFFFF, Segoe UI
+    Gui, HeaderPrefs:Font, % LLARS_ThemeFont("s11 Bold cFFFFFF"), Segoe UI
     Gui, HeaderPrefs:Add, Text, x32 y195 w376 h24 Center BackgroundTrans, LLARS
-    Gui, HeaderPrefs:Font, s9 Bold c173A61, Segoe UI
+    Gui, HeaderPrefs:Font, % LLARS_ThemeFont("s9 Bold c173A61"), Segoe UI
     Gui, HeaderPrefs:Add, Text, x22 y253 w396 h20 Center BackgroundTrans vLLARSHeaderPrefsName
     Gui, HeaderPrefs:Add, Button, x99 y311 w114 h35 gHeaderPrefsPrevious, Previous
     Gui, HeaderPrefs:Add, Button, x227 y311 w114 h35 gHeaderPrefsNext, Next

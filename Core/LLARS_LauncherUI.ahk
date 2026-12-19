@@ -37,7 +37,7 @@ LLARS_HubBuild()
     global HubLibraryEmpty
     global HubSettingsTitle, HubSettingsIntro, HubSettingsLine
     global HubSettingsPersonalTitle, HubSettingsAppearance, HubSettingsPreferencesButton, HubSettingsResetButton, HubSettingsSystemButton
-    global HubSettingsInputTitle, HubSettingsInputButton, HubSettingsInputNote
+    global HubSettingsInputTitle, HubSettingsInputButton, HubMotionButton, HubSettingsInputNote
     global HubSettingsMaintainTitle, HubSettingsVerifyButton, HubSettingsUpdateButton, HubSettingsFolderButton
     global HubSettingsHelpTitle, HubSettingsDiscordButton, HubSettingsLicenseButton, HubSettingsHistoryButton, HubSettingsHelpCenterButton
     global HubSettingsSharedTitle, HubSettingsHotkeysButton, HubSettingsTargetingWideButton, HubSettingsConfigButton, HubSettingsBackupButton
@@ -81,72 +81,92 @@ LLARS_HubBuild()
     LLARS_VisualPrepare("1")
     ; The launcher workspace is deliberately one white reading surface.
     ; VisualPrepare supplies default LLARS theme colors, so white must follow.
-    Gui, Color, FFFFFF, FFFFFF
+    Gui, Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true)
     LLARS_VisualBanner("1", 1040, 95)
-    Gui, Font, s22 Bold cFFFFFF, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s22 Bold cFFFFFF"), Segoe UI
     Gui, Add, Text, x259 y4 w522 h40 Center BackgroundTrans, LLARS
-    Gui, Font, s10 Bold cFFFFFF, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s10 Bold cFFFFFF"), Segoe UI
     Gui, Add, Text, x189 y45 w662 h21 Center BackgroundTrans, Local Library of Automated Routines and Scripts
     ; The mountain artwork is brand space, not a cluster of window controls.
     ; Navigation, creation and window actions all live in the same usable rail.
     ; Using dark text on a pale rail is intentional: disabled Static controls
     ; do not reliably paint a dark background under some Windows themes.
-    Gui, Add, Text, x0 y95 w181 h729 Disabled BackgroundF2F6FA
-    Gui, Add, Text, x180 y95 w1 h729 Disabled BackgroundD7E0EB
-    Gui, Font, s10 Bold c40546A, Segoe UI
-    Gui, Font, s10 Norm c15253E, Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x0 y95 w181 h729 Disabled BackgroundF2F6FA hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"F2F6FA")
+    Gui, Add, Text, % LLARS_ThemeOptions("x180 y95 w1 h729 Disabled BackgroundD7E0EB hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"D7E0EB")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c40546A"), Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c15253E"), Segoe UI
     ; Evenly sized navigation buttons and consistent spacing within each group.
-    Gui, Add, Text, x6 y111 w4 h38 Disabled Background3A9966 vHubRailHome
-    Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Text, x11 y109 w160 h42 Hidden Disabled BackgroundA5D98A vHubNavBorderHome
+    Gui, Add, Text, % LLARS_ThemeOptions("x6 y111 w4 h38 Hidden Disabled Background3A9966 vHubRailHome hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"3A9966")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x11 y109 w160 h42 Hidden Disabled BackgroundA5D98A vHubNavBorderHome hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"A5D98A")
     Gui, Add, Button, x13 y111 w156 h38 gHubGoHome +0xB hwndHubNavHomeHwnd vHubNavHome, Home
     LLARS_VisualRegisterButton(HubNavHomeHwnd, "Home", true)
-    Gui, Font, s10 Norm c152039, Segoe UI
-    Gui, Add, Text, x6 y153 w4 h38 Disabled Background3A9966 vHubRailLibrary
-    Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Text, x11 y151 w160 h42 Hidden Disabled BackgroundA5D98A vHubNavBorderLibrary
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x6 y153 w4 h38 Hidden Disabled Background3A9966 vHubRailLibrary hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"3A9966")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x11 y151 w160 h42 Hidden Disabled BackgroundA5D98A vHubNavBorderLibrary hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"A5D98A")
     Gui, Add, Button, x13 y153 w156 h38 gHubGoLibrary vHubNavLibrary, Script Library
-    Gui, Font, s10 Norm c152039, Segoe UI
-    Gui, Add, Text, x6 y195 w4 h38 Disabled Background3A9966 vHubRailFavorites
-    Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Text, x11 y193 w160 h42 Hidden Disabled BackgroundA5D98A vHubNavBorderFavorites
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x6 y195 w4 h38 Hidden Disabled Background3A9966 vHubRailFavorites hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"3A9966")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x11 y193 w160 h42 Hidden Disabled BackgroundA5D98A vHubNavBorderFavorites hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"A5D98A")
     Gui, Add, Button, x13 y195 w156 h38 gHubGoFavorites vHubNavFavorites, Favorites
-    Gui, Font, s10 Norm c152039, Segoe UI
-    Gui, Add, Text, x6 y237 w4 h38 Disabled Background3A9966 vHubRailMyScripts
-    Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Text, x11 y235 w160 h42 Hidden Disabled BackgroundA5D98A vHubNavBorderMyScripts
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x6 y237 w4 h38 Hidden Disabled Background3A9966 vHubRailMyScripts hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"3A9966")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x11 y235 w160 h42 Hidden Disabled BackgroundA5D98A vHubNavBorderMyScripts hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"A5D98A")
     Gui, Add, Button, x13 y237 w156 h38 gHubGoMyScripts vHubNavMyScripts, My Scripts
-    Gui, Font, s10 Norm c152039, Segoe UI
-    Gui, Add, Text, x13 y290 w156 h1 Disabled BackgroundD7E0EB
-    Gui, Font, s10 Bold c40546A, Segoe UI
-    Gui, Add, Text, x13 y298 w156 h21 +0x1 BackgroundF2F6FA, BUILD && SHARE
-    Gui, Font, s10 Bold c152039, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x13 y290 w156 h1 Disabled BackgroundD7E0EB hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"D7E0EB")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c40546A"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x13 y298 w156 h21 +0x1 BackgroundF2F6FA hwndllarsThemeFillHwnd"), BUILD && SHARE
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"F2F6FA")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
     Gui, Add, Button, x13 y322 w156 h38 gSelectorAddScript, Add a Script
     Gui, Add, Button, x13 y364 w156 h38 gSelectorCreateScript, Create a Script
     Gui, Add, Button, x13 y406 w156 h38 gSelectorEditScripts, Edit Scripts
     Gui, Add, Button, x13 y448 w156 h38 gHubShareScripts, Share Scripts
-    Gui, Add, Text, x13 y503 w156 h1 Disabled BackgroundD7E0EB
-    Gui, Font, s10 Bold c40546A, Segoe UI
-    Gui, Add, Text, x13 y511 w156 h21 +0x1 BackgroundF2F6FA, TOOLS && APPS
-    Gui, Font, s10 Bold c152039, Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x13 y503 w156 h1 Disabled BackgroundD7E0EB hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"D7E0EB")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c40546A"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x13 y511 w156 h21 +0x1 BackgroundF2F6FA hwndllarsThemeFillHwnd"), TOOLS && APPS
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"F2F6FA")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
     Gui, Add, Button, x13 y536 w156 h38 gHubAddTool, Add a Tool
     Gui, Add, Button, x13 y578 w156 h38 gHubEditTools, Edit Tools
-    Gui, Font, s10 Norm c152039, Segoe UI
-    Gui, Add, Text, x6 y620 w4 h38 Disabled Background3A9966 vHubRailMyTools
-    Gui, Add, Text, x11 y618 w160 h42 Hidden Disabled BackgroundA5D98A vHubNavBorderMyTools
-    Gui, Font, s10 Bold c152039, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x6 y620 w4 h38 Hidden Disabled Background3A9966 vHubRailMyTools hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"3A9966")
+    Gui, Add, Text, % LLARS_ThemeOptions("x11 y618 w160 h42 Hidden Disabled BackgroundA5D98A vHubNavBorderMyTools hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"A5D98A")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
     Gui, Add, Button, x13 y620 w156 h38 gHubMyTools vHubNavMyTools, My Tools
-    Gui, Add, Text, x13 y674 w156 h1 Disabled BackgroundD7E0EB
-    Gui, Font, s10 Bold c40546A, Segoe UI
-    Gui, Add, Text, x13 y682 w156 h20 +0x1 BackgroundF2F6FA, PREFERENCES
-    Gui, Font, s10 Norm c152039, Segoe UI
-    Gui, Add, Text, x6 y707 w4 h38 Disabled Background3A9966 vHubRailSettings
-    Gui, Add, Text, x11 y705 w160 h42 Hidden Disabled BackgroundA5D98A vHubNavBorderSettings
-    Gui, Font, s10 Bold c152039, Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x13 y674 w156 h1 Disabled BackgroundD7E0EB hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"D7E0EB")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c40546A"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x13 y682 w156 h20 +0x1 BackgroundF2F6FA hwndllarsThemeFillHwnd"), PREFERENCES
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"F2F6FA")
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x6 y707 w4 h38 Hidden Disabled Background3A9966 vHubRailSettings hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"3A9966")
+    Gui, Add, Text, % LLARS_ThemeOptions("x11 y705 w160 h42 Hidden Disabled BackgroundA5D98A vHubNavBorderSettings hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"A5D98A")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
     Gui, Add, Button, x13 y707 w156 h38 gHubGoSettings vHubNavSettings hwndLLARSSelectorHeaderButtonHwnd, Settings
     Gui, Add, Button, x13 y774 w156 h38 +0xB gExit hwndLLARSSelectorCloseHwnd, Exit LLARS
     LLARS_VisualRegisterButton(LLARSSelectorCloseHwnd, "Exit LLARS", true)
-    Gui, Font, s10 Norm c152039, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
 
     ; Compatibility data source for the existing setup, launch, favorite,
     ; Creator import, and package actions. Hidden—not the visible library UI.
@@ -158,81 +178,83 @@ LLARS_HubBuild()
     ; look identical under Windows themes. All content remains accessible AHK
     ; controls: live collection counts and usable Recent/Favorites lists.
     ; No action buttons duplicate the actual navigation and creator rail.
-    Gui, Add, Picture, x205 y123 w812 h677 vHubHomeSurface, % A_ScriptDir . "\Assets\UI\launcher_home_surface.png"
-    Gui, Font, s26 Bold cFFFFFF, Segoe UI
+    Gui, Add, Picture, x205 y123 w812 h677 vHubHomeSurface, % LLARS_ThemeArtwork(A_ScriptDir . "\Assets\UI\launcher_home_surface.png",812,677)
+    Gui, Font, % LLARS_ThemeFont("s26 Bold cFFFFFF"), Segoe UI
     Gui, Add, Text, x235 y154 w752 h49 Center BackgroundTrans vHubHomeTitle, Welcome to LLARS
-    Gui, Font, s11 Norm cE2EBF0, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s11 Norm cE2EBF0"), Segoe UI
     Gui, Add, Text, x275 y208 w672 h56 Center +Wrap BackgroundTrans vHubHomeSubtitle, Browse official LLARS scripts alongside scripts you create or import. Review instructions, manage your library, and configure scripts when you're ready.
-    Gui, Font, s21 Bold cFFFFFF, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s21 Bold cFFFFFF"), Segoe UI
     Gui, Add, Text, x245 y291 w177 h39 Center BackgroundTrans vHubHomeOfficialValue,
     Gui, Add, Text, x524 y291 w177 h39 Center BackgroundTrans vHubHomePersonalValue,
     Gui, Add, Text, x800 y291 w177 h39 Center BackgroundTrans vHubHomeFavoriteValue,
-    Gui, Font, s9 Bold cADDE8A, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s9 Bold cADDE8A"), Segoe UI
     Gui, Add, Text, x239 y332 w190 h17 Center BackgroundTrans vHubHomeOfficialLabel, OFFICIAL LLARS
     Gui, Add, Text, x518 y332 w190 h17 Center BackgroundTrans vHubHomePersonalLabel, PERSONAL / SHARED
     Gui, Add, Text, x794 y332 w190 h17 Center BackgroundTrans vHubHomeFavoriteLabel, FAVORITES
-    Gui, Font, s13 Bold c152039, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s13 Bold c152039"), Segoe UI
     Gui, Add, Text, x234 y423 w340 h30 BackgroundTrans vHubHomeRecentTitle, RECENTLY VIEWED
     Gui, Add, Text, x646 y423 w340 h30 BackgroundTrans vHubHomeFavoritesTitle, SAVED FAVORITES
-    Gui, Font, s10 Norm c40546A, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c40546A"), Segoe UI
     Gui, Add, Text, x234 y459 w341 h27 BackgroundTrans vHubHomeRecentHint, Pick up where you left off.
     Gui, Add, Text, x646 y459 w341 h27 BackgroundTrans vHubHomeFavoritesHint, Keep your most-used scripts close.
-    Gui, Font, s10 Norm c152039, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
     Gui, Add, ListBox, x234 y496 w342 h146 +VScroll gHubOpenRecent vHubRecentList,
     Gui, Add, ListBox, x646 y496 w342 h146 +VScroll gHubOpenFavorite vHubHomeFavoritesList,
     ; Contextual actions appear only for populated Recent/Favorites lists.
     ; They do not repeat the rail's general navigation or expose Details.
-    Gui, Font, s9 Bold cFFFFFF, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s9 Bold cFFFFFF"), Segoe UI
     Gui, Add, Button, x237 y651 w162 h34 +0xB gHubHomeRecentOpen hwndHubHomeRecentOpenHwnd vHubHomeRecentOpen, Open Script / Setup
     LLARS_VisualRegisterButton(HubHomeRecentOpenHwnd, "Open Script / Setup", true)
     Gui, Add, Button, x649 y651 w162 h34 +0xB gHubHomeFavoriteOpen hwndHubHomeFavoriteOpenHwnd vHubHomeFavoriteOpen, Open Script / Setup
     LLARS_VisualRegisterButton(HubHomeFavoriteOpenHwnd, "Open Script / Setup", true)
-    Gui, Font, s9 Bold c152039, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s9 Bold c152039"), Segoe UI
     Gui, Add, Button, x407 y651 w162 h34 gHubHomeRecentLibrary vHubHomeRecentLibrary, View in Library
     Gui, Add, Button, x819 y651 w162 h34 gHubHomeFavoriteLibrary vHubHomeFavoriteLibrary, View in Library
-    Gui, Font, s11 Norm c40546A, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s11 Norm c40546A"), Segoe UI
     ; Match the two cards: increase breathing room below the clock/star
     ; icons without shifting list controls or the compact Home panel.
     Gui, Add, Text, x254 y591 w302 h73 +Wrap Center BackgroundTrans vHubHomeRecentEmpty, No scripts viewed yet.`nYour recent reviews will appear here.
     Gui, Add, Text, x666 y591 w302 h73 +Wrap Center BackgroundTrans vHubHomeFavoritesEmpty, Nothing saved yet.`nFavorite a script to keep it close.
-    Gui, Font, s12 Bold c152039, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s12 Bold c152039"), Segoe UI
     Gui, Add, Text, x277 y729 w402 h26 BackgroundTrans vHubHomeSafeTitle, Review first. Run when ready.
-    Gui, Font, s10 Norm c40546A, Segoe UI
-    Gui, Add, Text, x277 y757 w418 h29 +Wrap BackgroundTrans vHubHomeSafeDescription, Browsing and reading instructions never start a script.
-    Gui, Font, s10 Bold c08734E, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c40546A"), Segoe UI
+    Gui, Add, Text, x277 y757 w402 h29 +Wrap BackgroundTrans vHubHomeSafeDescription, Browsing and reading instructions never start a script.
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c08734E"), Segoe UI
     Gui, Add, Text, x731 y730 w258 h25 Center BackgroundTrans vHubHomeLocalTitle, YOUR PC. YOUR LIBRARY.
-    Gui, Font, s10 Norm c40546A, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c40546A"), Segoe UI
     Gui, Add, Text, x711 y754 w298 h25 Center BackgroundTrans vHubHomeLocalDescription, Scripts stay local until shared.
-    Gui, Font, s10 Norm c152039, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
 
     ; SHARED PAGE DESIGN — one restrained surface language across Launcher pages.
     ; Three noninteractive art surfaces carry the same rounded panels, subtle
     ; outline/shadow treatment and navy/green accents used on Home. Native
     ; controls, scrolling readers and Windows buttons remain above the art.
     ; Favorites/My Scripts reuse Library and therefore inherit its surface.
-    Gui, Add, Picture, x185 y95 w855 h729 vHubLibrarySurface, % A_ScriptDir . "\Assets\UI\launcher_page_library.png"
-    Gui, Add, Picture, x185 y95 w855 h729 vHubSettingsSurface, % A_ScriptDir . "\Assets\UI\launcher_page_settings.png"
+    Gui, Add, Picture, x185 y95 w855 h729 vHubLibrarySurface, % LLARS_ThemeArtwork(A_ScriptDir . "\Assets\UI\launcher_page_library.png",855,729)
+    Gui, Add, Picture, x185 y95 w855 h729 vHubSettingsSurface, % LLARS_ThemeArtwork(A_ScriptDir . "\Assets\UI\launcher_page_settings.png",855,729)
 
     ; LIBRARY — one searchable script column and a full-height reading pane.
     ; Search/filter controls occupy ONLY the list column. The reading pane
     ; starts beside search, not below the filters, giving the guide more room.
-    Gui, Font, s20 Bold c15253E, Segoe UI
-    Gui, Add, Text, x190 y113 w419 h43 +0x1 vHubLibraryTitle BackgroundFFFFFF, Script Library
-    Gui, Font, s11 Norm c253952, Segoe UI
-    Gui, Add, Text, x190 y154 w419 h37 +0x1 +Wrap vHubLibrarySubtitle BackgroundFFFFFF, Browse scripts and read their complete instructions.
-    Gui, Font, s10 Norm c152039, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s20 Bold c15253E"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x190 y113 w419 h43 +0x1 vHubLibraryTitle BackgroundFFFFFF hwndllarsThemeFillHwnd"), Script Library
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Font, % LLARS_ThemeFont("s11 Norm c253952"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x190 y154 w419 h37 +0x1 +Wrap vHubLibrarySubtitle BackgroundFFFFFF hwndllarsThemeFillHwnd"), Browse scripts and read their complete instructions.
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
     Gui, Add, Edit, x190 y195 w302 h32 vSelectorSearch gHubLibraryChanged hwndLLARSSelectorSearchHwnd
     DllCall("SendMessageW", "Ptr", LLARSSelectorSearchHwnd, "UInt", 0x1501, "Ptr", 1, "WStr", "Search script names...")
-    Gui, Font, s10 Bold c152039, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
     Gui, Add, Button, x500 y195 w109 h32 gHubClearSearch vHubLibraryClear, Clear
-    Gui, Font, s10 Norm c152039, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
     Gui, Add, DropDownList, x190 y235 w201 r8 vSelectorView gHubLibraryChanged Choose1, All Scripts|Official LLARS|Community|Favorites|Recent|My Scripts|Imported|With Notes
     Gui, Add, DropDownList, x400 y235 w209 r12 vSelectorCategory gHubLibraryChanged Choose1, %LLARS_SelectorCategoryOptions%
     Gui, Add, DropDownList, x190 y269 w201 r4 vSelectorDifficulty gHubLibraryChanged Choose1, All Difficulties|Easy|Medium|Hard
     Gui, Add, DropDownList, x400 y269 w209 r3 vSelectorScriptFamily gHubLibraryChanged Choose1, All Types|Standard|MES
     ; LVS_EX_LABELTIP (0x4000) lets Windows reveal the rare very long
     ; script name on hover without making the Setup column disappear.
-    Gui, Font, s10 Norm c152039, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
     Gui, Add, ListView, x190 y307 w419 h444 vHubLibraryLV hwndLLARS_HubLibraryListHwnd gHubLibrarySelected AltSubmit -Multi NoSort +LV0x4000, Script Name|Setup|Source
     Gui, 1:ListView, HubLibraryLV
     LV_ModifyCol(1, 267)
@@ -246,73 +268,94 @@ LLARS_HubBuild()
         IL_Add(LLARS_HubIcons, A_ScriptDir . "\Assets\UI\difficulty-clear-hard.ico")
         LV_SetImageList(LLARS_HubIcons, 1)
     }
-    Gui, Font, s10 Norm c253952, Segoe UI
-    Gui, Add, Text, x190 y754 w419 h21 vHubLibraryCount BackgroundFFFFFF,
-    Gui, Font, s10 Bold c253952, Segoe UI
-    Gui, Add, Text, x190 y775 w419 h20 +0x1 vHubDifficultyLegendTitle BackgroundFFFFFF, SETUP DIFFICULTY
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c253952"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x190 y754 w419 h21 vHubLibraryCount BackgroundFFFFFF hwndllarsThemeFillHwnd"),
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c253952"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x190 y775 w419 h20 +0x1 vHubDifficultyLegendTitle BackgroundFFFFFF hwndllarsThemeFillHwnd"), SETUP DIFFICULTY
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
     ; Legend group is horizontally centered under the entire list width.
     Gui, Add, Picture, x236 y798 w18 h18 vHubLegendMarkerEasy gHubQuickDifficultyEasy, % A_ScriptDir . "\Assets\UI\difficulty-clear-easy.ico"
-    Gui, Font, s10 Bold c08734E, Segoe UI
-    Gui, Add, Text, x259 y792 w47 h27 +0x200 vHubLibraryLegendEasy gHubQuickDifficultyEasy BackgroundFFFFFF, Easy
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c08734E"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x259 y792 w47 h27 +0x200 vHubLibraryLegendEasy gHubQuickDifficultyEasy BackgroundFFFFFF hwndllarsThemeFillHwnd"), Easy
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
     Gui, Add, Picture, x342 y798 w18 h18 vHubLegendMarkerIntermediate gHubQuickDifficultyIntermediate, % A_ScriptDir . "\Assets\UI\difficulty-clear-intermediate.ico"
-    Gui, Font, s10 Bold c98530A, Segoe UI
-    Gui, Add, Text, x365 y792 w72 h27 +0x200 vHubLibraryLegendIntermediate gHubQuickDifficultyIntermediate BackgroundFFFFFF, Medium
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c98530A"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x365 y792 w72 h27 +0x200 vHubLibraryLegendIntermediate gHubQuickDifficultyIntermediate BackgroundFFFFFF hwndllarsThemeFillHwnd"), Medium
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
     Gui, Add, Picture, x462 y798 w18 h18 vHubLegendMarkerHard gHubQuickDifficultyHard, % A_ScriptDir . "\Assets\UI\difficulty-clear-hard.ico"
-    Gui, Font, s10 Bold cB83232, Segoe UI
-    Gui, Add, Text, x485 y792 w66 h27 +0x200 vHubLibraryLegendHard gHubQuickDifficultyHard BackgroundFFFFFF, Hard
-    Gui, Font, s11 Norm c253952, Segoe UI
-    Gui, Add, Text, x621 y485 w402 h64 Center +Wrap vHubLibraryEmpty BackgroundFFFFFF, Select a script to read its complete Overview and Setup Guide.
-    Gui, Font, s10 Bold c152039, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s10 Bold cB83232"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x485 y792 w66 h27 +0x200 vHubLibraryLegendHard gHubQuickDifficultyHard BackgroundFFFFFF hwndllarsThemeFillHwnd"), Hard
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Font, % LLARS_ThemeFont("s11 Norm c253952"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x621 y485 w402 h64 Center +Wrap vHubLibraryEmpty BackgroundFFFFFF hwndllarsThemeFillHwnd"), Select a script to read its complete Overview and Setup Guide.
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
     Gui, Add, Button, x621 y772 w194 h40 gHubAddFavorite vHubPreviewFavorite, Add Favorite
     Gui, Add, Button, x829 y772 w194 h40 gHubOpenScript +0xB hwndHubPreviewLaunchHwnd vHubPreviewLaunch, Open Script / Setup
     LLARS_VisualRegisterButton(HubPreviewLaunchHwnd, "Open Script / Setup", true)
-    Gui, Font, s10 Norm c152039, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
 
     ; MY TOOLS — in the Launcher, with the same list/detail reading pattern
     ; as My Scripts. Registration and editing remain separate subdialogs.
     ; TOOLS — mirror the Script Library list, filters and three-tab profile.
-    Gui, Font, s20 Bold c15253E, Segoe UI
-    Gui, Add, Text, x190 y113 w419 h43 vHubToolsTitle BackgroundFFFFFF, My Tools
-    Gui, Font, s10 Norm c253952, Segoe UI
-    Gui, Add, Text, x190 y155 w419 h37 +Wrap vHubToolsIntro BackgroundFFFFFF, Find registered files, inspect their notes, and open them only when you choose.
+    Gui, Font, % LLARS_ThemeFont("s20 Bold c15253E"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x190 y113 w419 h43 vHubToolsTitle BackgroundFFFFFF hwndllarsThemeFillHwnd"), My Tools
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c253952"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x190 y155 w419 h37 +Wrap vHubToolsIntro BackgroundFFFFFF hwndllarsThemeFillHwnd"), Find registered files, inspect their notes, and open them only when you choose.
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
     Gui, Add, Edit, x190 y195 w302 h32 vHubToolsSearch gHubToolsSearchChanged
-    Gui, Font, s10 Bold c152039, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
     Gui, Add, Button, x500 y195 w109 h32 gHubToolsClearSearch vHubToolsClear, Clear
-    Gui, Font, s10 Norm c152039, Segoe UI
-    Gui, Add, Text, x190 y238 w75 h25 +0x200 vHubToolsFilterLabel BackgroundFFFFFF, File type
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x190 y238 w75 h25 +0x200 vHubToolsFilterLabel BackgroundFFFFFF hwndllarsThemeFillHwnd"), File type
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
     Gui, Add, DropDownList, x266 y238 w343 r7 vHubToolsTypeFilter gHubToolsFilterChanged Choose1, All Types|Applications|Scripts|Documents|Images|Other Files
-    Gui, Font, s10 Bold c253952, Segoe UI
-    Gui, Add, Text, x190 y272 w419 h23 vHubToolsCount BackgroundFFFFFF, REGISTERED TOOLS
-    Gui, Font, s10 Norm c152039, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c253952"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x190 y272 w419 h23 vHubToolsCount BackgroundFFFFFF hwndllarsThemeFillHwnd"), REGISTERED TOOLS
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
     Gui, Add, ListView, x190 y307 w419 h444 -Multi AltSubmit NoSort +LV0x4000 vHubToolsLV gHubToolsSelected, Tool Name|Type|Status
     Gui, 1:ListView, HubToolsLV
     LV_ModifyCol(1, 256)
     LV_ModifyCol(2, 79)
     LV_ModifyCol(3, 69)
-    Gui, Font, s10 Norm c253952, Segoe UI
-    Gui, Add, Text, x190 y757 w419 h58 +Wrap vHubToolsEmpty BackgroundFFFFFF, Add a Tool to register your first program or file. Nothing opens automatically.
-    Gui, Add, Text, x620 y224 w1 h536 Disabled BackgroundD7E0EB vHubToolsDivider
-    Gui, Font, s16 Bold c15253E, Segoe UI
-    Gui, Add, Text, x633 y225 w387 h43 +Wrap vHubToolsName BackgroundFFFFFF, Select a tool
-    Gui, Font, s10 Norm c40546A, Segoe UI
-    Gui, Add, Text, x633 y270 w387 h22 vHubToolsType BackgroundFFFFFF,
-    Gui, Add, Text, x633 y293 w387 h25 +Wrap vHubToolsStatus BackgroundFFFFFF,
-    Gui, Font, s9 Bold c40546A, Segoe UI
-    Gui, Add, Text, x633 y321 w387 h17 vHubToolsPathLabel BackgroundFFFFFF, REGISTERED FILE LOCATION
-    Gui, Font, s9 Norm c253952, Segoe UI
-    Gui, Add, Text, x633 y342 w387 h36 +Wrap +0x80 vHubToolsPath BackgroundFFFFFF,
-    Gui, Font, s10 Bold c152039, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c253952"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x190 y757 w419 h58 +Wrap vHubToolsEmpty BackgroundFFFFFF hwndllarsThemeFillHwnd"), Add a Tool to register your first program or file. Nothing opens automatically.
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Add, Text, % LLARS_ThemeOptions("x620 y224 w1 h536 Disabled BackgroundD7E0EB vHubToolsDivider hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"D7E0EB")
+    Gui, Font, % LLARS_ThemeFont("s16 Bold c15253E"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x633 y225 w387 h43 +Wrap vHubToolsName BackgroundFFFFFF hwndllarsThemeFillHwnd"), Select a tool
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c40546A"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x633 y270 w387 h22 vHubToolsType BackgroundFFFFFF hwndllarsThemeFillHwnd"),
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Add, Text, % LLARS_ThemeOptions("x633 y293 w387 h25 +Wrap vHubToolsStatus BackgroundFFFFFF hwndllarsThemeFillHwnd"),
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Font, % LLARS_ThemeFont("s9 Bold c40546A"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x633 y321 w387 h17 vHubToolsPathLabel BackgroundFFFFFF hwndllarsThemeFillHwnd"), REGISTERED FILE LOCATION
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Font, % LLARS_ThemeFont("s9 Norm c253952"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x633 y342 w387 h36 +Wrap +0x80 vHubToolsPath BackgroundFFFFFF hwndllarsThemeFillHwnd"),
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
     Gui, Add, Button, x633 y385 w123 h36 gHubToolsOverview vHubToolsTabOverview, Overview
     Gui, Add, Button, x764 y385 w123 h36 gHubToolsInstructions vHubToolsTabInstructions, Instructions
     Gui, Add, Button, x895 y385 w125 h36 gHubToolsFileInfo vHubToolsTabFileInfo, File Info
-    Gui, Add, Text, x633 y423 w123 h3 Disabled BackgroundADDE8A vHubToolsTabLineOverview
-    Gui, Add, Text, x764 y423 w123 h3 Disabled BackgroundADDE8A vHubToolsTabLineInstructions
-    Gui, Add, Text, x895 y423 w125 h3 Disabled BackgroundADDE8A vHubToolsTabLineFileInfo
-    Gui, Font, s10 Bold c40546A, Segoe UI
-    Gui, Add, Text, x633 y436 w387 h24 vHubToolsHeading BackgroundFFFFFF, TOOL OVERVIEW
-    Gui, Font, % "s" . (10 + readerDelta) . " Norm c152039", Segoe UI
-    Gui, Add, Edit, x633 y463 w387 h249 ReadOnly +Wrap +VScroll BackgroundFFFFFF vHubToolsReader,
-    Gui, Font, s10 Bold c152039, Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x633 y423 w123 h3 Disabled BackgroundADDE8A vHubToolsTabLineOverview hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"ADDE8A")
+    Gui, Add, Text, % LLARS_ThemeOptions("x764 y423 w123 h3 Disabled BackgroundADDE8A vHubToolsTabLineInstructions hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"ADDE8A")
+    Gui, Add, Text, % LLARS_ThemeOptions("x895 y423 w125 h3 Disabled BackgroundADDE8A vHubToolsTabLineFileInfo hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"ADDE8A")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c40546A"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x633 y436 w387 h24 vHubToolsHeading BackgroundFFFFFF hwndllarsThemeFillHwnd"), TOOL OVERVIEW
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Font, % LLARS_ThemeFont("s" . (10 + readerDelta) . " Norm c152039"), Segoe UI
+    Gui, Add, Edit, % LLARS_ThemeOptions("x633 y463 w387 h249 ReadOnly +Wrap +VScroll BackgroundFFFFFF vHubToolsReader"),
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
     Gui, Add, Button, x633 y724 w187 h37 gHubToolsEdit vHubToolsEdit, Edit Tool
     Gui, Add, Button, x833 y724 w187 h37 gHubToolsFolder vHubToolsOpenFolder, Open Folder
     Gui, Add, Button, x633 y771 w187 h41 gHubToolsCopyPath vHubToolsCopyPath, Copy File Path
@@ -320,62 +363,81 @@ LLARS_HubBuild()
 
     ; SETTINGS — one consistent hub for installation-wide tools. Script-local
     ; configuration remains in each script's own Setup window.
-    Gui, Font, s20 Bold c15253E, Segoe UI
-    Gui, Add, Text, x230 y120 w770 h43 vHubSettingsTitle BackgroundFFFFFF, Settings && Support
-    Gui, Font, s11 Norm c253952, Segoe UI
-    Gui, Add, Text, x230 y165 w770 h58 +Wrap vHubSettingsIntro BackgroundFFFFFF, Personalize the Launcher, review shared settings and maintain your installation. Global hotkey changes take effect when scripts restart.
-    Gui, Add, Text, x230 y229 w770 h1 Disabled BackgroundDCE4ED vHubSettingsLine
-    Gui, Font, s11 Bold c253952, Segoe UI
-    Gui, Add, Text, x230 y243 w770 h25 vHubSettingsPersonalTitle BackgroundFFFFFF, PERSONALIZATION
-    Gui, Font, s10 Bold c152039, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s20 Bold c15253E"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x230 y120 w770 h43 vHubSettingsTitle BackgroundFFFFFF hwndllarsThemeFillHwnd"), Settings && Support
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Font, % LLARS_ThemeFont("s11 Norm c253952"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x230 y165 w770 h58 +Wrap vHubSettingsIntro BackgroundFFFFFF hwndllarsThemeFillHwnd"), Personalize the Launcher, review shared settings and maintain your installation. Global hotkey changes take effect when scripts restart.
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Add, Text, % LLARS_ThemeOptions("x230 y229 w770 h1 Disabled BackgroundDCE4ED vHubSettingsLine hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"DCE4ED")
+    Gui, Font, % LLARS_ThemeFont("s11 Bold c253952"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x230 y243 w770 h25 vHubSettingsPersonalTitle BackgroundFFFFFF hwndllarsThemeFillHwnd"), PERSONALIZATION
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
     Gui, Add, Button, x230 y276 w250 h42 gHubSettingsHeader vHubSettingsAppearance, Appearance Settings
     Gui, Add, Button, x488 y276 w250 h42 gHubSettingsPreferences vHubSettingsPreferencesButton, Launcher Preferences
     Gui, Add, Button, x746 y276 w250 h42 gHubSettingsReset vHubSettingsResetButton, Reset Preferences
-    Gui, Font, s11 Bold c253952, Segoe UI
-    Gui, Add, Text, x230 y339 w770 h24 vHubSettingsInputTitle BackgroundFFFFFF, INPUT && CONTROLS
-    Gui, Font, s10 Bold c152039, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s11 Bold c253952"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x230 y339 w770 h24 vHubSettingsInputTitle BackgroundFFFFFF hwndllarsThemeFillHwnd"), INPUT && CONTROLS
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
     Gui, Add, Button, x230 y372 w218 h42 gHubSettingsInput vHubSettingsInputButton, Input Settings
-    Gui, Font, s11 Norm c152039, Segoe UI
-    Gui, Add, Text, x468 y371 w525 h48 +Wrap vHubSettingsInputNote BackgroundFFFFFF, Natural movement is built in. Use Input Settings to inspect AHI device routing or select Standard AutoHotkey compatibility input.
-    Gui, Font, s11 Bold c253952, Segoe UI
-    Gui, Add, Text, x230 y432 w770 h24 vHubSettingsSharedTitle BackgroundFFFFFF, LLARS-WIDE CONFIGURATION
-    Gui, Font, s10 Bold c152039, Segoe UI
+    Gui, Add, Button, x458 y372 w218 h42 gHubMotion vHubMotionButton, Movement Studio
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x690 y372 w306 h44 +Wrap vHubSettingsInputNote BackgroundFFFFFF hwndllarsThemeFillHwnd"), Choose your input device or tune and preview NaturalClick movement.
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Font, % LLARS_ThemeFont("s11 Bold c253952"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x230 y432 w770 h24 vHubSettingsSharedTitle BackgroundFFFFFF hwndllarsThemeFillHwnd"), LLARS-WIDE CONFIGURATION
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
     Gui, Add, Button, x230 y465 w184 h42 gHubSettingsGlobalHotkeys vHubSettingsHotkeysButton, Global Hotkeys
     Gui, Add, Button, x424 y465 w184 h42 gHubSettingsTargeting vHubSettingsTargetingWideButton, Window Targeting
     Gui, Add, Button, x618 y465 w184 h42 gHubSettingsConfig vHubSettingsConfigButton, View LLARS Config
     Gui, Add, Button, x812 y465 w184 h42 gHubSettingsBackup vHubSettingsBackupButton, Backup Config + Notes
-    Gui, Font, s11 Bold c253952, Segoe UI
-    Gui, Add, Text, x230 y534 w770 h24 vHubSettingsMaintainTitle BackgroundFFFFFF, MAINTENANCE
-    Gui, Font, s10 Bold c152039, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s11 Bold c253952"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x230 y534 w770 h24 vHubSettingsMaintainTitle BackgroundFFFFFF hwndllarsThemeFillHwnd"), MAINTENANCE
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
     Gui, Add, Button, x230 y568 w184 h42 gHubSettingsVerify vHubSettingsVerifyButton, Verify LLARS Files
     Gui, Add, Button, x424 y568 w184 h42 gHubSettingsUpdate vHubSettingsUpdateButton, Latest Releases
     Gui, Add, Button, x618 y568 w184 h42 gHubSettingsFolder vHubSettingsFolderButton, Project Folder
     Gui, Add, Button, x812 y568 w184 h42 gHubSettingsSystem vHubSettingsSystemButton, System Information
-    Gui, Font, s11 Bold c253952, Segoe UI
-    Gui, Add, Text, x230 y644 w770 h24 vHubSettingsHelpTitle BackgroundFFFFFF, COMMUNITY && ABOUT
-    Gui, Font, s10 Bold c152039, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s11 Bold c253952"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x230 y644 w770 h24 vHubSettingsHelpTitle BackgroundFFFFFF hwndllarsThemeFillHwnd"), COMMUNITY && ABOUT
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
     Gui, Add, Button, x230 y676 w184 h42 gHubSettingsDiscord vHubSettingsDiscordButton, Discord Support
     Gui, Add, Button, x424 y676 w184 h42 gHubSettingsLicense vHubSettingsLicenseButton, MIT License
     Gui, Add, Button, x618 y676 w184 h42 gHubSettingsHistory vHubSettingsHistoryButton, History of LLARS
     Gui, Add, Button, x812 y676 w184 h42 gHubSettingsHelpCenter vHubSettingsHelpCenterButton, Help Center
-    ; Color-accented, text-first About strip, below (not inside) Community & License.
-    ; Native controls supply the subtle color; no giant background illustration.
-    Gui, Add, Text, x214 y740 w795 h82 Disabled BackgroundEFF8F4 vHubSettingsAboutPanel
-    Gui, Add, Text, x214 y740 w5 h82 Disabled Background26896D vHubSettingsAboutBorder
-    Gui, Add, Text, x219 y740 w790 h3 Disabled Background9DDAC3 vHubSettingsAboutTop
-    Gui, Add, Text, x481 y753 w1 h55 Disabled BackgroundC2DDD2 vHubSettingsAboutDivider
-    Gui, Font, s16 Bold c173E57, Segoe UI
-    Gui, Add, Text, x234 y747 w230 h30 vHubSettingsAboutTitle BackgroundEFF8F4, ABOUT LLARS
-    Gui, Add, Text, x234 y780 w100 h3 Disabled Background32A979 vHubSettingsAboutAccent
-    Gui, Font, s10 Bold c287960, Segoe UI
-    Gui, Add, Text, x234 y793 w236 h23 vHubSettingsAboutText BackgroundEFF8F4, Created by Gubna  ·  Since 2023
-    Gui, Font, s13 Bold c13536B, Segoe UI
-    Gui, Add, Text, x503 y745 w490 h29 vHubSettingsAboutText2 BackgroundEFF8F4, YOUR SCRIPTS. YOUR MACHINE.
-    Gui, Font, s10 Norm c287960, Segoe UI
-    Gui, Add, Text, x503 y777 w490 h21 vHubSettingsAboutLine3 BackgroundEFF8F4, Free and open-source under the MIT License.
-    Gui, Font, s10 Norm c315D70, Segoe UI
-    Gui, Add, Text, x503 y797 w490 h23 vHubSettingsAboutLine4 BackgroundEFF8F4, Your scripts stay local unless you choose to share them.
-    Gui, Font, s10 Norm c152039, Segoe UI
+    ; Leave clearance below the Community card shadow and above the client edge.
+    Gui, Add, Text, % LLARS_ThemeOptions("x214 y741 w795 h77 Disabled BackgroundEFF8F4 vHubSettingsAboutPanel hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"EFF8F4")
+    Gui, Add, Text, % LLARS_ThemeOptions("x214 y741 w5 h77 Disabled Background26896D vHubSettingsAboutBorder hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"26896D")
+    Gui, Add, Text, % LLARS_ThemeOptions("x219 y741 w790 h2 Disabled Background9DDAC3 vHubSettingsAboutTop hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"9DDAC3")
+    Gui, Add, Text, % LLARS_ThemeOptions("x507 y746 w1 h66 Disabled BackgroundC2DDD2 vHubSettingsAboutDivider hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"C2DDD2")
+    Gui, Font, % LLARS_ThemeFont("s17 Bold c173E57"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x224 y745 w278 h30 Center +0x200 vHubSettingsAboutTitle BackgroundEFF8F4 hwndllarsThemeFillHwnd"), ABOUT LLARS
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"EFF8F4")
+    Gui, Add, Text, % LLARS_ThemeOptions("x313 y777 w100 h2 Disabled Background32A979 vHubSettingsAboutAccent hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"32A979")
+    Gui, Font, % LLARS_ThemeFont("s11 Bold c287960"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x224 y784 w278 h27 Center +0x200 vHubSettingsAboutText BackgroundEFF8F4 hwndllarsThemeFillHwnd"), Created by Gubna  ·  Released 2023
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"EFF8F4")
+    Gui, Font, % LLARS_ThemeFont("s14 Bold c13536B"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x515 y745 w486 h25 Center +0x200 vHubSettingsAboutText2 BackgroundEFF8F4 hwndllarsThemeFillHwnd"), YOUR SCRIPTS. YOUR MACHINE.
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"EFF8F4")
+    Gui, Font, % LLARS_ThemeFont("s11 Bold c287960"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x515 y772 w486 h20 Center +0x200 vHubSettingsAboutLine3 BackgroundEFF8F4 hwndllarsThemeFillHwnd"), Free and open-source under the MIT License.
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"EFF8F4")
+    Gui, Font, % LLARS_ThemeFont("s11 Bold c315D70"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x515 y794 w486 h20 Center +0x200 vHubSettingsAboutLine4 BackgroundEFF8F4 hwndllarsThemeFillHwnd"), Runs locally. No telemetry or data collection.
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"EFF8F4")
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
 
     ; Load rich editing for the only script profile: the inline Library.
     richModule := DllCall("GetModuleHandleW", "WStr", "Msftedit.dll", "Ptr")
@@ -386,60 +448,77 @@ LLARS_HubBuild()
     ; Every identity line uses the identical 402px centerline. Category and
     ; difficulty are centered on their own lines, not uneven half-columns.
     ; Requirements have a real label and a separate centered value.
-    Gui, Add, Text, x615 y197 w1 h563 Disabled BackgroundD7E0EB vHubPreviewDivider
-    Gui, Font, s16 Bold c152039, Segoe UI
-    Gui, Add, Text, x621 y105 w402 h46 +0x1 +Wrap vHubPreviewName BackgroundFFFFFF,
-    Gui, Font, s9 Bold c08734E, Segoe UI
-    Gui, Add, Text, x621 y154 w402 h19 +0x1 vHubPreviewSource BackgroundFFFFFF,
-    Gui, Font, s10 Bold c40546A, Segoe UI
-    Gui, Add, Text, x621 y177 w402 h22 +0x1 vHubPreviewAuthor BackgroundFFFFFF,
-    Gui, Font, s10 Bold c152039, Segoe UI
-    Gui, Add, Text, x621 y200 w402 h22 +0x1 vHubPreviewCategory BackgroundFFFFFF,
-    Gui, Font, s10 Bold c08734E, Segoe UI
-    Gui, Add, Text, x621 y223 w402 h22 +0x1 vHubPreviewDifficultyEasy BackgroundFFFFFF,
-    Gui, Font, s10 Bold c98530A, Segoe UI
-    Gui, Add, Text, x621 y223 w402 h22 +0x1 vHubPreviewDifficultyIntermediate BackgroundFFFFFF,
-    Gui, Font, s10 Bold cB83232, Segoe UI
-    Gui, Add, Text, x621 y223 w402 h22 +0x1 vHubPreviewDifficultyHard BackgroundFFFFFF,
-    Gui, Font, s10 Bold c40546A, Segoe UI
-    Gui, Add, Text, x621 y247 w402 h20 +0x1 vHubPreviewRequiresLabel BackgroundFFFFFF, REQUIRED CONFIGURATION
-    Gui, Font, s10 Norm c152039, Segoe UI
-    Gui, Add, Text, x621 y269 w402 h26 +0x1 +Wrap vHubPreviewConfig BackgroundFFFFFF,
-    Gui, Add, Text, x621 y298 w402 h1 Disabled BackgroundDCE4ED vHubPreviewDividerTop
-    Gui, Font, s10 Bold c152039, Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x615 y197 w1 h563 Disabled BackgroundD7E0EB vHubPreviewDivider hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"D7E0EB")
+    Gui, Font, % LLARS_ThemeFont("s16 Bold c152039"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x621 y105 w402 h46 +0x1 +Wrap vHubPreviewName BackgroundFFFFFF hwndllarsThemeFillHwnd"),
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Font, % LLARS_ThemeFont("s9 Bold c08734E"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x621 y154 w402 h19 +0x1 vHubPreviewSource BackgroundFFFFFF hwndllarsThemeFillHwnd"),
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c40546A"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x621 y177 w402 h22 +0x1 vHubPreviewAuthor BackgroundFFFFFF hwndllarsThemeFillHwnd"),
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x621 y200 w402 h22 +0x1 vHubPreviewCategory BackgroundFFFFFF hwndllarsThemeFillHwnd"),
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c08734E"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x621 y223 w402 h22 +0x1 vHubPreviewDifficultyEasy BackgroundFFFFFF hwndllarsThemeFillHwnd"),
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c98530A"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x621 y223 w402 h22 +0x1 vHubPreviewDifficultyIntermediate BackgroundFFFFFF hwndllarsThemeFillHwnd"),
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold cB83232"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x621 y223 w402 h22 +0x1 vHubPreviewDifficultyHard BackgroundFFFFFF hwndllarsThemeFillHwnd"),
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c40546A"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x621 y247 w402 h20 +0x1 vHubPreviewRequiresLabel BackgroundFFFFFF hwndllarsThemeFillHwnd"), REQUIRED CONFIGURATION
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x621 y269 w402 h26 +0x1 +Wrap vHubPreviewConfig BackgroundFFFFFF hwndllarsThemeFillHwnd"),
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Add, Text, % LLARS_ThemeOptions("x621 y298 w402 h1 Disabled BackgroundDCE4ED vHubPreviewDividerTop hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"DCE4ED")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
     Gui, Add, Button, x621 y306 w126 h35 gHubPreviewOverview vHubPreviewTabOverview, Overview
     Gui, Add, Button, x759 y306 w126 h35 gHubPreviewShowGuide vHubPreviewTabGuide, Setup Checklist
     Gui, Add, Button, x897 y306 w126 h35 gHubPreviewShowInfo vHubPreviewTabInfo, Script Info
-    Gui, Add, Text, x621 y345 w126 h3 Disabled BackgroundADDE8A vHubPreviewLineOverview
-    Gui, Add, Text, x759 y345 w126 h3 Disabled BackgroundADDE8A vHubPreviewLineGuide
-    Gui, Add, Text, x897 y345 w126 h3 Disabled BackgroundADDE8A vHubPreviewLineInfo
-    Gui, Font, s10 Bold c40546A, Segoe UI
-    Gui, Add, Text, x621 y359 w402 h23 vHubPreviewDescHead BackgroundFFFFFF, COMPLETE OVERVIEW
-    Gui, Add, Text, x621 y359 w402 h23 vHubPreviewInfoHead BackgroundFFFFFF, SCRIPT INFORMATION && SHARING
+    Gui, Add, Text, % LLARS_ThemeOptions("x621 y345 w126 h3 Disabled BackgroundADDE8A vHubPreviewLineOverview hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"ADDE8A")
+    Gui, Add, Text, % LLARS_ThemeOptions("x759 y345 w126 h3 Disabled BackgroundADDE8A vHubPreviewLineGuide hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"ADDE8A")
+    Gui, Add, Text, % LLARS_ThemeOptions("x897 y345 w126 h3 Disabled BackgroundADDE8A vHubPreviewLineInfo hwndllarsThemeFillHwnd")
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"ADDE8A")
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c40546A"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x621 y359 w402 h23 vHubPreviewDescHead BackgroundFFFFFF hwndllarsThemeFillHwnd"), COMPLETE OVERVIEW
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Add, Text, % LLARS_ThemeOptions("x621 y359 w402 h23 vHubPreviewInfoHead BackgroundFFFFFF hwndllarsThemeFillHwnd"), SCRIPT INFORMATION && SHARING
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
     ; An additive action, without changing the existing Info heading/bolding.
-    Gui, Font, s9 Bold c152039, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s9 Bold c152039"), Segoe UI
     Gui, Add, Button, x906 y356 w117 h27 gHubPersonalNotesOpen vHubPreviewNotes, Personal Notes
-    Gui, Font, s10 Bold c40546A, Segoe UI
-    Gui, Add, Text, x621 y359 w402 h23 vHubPreviewGuideHead BackgroundFFFFFF, SETUP CHECKLIST
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c40546A"), Segoe UI
+    Gui, Add, Text, % LLARS_ThemeOptions("x621 y359 w402 h23 vHubPreviewGuideHead BackgroundFFFFFF hwndllarsThemeFillHwnd"), SETUP CHECKLIST
+    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
     ; The main Library is the usual browsing path. Put its configuration
     ; review here rather than only in the separately navigated full Details.
     ; Only one compact action occupies this heading's right edge at a time:
     ; Review Configuration on Overview/Checklist, Personal Notes on Info.
-    Gui, Font, s9 Bold c152039, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s9 Bold c152039"), Segoe UI
     Gui, Add, Button, x855 y356 w168 h27 gSelectorOpenConfig vHubPreviewReviewConfig, Review Configuration
-    Gui, Font, s10 Bold c40546A, Segoe UI
-    Gui, Font, % "s" . (11 + readerDelta) . " Norm c152039", Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c40546A"), Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s" . (11 + readerDelta) . " Norm c152039"), Segoe UI
     ; One scrollable reader keeps the original Setup text emphasis across tabs.
     LLARS_HubPreviewReaderRich := !!richModule
     if (LLARS_HubPreviewReaderRich)
         Gui, Add, Custom, ClassRICHEDIT50W x621 y385 w402 h379 +0x844 +VScroll vHubPreviewReader hwndLLARS_HubPreviewReaderHwnd
     else
-        Gui, Add, Edit, x621 y385 w402 h379 ReadOnly +VScroll -WantReturn -E0x200 vHubPreviewReader hwndLLARS_HubPreviewReaderHwnd BackgroundFFFFFF,
+        Gui, Add, Edit, % LLARS_ThemeOptions("x621 y385 w402 h379 ReadOnly +VScroll -WantReturn -E0x200 vHubPreviewReader hwndLLARS_HubPreviewReaderHwnd BackgroundFFFFFF"),
     if (LLARS_HubPreviewReaderRich && readerDelta != 0)
         LLARS_LauncherReaderFormat(LLARS_HubPreviewReaderHwnd, 11 + readerDelta)
     ; Accept full imported instructions in both reader types.
     DllCall("user32\SendMessageW", "Ptr", LLARS_HubPreviewReaderHwnd, "UInt", 0x00C5, "Ptr", 500000, "Ptr", 0)
-    Gui, Font, s10 Bold c152039, Segoe UI
+    Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
     Gui, Add, Button, x621 y724 w194 h34 gSelectorExportPackage vHubPreviewExport, Export Script ZIP
     Gui, Add, Button, x829 y724 w194 h34 gSelectorEditManaged vHubPreviewEdit, Edit Imported Script
     ; Only for GitHub imports in My Scripts; no Edit Scripts detour required.
@@ -512,7 +591,7 @@ LLARS_HubPage(page)
         , "HubHomeSafeTitle", "HubHomeSafeDescription", "HubHomeLocalTitle", "HubHomeLocalDescription"]
     library := ["HubLibrarySurface", "HubLibraryTitle", "HubLibrarySubtitle", "SelectorSearch", "HubLibraryClear", "SelectorView", "SelectorCategory", "SelectorDifficulty", "SelectorScriptFamily", "HubLibraryLV", "HubLibraryCount", "HubDifficultyLegendTitle", "HubLibraryLegendEasy", "HubLibraryLegendIntermediate", "HubLibraryLegendHard", "HubLegendMarkerEasy", "HubLegendMarkerIntermediate", "HubLegendMarkerHard", "HubLibraryEmpty", "HubPreviewFavorite", "HubPreviewLaunch", "HubPreviewDivider", "HubPreviewDividerTop", "HubPreviewName", "HubPreviewSource", "HubPreviewCategory", "HubPreviewRequiresLabel", "HubPreviewDifficultyEasy", "HubPreviewDifficultyIntermediate", "HubPreviewDifficultyHard", "HubPreviewAuthor", "HubPreviewTabOverview", "HubPreviewTabGuide", "HubPreviewTabInfo", "HubPreviewLineOverview", "HubPreviewLineGuide", "HubPreviewLineInfo", "HubPreviewDescHead", "HubPreviewGuideHead", "HubPreviewInfoHead", "HubPreviewExport", "HubPreviewEdit", "HubPreviewCheckGitHub", "HubPreviewNotes", "HubPreviewReviewConfig", "HubPreviewReader", "HubPreviewConfig"]
     tools := ["HubToolsTitle", "HubToolsIntro", "HubToolsCount", "HubToolsFilterLabel", "HubToolsSearch", "HubToolsClear", "HubToolsTypeFilter", "HubToolsLV", "HubToolsEmpty", "HubToolsName", "HubToolsType", "HubToolsStatus", "HubToolsPathLabel", "HubToolsPath", "HubToolsTabOverview", "HubToolsTabInstructions", "HubToolsTabFileInfo", "HubToolsTabLineOverview", "HubToolsTabLineInstructions", "HubToolsTabLineFileInfo", "HubToolsHeading", "HubToolsReader", "HubToolsEdit", "HubToolsOpenFolder", "HubToolsCopyPath", "HubToolsLaunch", "HubToolsDivider"]
-    settings := ["HubSettingsSurface", "HubSettingsTitle", "HubSettingsIntro", "HubSettingsLine", "HubSettingsPersonalTitle", "HubSettingsAppearance", "HubSettingsPreferencesButton", "HubSettingsResetButton", "HubSettingsInputTitle", "HubSettingsInputButton", "HubSettingsInputNote", "HubSettingsSharedTitle", "HubSettingsHotkeysButton", "HubSettingsTargetingWideButton", "HubSettingsConfigButton", "HubSettingsBackupButton", "HubSettingsMaintainTitle", "HubSettingsVerifyButton", "HubSettingsUpdateButton", "HubSettingsFolderButton", "HubSettingsSystemButton", "HubSettingsHelpTitle", "HubSettingsDiscordButton", "HubSettingsLicenseButton", "HubSettingsHistoryButton", "HubSettingsHelpCenterButton", "HubSettingsAboutPanel", "HubSettingsAboutBorder", "HubSettingsAboutTop", "HubSettingsAboutDivider", "HubSettingsAboutTitle", "HubSettingsAboutAccent", "HubSettingsAboutText", "HubSettingsAboutText2", "HubSettingsAboutLine3", "HubSettingsAboutLine4"]
+    settings := ["HubSettingsSurface", "HubSettingsTitle", "HubSettingsIntro", "HubSettingsLine", "HubSettingsPersonalTitle", "HubSettingsAppearance", "HubSettingsPreferencesButton", "HubSettingsResetButton", "HubSettingsInputTitle", "HubSettingsInputButton", "HubMotionButton", "HubSettingsInputNote", "HubSettingsSharedTitle", "HubSettingsHotkeysButton", "HubSettingsTargetingWideButton", "HubSettingsConfigButton", "HubSettingsBackupButton", "HubSettingsMaintainTitle", "HubSettingsVerifyButton", "HubSettingsUpdateButton", "HubSettingsFolderButton", "HubSettingsSystemButton", "HubSettingsHelpTitle", "HubSettingsDiscordButton", "HubSettingsLicenseButton", "HubSettingsHistoryButton", "HubSettingsHelpCenterButton", "HubSettingsAboutPanel", "HubSettingsAboutBorder", "HubSettingsAboutTop", "HubSettingsAboutDivider", "HubSettingsAboutTitle", "HubSettingsAboutAccent", "HubSettingsAboutText", "HubSettingsAboutText2", "HubSettingsAboutLine3", "HubSettingsAboutLine4"]
     for _, item in home
     {
         if (page = "Home")
@@ -858,7 +937,9 @@ LLARS_HubNavigationUpdate()
         border := "HubNavBorder" . name
         GuiControl, 1:, %control%, %label%
         LLARS_VisualSetLauncherActive(control, name = activeNav)
-        if (name = activeNav)
+        ; Classic uses the separate navigation indicator. Other themes use
+        ; the owner-drawn active fill and its integrated focus outline.
+        if (name = activeNav && !LLARS_ThemeEnabled())
         {
             GuiControl, 1:Show, %accent%
             GuiControl, 1:Show, %border%
@@ -1654,10 +1735,10 @@ LLARS_HubDescriptionDialog()
     Gui, HubDescription:Destroy
     Gui, HubDescription:New, +Owner1 +OwnDialogs +ToolWindow +HwndLLARS_HubDescriptionHwnd, Script Description
     Gui, HubDescription:Margin, 18, 18
-    Gui, HubDescription:Color, FFFFFF, FFFFFF
-    Gui, HubDescription:Font, s14 Bold c15253E, Segoe UI
+    Gui, HubDescription:Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true)
+    Gui, HubDescription:Font, % LLARS_ThemeFont("s14 Bold c15253E"), Segoe UI
     Gui, HubDescription:Add, Text, x22 y22 w624 h42 +Wrap, % StrReplace(rec.Name, "&", "&&")
-    Gui, HubDescription:Font, s10 Norm c152039, Segoe UI
+    Gui, HubDescription:Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
     Gui, HubDescription:Add, Edit, x22 y73 w616 h320 +ReadOnly +VScroll -WantReturn, % rec.Description
     Gui, HubDescription:Add, Button, x508 y413 w130 h37 gHubDescriptionClose, Close
     Gui, HubDescription:Show, w660 h468 Center, Script Description
@@ -1822,16 +1903,16 @@ LLARS_HubPersonalNotesShow()
     Gui, HubNotes:Destroy
     Gui, HubNotes:New, +Owner1 +OwnDialogs +ToolWindow +HwndLLARS_HubNotesHwnd, Personal Notes
     Gui, HubNotes:Margin, 0, 0
-    Gui, HubNotes:Color, FFFFFF, FFFFFF
-    Gui, HubNotes:Font, s15 Bold c15253E, Segoe UI
+    Gui, HubNotes:Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true)
+    Gui, HubNotes:Font, % LLARS_ThemeFont("s15 Bold c15253E"), Segoe UI
     Gui, HubNotes:Add, Text, x22 y18 w616 h34, Personal Notes
-    Gui, HubNotes:Font, s11 Bold c08734E, Segoe UI
+    Gui, HubNotes:Font, % LLARS_ThemeFont("s11 Bold c08734E"), Segoe UI
     Gui, HubNotes:Add, Text, x22 y53 w616 h28, % StrReplace(LLARS_HubNotesName, "&", "&&")
-    Gui, HubNotes:Font, s9 Norm c40546A, Segoe UI
+    Gui, HubNotes:Font, % LLARS_ThemeFont("s9 Norm c40546A"), Segoe UI
     Gui, HubNotes:Add, Text, x22 y86 w616 h42 +Wrap, Private notes for your own use. They do not change the script or its official setup instructions and are never included in Share Scripts packages.
-    Gui, HubNotes:Font, s11 Norm c152039, Segoe UI
+    Gui, HubNotes:Font, % LLARS_ThemeFont("s11 Norm c152039"), Segoe UI
     Gui, HubNotes:Add, Edit, x22 y134 w616 h292 +VScroll -WantReturn vLLARS_HubNotesInput hwndLLARS_HubNotesEditHwnd, %noteText%
-    Gui, HubNotes:Font, s10 Bold c152039, Segoe UI
+    Gui, HubNotes:Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
     Gui, HubNotes:Add, Button, x370 y442 w128 h39 gHubPersonalNotesSave Default, Save Notes
     Gui, HubNotes:Add, Button, x510 y442 w128 h39 gHubPersonalNotesClose, Cancel
     Gui, HubNotes:Show, w660 h500 Center, Personal Notes
@@ -1966,20 +2047,20 @@ LLARS_HubLicenseOpen(view := "license")
     ; Launcher uses AlwaysOnTop; the reader is owned by its main window.
     Gui, LicenseView:New, +Owner1 +AlwaysOnTop +HwndLLARS_HubLicenseHwnd +OwnDialogs
     Gui, LicenseView:Margin, 0, 0
-    Gui, LicenseView:Color, F3F6FB, FFFFFF
+    Gui, LicenseView:Color, % LLARS_ThemeWindow("F3F6FB"), % LLARS_ThemeWindow("FFFFFF",true)
     LLARS_VisualBanner("LicenseView", 760, 105)
-    Gui, LicenseView:Font, s21 Bold cFFFFFF, Segoe UI
+    Gui, LicenseView:Font, % LLARS_ThemeFont("s21 Bold cFFFFFF"), Segoe UI
     Gui, LicenseView:Add, Text, x16 y8 w728 h40 Center BackgroundTrans, LLARS
-    Gui, LicenseView:Font, s11 Bold cFFFFFF, Segoe UI
+    Gui, LicenseView:Font, % LLARS_ThemeFont("s11 Bold cFFFFFF"), Segoe UI
     Gui, LicenseView:Add, Text, x16 y47 w728 h26 Center BackgroundTrans, %readerTitle%
     LLARS_VisualCard("LicenseView", 18, 120, 724, 458)
-    Gui, LicenseView:Font, s18 Bold c173E57, Segoe UI
+    Gui, LicenseView:Font, % LLARS_ThemeFont("s18 Bold c173E57"), Segoe UI
     Gui, LicenseView:Add, Text, x40 y137 w680 h35 BackgroundTrans, %readerTitle%
-    Gui, LicenseView:Font, s9 Norm c526783, Segoe UI
+    Gui, LicenseView:Font, % LLARS_ThemeFont("s9 Norm c526783"), Segoe UI
     Gui, LicenseView:Add, Text, x40 y180 w680 h24 BackgroundTrans, %readerNote%
-    Gui, LicenseView:Font, s10 Norm c24324A, Consolas
+    Gui, LicenseView:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Consolas
     Gui, LicenseView:Add, Edit, x40 y215 w680 h335 ReadOnly +VScroll -HScroll -WantReturn +HwndLLARS_HubLicenseTextHwnd, %readerText%
-    Gui, LicenseView:Font, s10 Bold c24324A, Segoe UI
+    Gui, LicenseView:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
     Gui, LicenseView:Add, Button, x596 y594 w124 h40 gLLARSLicenseClose +HwndLLARS_HubLicenseCloseHwnd, Close
     Gui, LicenseView:Show, w760 h650 Center, %windowTitle%
     LLARS_HubInfoMode := view

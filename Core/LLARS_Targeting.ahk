@@ -158,16 +158,16 @@ LLARS_TargetingShow()
     LLARS_VisualModalHeader("Targeting", 480, "Window Targeting")
     if (invalidTargeting)
     {
-        Gui, Targeting:Font, s10 Bold cAC3D30, Segoe UI
+        Gui, Targeting:Font, % LLARS_ThemeFont("s10 Bold cAC3D30"), Segoe UI
         targetingHelp := "Saved targeting was invalid. RuneScape is selected. Choose a mode and save to correct it."
     }
     else
     {
-        Gui, Targeting:Font, s10 Norm c24324A, Segoe UI
+        Gui, Targeting:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
         targetingHelp := "Choose where LLARS may act. This is a shared setting for every script and saves automatically."
     }
     Gui, Targeting:Add, Text, x25 y83 w430 h39 +Wrap, %targetingHelp%
-    Gui, Targeting:Font, s10 Norm c24324A, Segoe UI
+    Gui, Targeting:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     ; AutoHotkey starts a new radio group at every intervening non-radio control.
     ; Create all three radios consecutively, even though they occupy separate GUI rows.
     Gui, Targeting:Add, Radio, % "x28 y126 w423 h27 vLLARSTargetRune gLLARS_TargetingModeChanged Group Checked" . runChecked, RuneScape (default - existing protection)
