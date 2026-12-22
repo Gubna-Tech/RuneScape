@@ -135,6 +135,7 @@ LLARS_TargetingCaptureRunStart()
 
 LLARS_TargetingShow()
 {
+    global LLARSTargetRune, LLARSTargetSpecific, LLARSTargetMultiple, LLARSTargetExeInput
     global LLARS_TargetingMode, LLARS_TargetingExe, LLARS_RUNNING
     if (LLARS_RUNNING)
     {

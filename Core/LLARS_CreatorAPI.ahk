@@ -1085,6 +1085,7 @@ LLARS_CreatorRunError(error, iteration := "", totalRuns := "")
 	if IsFunc("LLARS_AHI_ReleaseAllInput")
 		LLARS_AHI_ReleaseAllInput()
 	LLARS_DeveloperAction("Script Error || " . message)
+	LLARS_InsightsFinalize("Error","A Creator callback or required window check failed. Review the existing error message.")
 	MsgBox, 266256, LLARS Script Error, %message%
 	return false
 }
@@ -1479,6 +1480,8 @@ LLARS_CreatorPrepareKeyboardInput(action := "Keyboard")
 ; Dispatches keyboard input only while the exact RuneScape HWND captured by the focus gate is still the foreground window.
 LLARS_CreatorSendInput(sendSequence, action := "Keyboard")
 {
+	global LLARS_InsightsActive
+	session := LLARS_InsightsActive
 	global LLARS_AHI_LAST_KEY_HOLD_MS, LLARS_CreatorExplicitKeyHolds, LLARS_ROOT
 	if !IsObject(LLARS_CreatorExplicitKeyHolds)
 		LLARS_CreatorExplicitKeyHolds := {}
@@ -1552,6 +1555,9 @@ LLARS_CreatorSendInput(sendSequence, action := "Keyboard")
 			SendEvent, %sendSequence%
 			SetKeyDelay, %previousKeyDelay%, %previousKeyDuration%
 		}
+
+		if (IsObject(session) && session.counting && session == LLARS_InsightsActive && !RegExMatch(sendSequence,"i)^\{(?:Wheel(?:Up|Down|Left|Right)|[^{}]+\s+up)\}$"))
+			LLARS_InsightsActivity(session,"sends")
 
 		; Developer timing must be recorded at the send path. Interception-injected
 		; keys are not guaranteed to round-trip through LLARS' low-level keyboard

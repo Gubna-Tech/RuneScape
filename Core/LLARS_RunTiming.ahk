@@ -9,7 +9,7 @@
 LLARS_StartRun()
 {
 	global LLARS_ROOT
-	global scriptname, frcount, LLARS_RUNNING
+	global scriptname, frcount, LLARS_RUNNING, LLARS_PAUSED
 	global count
 	global runcount, runcount3, startcheck
 	global StartTime, StartTimeStamp
@@ -17,6 +17,7 @@ LLARS_StartRun()
 	global EstFinalSleepActive, EstFinalSleepEndTick
 	global LLARS_RunStartTick, LLARS_RUN_TYPE
 
+	LLARS_InsightsClose()
 	if (!LLARS_AHI_ConfirmRunBackend(LLARS_ROOT))
 		return false
 
@@ -65,6 +66,7 @@ LLARS_StartRun()
 	LLARS_RunCountPaintProgress(true)
 	StartTime := LLARS_NowMS()
 	LLARS_RunStartTick := StartTime
+	insightsStartWall := A_Now
 	LLARS_RUN_TYPE := "RunCount"
 	StartTimeStamp := A_Hour ":" A_Min ":" A_Sec
 	LLARS_DeveloperAction("Run Started || " . runcount3 . " runs")
@@ -105,6 +107,7 @@ LLARS_StartRun()
 			return false
 		}
 	}
+	LLARS_InsightsBegin("RunCount",runcount3,"",LLARS_RunStartTick,insightsStartWall)
 	return true
 }
 
@@ -115,6 +118,7 @@ LLARS_StartUntilDoneRun()
 	global LLARS_RUNNING, LLARS_PAUSED
 	global startcheck, LLARS_RunStartTick, LLARS_RUN_TYPE, LLARS_DeveloperKeyStates
 
+	LLARS_InsightsClose()
 	if (!LLARS_AHI_ConfirmRunBackend(LLARS_ROOT))
 		return false
 
@@ -133,6 +137,7 @@ LLARS_StartUntilDoneRun()
 	LLARS_RUNNING := true
 	LLARS_PAUSED := false
 	LLARS_RunStartTick := LLARS_NowMS()
+	insightsStartWall := A_Now
 	LLARS_RUN_TYPE := "UntilDone"
 	LLARS_DeveloperAction("Until-Done Run Started")
 	LLARS_CreateUntilDoneGUI()
@@ -150,11 +155,12 @@ LLARS_StartUntilDoneRun()
 			return false
 		}
 	}
+	LLARS_InsightsBegin("UntilDone","","",LLARS_RunStartTick,insightsStartWall)
 	return true
 }
 
 ; Clears shared running state after a condition-driven script reaches its own completion condition.
-LLARS_EndUntilDoneRun()
+LLARS_EndUntilDoneRun(custom := "")
 {
 	global LLARS_RUNNING, LLARS_RunStartTick, LLARS_DeveloperKeyStates
 	global LLARS_RunRuneScapeHwnd
@@ -168,8 +174,12 @@ LLARS_EndUntilDoneRun()
 	LLARS_DeveloperKeyStates := {}
 	LLARS_RunStartTick := 0
 	LLARS_RunRuneScapeHwnd := 0
+	insightsFinished := LLARS_InsightsFinalize("Completed","",custom)
 	EnableButton()
 	SetLLARSHOTKEYS()
+	if insightsFinished
+		LLARS_InsightsPresentLatest()
+	return insightsFinished
 }
 
 ; Validates and starts a duration-based script using the user's run time.
@@ -180,6 +190,7 @@ LLARS_StartTimerRun()
 	global timeToRunMinutes, timeToRunMS, endTime, startcheck
 	global LLARS_RunStartTick, LLARS_RUN_TYPE, LLARS_DeveloperKeyStates
 
+	LLARS_InsightsClose()
 	if (!LLARS_AHI_ConfirmRunBackend(LLARS_ROOT))
 		return false
 
@@ -214,6 +225,7 @@ LLARS_StartTimerRun()
 	LLARS_RUNNING := true
 	LLARS_PAUSED := false
 	LLARS_RunStartTick := LLARS_NowMS()
+	insightsStartWall := A_Now
 	LLARS_RUN_TYPE := "Timer"
 	LLARS_DeveloperAction("Timed Run Started || " . timeToRunMinutes . " min")
 	LLARS_CreateTimerGUI()
@@ -233,11 +245,12 @@ LLARS_StartTimerRun()
 		}
 	}
 	LLARS_DeveloperScriptTimerAction("Timer set to " timeToRunMinutes " minutes")
+	LLARS_InsightsBegin("Timer","",timeToRunMS,LLARS_RunStartTick,insightsStartWall)
 	return true
 }
 
 ; Clears the shared running state and restores controls after a timed run.
-LLARS_EndTimerRun()
+LLARS_EndTimerRun(custom := "", finishScript := false)
 {
 	global LLARS_RUNNING, LLARS_RunStartTick, LLARS_DeveloperKeyStates
 	global LLARS_RunRuneScapeHwnd
@@ -251,8 +264,28 @@ LLARS_EndTimerRun()
 	LLARS_DeveloperKeyStates := {}
 	LLARS_RunStartTick := 0
 	LLARS_RunRuneScapeHwnd := 0
+	insightsFinished := LLARS_InsightsFinalize("Completed","",custom)
 	EnableButton()
 	SetLLARSHOTKEYS()
+	if !insightsFinished
+		return false
+	if finishScript
+	{
+		Logout()
+		GuiControl, 1:, TimerCount, Done
+		GuiControl, 1:, State3, Done
+		SoundPlay, C:\Windows\Media\Ring06.wav, 1
+	}
+	LLARS_InsightsPresentLatest()
+	return insightsFinished
+}
+
+LLARS_FinishTimedSession(custom := "")
+{
+	global LLARS_RUNNING
+	if !LLARS_RUNNING
+		return false
+	return LLARS_EndTimerRun(custom,true)
 }
 
 ; Converts remaining milliseconds into the timer text shown in the GUI.
@@ -357,6 +390,7 @@ LLARS_BeginLoop()
 	EstFinalSleepActive := false
 	EstFinalSleepEndTick := 0
 	EstLoopStartTick := LLARS_NowMS()
+	LLARS_InsightsLoopBegin()
 	LLARS_DeveloperAction("Loop Started || " . (count2 + 1) . "/" . runcount3)
 	if (!LLARS_TargetingIsUnlocked() && IsFunc("LLARS_WaitForRuneScape"))
 		LLARS_WaitForRuneScape("RunCount loop start")
@@ -643,6 +677,7 @@ LLARS_RandomSleep()
 	Random, RandomSleepAmount, %rs1%, %rs2%
 	++sleepcount
 	totalSleepTime += RandomSleepAmount
+	LLARS_InsightsRandomSleep(RandomSleepAmount)
 	EndTime := LLARS_NowMS() + RandomSleepAmount
 	LLARS_AdjustRandomSleepEstimate(RandomSleepAmount)
 
@@ -695,6 +730,7 @@ LLARS_EndLoop()
 	global EstFollowingAverageLoopTime, EstFollowingCompletedLoops
 
 	EstLoopTime := LLARS_NowMS() - EstLoopStartTick
+	LLARS_InsightsLoopEnd(EstLoopTime)
 	++EstCompletedLoops
 	if (EstCompletedLoops = 1)
 	{
@@ -719,50 +755,36 @@ LLARS_EndLoop()
 ; the configured completion behavior.
 LLARS_RunComplete()
 {
-	global scriptname, runcount3, sleepcount, totalSleepTime, StartTime, StartTimeStamp
-	global LLARS_RUNNING, LLARS_RunRuneScapeHwnd
-	global EndTimeStamp, EndTime
-	global TotalTimeSeconds, AverageTimeSecondsTotal
-	global TotalTimeHours, TotalTimeMinutes, TotalTimeSecondsDisplay
-	global AverageTimeMinutes, AverageTimeSecondsDisplay, percentage
-	global totalSleepTimeSeconds, TotalSleepHours, TotalSleepMinutes, TotalSleepSeconds
-	global chance
-	global LLARS_RunStartTick
+	global runcount3, LLARS_RUNNING, LLARS_RunRuneScapeHwnd, LLARS_RunStartTick
 
+	if (!LLARS_RUNNING)
+		return
 	if IsFunc("LLARS_TimerStopAll")
 		LLARS_TimerStopAll()
 	LLARS_DeveloperAction("Run Completed || " . runcount3 . " runs")
 	if IsFunc("LLARS_AHI_ReleaseAllInput")
 		LLARS_AHI_ReleaseAllInput()
+	LLARS_InsightsStopCounting()
 	Logout()
+	if (!LLARS_RUNNING)
+		return
 	SetTimer, UpdateEstimatedTime, Off
 	GuiControl, 1:, EstLoopRemaining, 0h 0m 0s
 	GuiControl, 1:, EstRunRemaining, 0h 0m 0s
 	GuiControl, 1:, ScriptGreen, % LLARS_DisplayScriptName()
 	GuiControl, 1:, State1, Finished
 	LLARS_VisualShowStatus("green")
-	EndTimeStamp := A_Hour ":" A_Min ":" A_Sec
 	EndTime := LLARS_NowMS()
-	TotalTimeSeconds := Floor((EndTime - StartTime) / 1000)
-	AverageTimeSecondsTotal := Floor(TotalTimeSeconds / runcount3)
-	TotalTimeHours := Floor(TotalTimeSeconds / 3600)
-	TotalTimeMinutes := Floor(Mod(TotalTimeSeconds, 3600) / 60)
-	TotalTimeSecondsDisplay := Mod(TotalTimeSeconds, 60)
-	AverageTimeMinutes := Floor(AverageTimeSecondsTotal / 60)
-	AverageTimeSecondsDisplay := Mod(AverageTimeSecondsTotal, 60)
-	percentage := Round((sleepcount / runcount3) * 100)
-	totalSleepTimeSeconds := Floor(totalSleepTime / 1000)
-	TotalSleepHours := Floor(totalSleepTimeSeconds / 3600)
-	TotalSleepMinutes := Floor(Mod(totalSleepTimeSeconds, 3600) / 60)
-	TotalSleepSeconds := Mod(totalSleepTimeSeconds, 60)
+	insightsEndWall := A_Now
 	SoundPlay, C:\Windows\Media\Ring06.wav, 1
-	chance := LLARS_ConfigReadFile(LLARS_CONFIG_FILE, "Random Sleep", "chance", "ERROR")
-	MsgBox, 262208, LLARS Run Info, %scriptname% has completed %runcount3% runs`n`nTotal time: %TotalTimeHours%h : %TotalTimeMinutes%m : %TotalTimeSecondsDisplay%s`nAverage loop: %AverageTimeMinutes%m : %AverageTimeSecondsDisplay%s`n`nStart time: %StartTimeStamp%`nEnd time: %EndTimeStamp%`n`nSet sleep chance: %chance%`%`nActual sleep chance: %percentage%`%`nTotal random sleeps: %sleepcount%`nTotal time slept: %TotalSleepHours%h : %TotalSleepMinutes%m : %TotalSleepSeconds%s
 	LLARS_RUNNING := false
 	LLARS_RunStartTick := 0
 	LLARS_RunRuneScapeHwnd := 0
+	insightsFinished := LLARS_InsightsFinalize("Completed","","",EndTime,insightsEndWall)
 	EnableButton()
 	SetLLARSHOTKEYS("On")
+	if insightsFinished
+		LLARS_InsightsPresentLatest()
 }
 
 ; Native InputBox is modal and does not offer an AlwaysOnTop option.

@@ -158,78 +158,79 @@ LLARS_ReleaseAssetAvailable(downloadUrl, ByRef errorDetail := "")
     }
 }
 
-LLARS_GetLatestReleaseTag(ByRef latestTag, ByRef errorDetail := "")
+LLARS_UpdateCachePath()
 {
-    latestTag := ""
-    errorDetail := ""
-    latestUrl := "https://github.com/Gubna-Tech/RuneScape/releases/latest"
+    EnvGet, localDir, LOCALAPPDATA
+    if (localDir="")
+        return ""
+    dir := localDir . "\LLARS\Cache"
+    if !InStr(FileExist(dir),"D")
+        FileCreateDir, %dir%
+    return InStr(FileExist(dir),"D") ? dir . "\release.ini" : ""
+}
 
-    ; The Latest endpoint returns a redirect containing the release tag. Do not
-    ; follow that redirect: reading its Location header avoids loading the full
-    ; GitHub release page and keeps startup checks as close to instant as possible.
+LLARS_BeginUpdateCheck(force := false)
+{
+    global LLARS_ReleaseRequest
+    EnvGet, inherited, LLARS_UPDATE_CHECKED
+    if (IsObject(LLARS_ReleaseRequest) || (!force && inherited="1"))
+        return
+    version := LLARS_GetVersion(), path := LLARS_UpdateCachePath()
+    if (!force && path!="")
+    {
+        IniRead, stamp, %path%, Startup, Result, -
+        fields := StrSplit(stamp,"|")
+        if (fields[1]=version && RegExMatch(fields[2],"^\d{14}$") && (fields[3]="current" || fields[3]="offline"))
+        {
+            checked := fields[2], age := A_NowUTC
+            EnvSub, age, %checked%, Seconds
+            if (StrLen(age . "") && age>=0 && age<(fields[3]="current" ? 3600 : 300))
+            {
+                EnvSet, LLARS_UPDATE_CHECKED, 1
+                return
+            }
+        }
+    }
+    LLARS_ReleaseRequest := {path:path}
     try
     {
         request := ComObjCreate("WinHttp.WinHttpRequest.5.1")
-        request.SetTimeouts(350, 500, 500, 650)
-        request.Open("HEAD", latestUrl, false)
+        request.SetTimeouts(350,500,500,650)
+        request.Open("HEAD","https://github.com/Gubna-Tech/RuneScape/releases/latest",true)
         request.Option(6) := false
-        request.SetRequestHeader("User-Agent", "LLARS-v" . LLARS_GetVersion())
+        request.SetRequestHeader("User-Agent","LLARS-v" . version)
         request.Send()
-
-        redirectUrl := ""
-        try redirectUrl := request.GetResponseHeader("Location")
-        if RegExMatch(redirectUrl, "i)/tag/(v?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)", match)
-        {
-            latestTag := match1
-            return true
-        }
-
-        ; Some intermediaries can expose a redirected final URL even when the
-        ; Location header is unavailable. Accept that without issuing a second request.
-        finalUrl := request.Option(1)
-        if RegExMatch(finalUrl, "i)/tag/(v?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)", match)
-        {
-            latestTag := match1
-            return true
-        }
-
-        throw Exception("Latest release tag was not present in GitHub's redirect response.")
+        LLARS_ReleaseRequest.http := request
     }
-    catch error
+    catch err
     {
-        errorDetail := error.Message
-        return false
+        LLARS_ReleaseRequest.http := ""
     }
 }
 
-; The splash is a separate named GUI.  AutoHotkey v1 changes A_DefaultGui
-; when Gui, Name:New runs; preserve it so subsequent unqualified Gui commands
-; cannot accidentally build or destroy the Selector inside this splash.
-LLARS_ShowUpdateCheckSplash()
+LLARS_FinishReleaseRequest(request)
 {
-    global LLARSUpdateSplashHwnd, LLARSUpdateSplashMessage, LLARSUpdateSplashDetail
-    previousGui := A_DefaultGui
-    if (previousGui = "" || previousGui = "LLARSUpdateSplash")
-        previousGui := 1
-    version := LLARS_GetVersion()
-    Gui, LLARSUpdateSplash:Destroy
-    Gui, LLARSUpdateSplash:New, +AlwaysOnTop +ToolWindow -Caption +Border +HwndLLARSUpdateSplashHwnd
-    LLARS_VisualPrepare("LLARSUpdateSplash")
-    LLARS_VisualBanner("LLARSUpdateSplash", 430, 55)
-    Gui, LLARSUpdateSplash:Font, % LLARS_ThemeFont("s14 Bold cFFFFFF"), Segoe UI
-    Gui, LLARSUpdateSplash:Add, Text, x18 y3 w394 h26 Center BackgroundTrans, LLARS
-    Gui, LLARSUpdateSplash:Font, % LLARS_ThemeFont("s10 Bold cDCE7F4"), Segoe UI
-    Gui, LLARSUpdateSplash:Add, Text, x18 y29 w394 h21 Center BackgroundTrans, % "Updates — v" . version
-    Gui, LLARSUpdateSplash:Font, % LLARS_ThemeFont("s12 Bold c24324A"), Segoe UI
-    Gui, LLARSUpdateSplash:Add, Text, x18 y65 w394 h26 Center vLLARSUpdateSplashMessage, Checking for updates...
-    Gui, LLARSUpdateSplash:Font, % LLARS_ThemeFont("s10 Norm c516B89"), Segoe UI
-    Gui, LLARSUpdateSplash:Add, Text, x18 y100 w394 h34 Center vLLARSUpdateSplashDetail, Checking the latest release information.
-    Gui, LLARSUpdateSplash:Show, w430 h148 Center NoActivate, LLARS Update Check
-    LLARS_VisualFinish("LLARSUpdateSplash")
-    Gui, %previousGui%:Default
-    ; Give the update indicator one chance to paint before synchronous WinHTTP.
-    Sleep, 20
-    return LLARSUpdateSplashHwnd
+    if !IsObject(request)
+        return ""
+    try
+    {
+        if !request.WaitForResponse(1)
+        {
+            request.Abort()
+            return ""
+        }
+        redirect := ""
+        try redirect := request.GetResponseHeader("Location")
+        if RegExMatch(redirect,"i)/tag/(v?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)",match)
+            return match1
+        if RegExMatch(request.Option(1),"i)/tag/(v?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)",match)
+            return match1
+    }
+    catch err
+    {
+        return ""
+    }
+    return ""
 }
 
 ; Show only real preparation stages. The explanation says what that stage does;
@@ -242,7 +243,9 @@ LLARS_ShowInitializationSplash(stage := "Initializing LLARS...", detail := "Prep
         previousGui := 1
     if (LLARSUpdateSplashHwnd && DllCall("IsWindow", "Ptr", LLARSUpdateSplashHwnd))
     {
-        GuiControl, LLARSUpdateSplash:, LLARSUpdateSplashMessage, %stage%
+        GuiControlGet, currentStage, LLARSUpdateSplash:, LLARSUpdateSplashMessage
+        if (currentStage!=stage)
+            GuiControl, LLARSUpdateSplash:, LLARSUpdateSplashMessage, %stage%
         GuiControl, LLARSUpdateSplash:, LLARSUpdateSplashDetail, %detail%
         Gui, LLARSUpdateSplash:-AlwaysOnTop
         Gui, %previousGui%:Default
@@ -257,15 +260,15 @@ LLARS_ShowInitializationSplash(stage := "Initializing LLARS...", detail := "Prep
     Gui, LLARSUpdateSplash:Font, % LLARS_ThemeFont("s14 Bold cFFFFFF"), Segoe UI
     Gui, LLARSUpdateSplash:Add, Text, x18 y3 w394 h26 Center BackgroundTrans, LLARS
     Gui, LLARSUpdateSplash:Font, % LLARS_ThemeFont("s10 Bold cDCE7F4"), Segoe UI
-    Gui, LLARSUpdateSplash:Add, Text, x18 y29 w394 h21 Center BackgroundTrans, % "Updates — v" . version
+    Gui, LLARSUpdateSplash:Add, Text, x18 y29 w394 h21 Center BackgroundTrans, % "Version " . version
     Gui, LLARSUpdateSplash:Font, % LLARS_ThemeFont("s12 Bold c24324A"), Segoe UI
     Gui, LLARSUpdateSplash:Add, Text, x18 y65 w394 h26 Center vLLARSUpdateSplashMessage, %stage%
     Gui, LLARSUpdateSplash:Font, % LLARS_ThemeFont("s10 Norm c516B89"), Segoe UI
-    Gui, LLARSUpdateSplash:Add, Text, x18 y100 w394 h34 Center vLLARSUpdateSplashDetail, %detail%
-    Gui, LLARSUpdateSplash:Show, w430 h148 Center NoActivate, LLARS Initializing
+    Gui, LLARSUpdateSplash:Add, Text, x18 y94 w394 h25 Center vLLARSUpdateSplashDetail, %detail%
+    Gui, LLARSUpdateSplash:Show, w430 h132 Center NoActivate, LLARS Initializing
     LLARS_VisualFinish("LLARSUpdateSplash")
     Gui, %previousGui%:Default
-    Sleep, 20
+    Sleep, -1
     return LLARSUpdateSplashHwnd
 }
 
@@ -292,53 +295,41 @@ LLARS_HideUpdateCheckSplash()
 ; Updater MsgBox options include MB_TOPMOST (0x40000 / 262144) so they stay above LLARS GUIs.
 LLARS_CheckForUpdates(showCurrentMessage := false)
 {
-    global LLARS_StartupContinuation
-    static checkComplete := false
-    static checkRunning := false
-
-    ; A script launched by the Script Selector inherits this process-local marker,
-    ; so the selector and selected script never perform the same GitHub check twice.
-    EnvGet, inheritedCheck, LLARS_UPDATE_CHECKED
-    if (inheritedCheck = "1")
-    {
-        checkComplete := true
+    global LLARS_ReleaseRequest
+    static busy := false
+    if busy
         return false
-    }
-
-    if (checkComplete || checkRunning)
+    if !IsObject(LLARS_ReleaseRequest)
+        LLARS_BeginUpdateCheck(showCurrentMessage)
+    if !IsObject(LLARS_ReleaseRequest)
         return false
-
-    checkRunning := true
-    updateOwnerHwnd := LLARS_GetUpdateOwnerHwnd()
+    busy := true
     currentVersion := LLARS_GetVersion()
-    LLARS_ShowUpdateCheckSplash()
-    if !LLARS_GetLatestReleaseTag(latestTag, updateError)
-    {
-        if (LLARS_StartupContinuation)
-            LLARS_ShowInitializationSplash("Initializing LLARS...", "Update check finished. Preparing input and settings.")
-        else
-            LLARS_HideUpdateCheckSplash()
-        checkRunning := false
-        checkComplete := true
-        EnvSet, LLARS_UPDATE_CHECKED, 1
-        return false
-    }
-    latestVersion := RegExReplace(latestTag, "i)^v")
-    checkRunning := false
-    checkComplete := true
+    path := LLARS_ReleaseRequest.path
+    latestTag := LLARS_FinishReleaseRequest(LLARS_ReleaseRequest.http)
+    LLARS_ReleaseRequest := ""
     EnvSet, LLARS_UPDATE_CHECKED, 1
-
-    if (LLARS_VersionCompare(latestVersion, currentVersion) <= 0)
+    busy := false
+    latestVersion := RegExReplace(latestTag, "i)^v")
+    if (latestTag="" || LLARS_VersionCompare(latestVersion,currentVersion)<=0)
     {
-        if (LLARS_StartupContinuation && !showCurrentMessage)
-            LLARS_ShowInitializationSplash("Initializing LLARS...", "Update check finished. Preparing input and settings.")
-        else
-            LLARS_HideUpdateCheckSplash()
-        if (showCurrentMessage)
-            MsgBox, 262208, LLARS Update Check, LLARS v%currentVersion% is up to date.
+        if (path!="")
+        {
+            result := currentVersion . "|" . A_NowUTC . "|" . (latestTag="" ? "offline" : "current")
+            IniWrite, %result%, %path%, Startup, Result
+        }
+        if showCurrentMessage
+        {
+            if (latestTag="")
+                MsgBox, 262192, LLARS Update Check, Unable to check for updates.
+            else
+                MsgBox, 262208, LLARS Update Check, LLARS v%currentVersion% is up to date.
+        }
         return false
     }
-
+    if (path!="")
+        IniDelete, %path%, Startup, Result
+    updateOwnerHwnd := LLARS_GetUpdateOwnerHwnd()
     ; Don't cover an update decision with a lingering startup indicator.
     LLARS_HideUpdateCheckSplash()
     MsgBox, 262212, LLARS Update Available, A newer LLARS release is available.`n`nCurrent version: v%currentVersion%`nNewest release: %latestTag%`n`nLLARS will automatically back up your current configuration before downloading.`n`nDownload the newest release now?

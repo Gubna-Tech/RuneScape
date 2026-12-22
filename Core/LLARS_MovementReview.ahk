@@ -1078,7 +1078,7 @@ LLARS_ExportJsonArray(values)
 LLARS_ExportJSON(layers)
 {
     q := Chr(34)
-    out := "{" . q . "schema" . q . ":1," . q . "application" . q . ":" . LLARS_ExportJsonString("LLARS Movement Studio 2.4.9")
+    out := "{" . q . "schema" . q . ":1," . q . "application" . q . ":" . LLARS_ExportJsonString("LLARS Movement Studio " . LLARS_GetVersion())
     out .= "," . q . "sample_columns" . q . ":[" . LLARS_ExportJsonString("time_ms") . "," . LLARS_ExportJsonString("x_px") . "," . LLARS_ExportJsonString("y_px") . "," . LLARS_ExportJsonString("speed_px_s") . "," . LLARS_ExportJsonString("acceleration_px_s2") . "]," . q . "tests" . q . ":["
     for k,test in layers
     {

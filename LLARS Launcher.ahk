@@ -18,6 +18,9 @@
 #Include %A_ScriptDir%\Core\LLARS_LauncherUI.ahk
 #Include %A_ScriptDir%\Core\LLARS_LauncherPreferences.ahk
 #Include %A_ScriptDir%\Core\LLARS_HelpCenter.ahk
+LLARS_OpenTimes := {start:LLARS_NowMS()}
+LLARS_LaunchBatch := A_BatchLines
+SetBatchLines, -1
 LLARS_VisualEnsureIcon(A_ScriptDir)
 
 ; Confirms the complete LLARS project structure is available before the
@@ -66,11 +69,9 @@ if !LLARS_CheckConfigCompatibility(A_ScriptDir)
 ; Close an older LLARS/script-selector window before any update prompt or Save As dialog.
 CloseOtherLLARS()
 
-; Keep the update indicator visible as a startup indicator through subsequent work.
-; Selected scripts inherit the completed-check marker and do not check twice.
-LLARS_StartupContinuation := true
-LLARS_CheckForUpdates()
-LLARS_StartupStage("Checking input setup...", "Checking keyboard and mouse input readiness.")
+LLARS_OpenTimes.input := LLARS_NowMS()
+LLARS_BeginUpdateCheck()
+LLARS_StartupStage("Opening Launcher", "Checking keyboard and mouse access")
 
 ; The Launcher owns the root configuration path just as gameplay Core does.
 ; Without this assignment, fresh valid [Targeting] settings appear invalid.
@@ -108,7 +109,8 @@ LLARS_MENU_ENTRY_SWAPPER_DIR := A_ScriptDir . "\Scripts - Menu Entry Swapper"
 
 ; Authoritative Selector registry. Every display name, info-panel title, setup
 ; difficulty, description, and launch target is defined exactly once here.
-LLARS_StartupStage("Loading available scripts...", "Reading script entries and their Setup requirements.")
+LLARS_OpenTimes.catalog := LLARS_NowMS()
+LLARS_StartupStage("Opening Launcher", "Checking your script library")
 LLARS_SelectorRegistryLoadError := ""
 LLARS_SelectorRegistry := LLARS_SelectorBuildRegistry()
 if (LLARS_SelectorRegistryLoadError != "")
@@ -124,7 +126,7 @@ if !LLARS_SelectorValidateRegistry(LLARS_SelectorRegistry, LLARS_SelectorRegistr
 	MsgBox, 262192, Launcher Registry, The Launcher registry is invalid.`n`n%LLARS_SelectorRegistryError%
 	ExitApp
 }
-LLARS_StartupStage("Preparing script choices...", "Restoring filters and preparing the script list.")
+LLARS_StartupStage("Opening Launcher", "Restoring your preferences")
 ; Compatibility list generated from the registry for existing filter/preferences logic.
 scriptArray := LLARS_SelectorRegistryNameList(LLARS_SelectorRegistry)
 ; Sort before creating the ListBox. The normal All Scripts filter would
@@ -151,6 +153,10 @@ LLARS_HubLastPointerTick := 0
 LLARS_HubLastPointerX := 0
 LLARS_HubLastPointerY := 0
 LLARS_SelectorLoadPreferences()
+LLARS_OpenTimes.check := LLARS_NowMS()
+LLARS_CheckForUpdates()
+LLARS_OpenTimes.draw := LLARS_NowMS()
+LLARS_StartupStage("Opening Launcher", "Loading your workspace")
 
 ; ======================================================================
 ; |     HOTKEY SETUP     -     HOTKEY SETUP     -     HOTKEY SETUP     |
@@ -163,6 +169,8 @@ LLARS_SelectorLoadPreferences()
 ; Native AHK launcher. No PowerShell/XAML UI or independent selector.
 ; The validated LLARS catalog and existing action handlers remain authoritative.
 LLARS_HubBuild()
+LLARS_OpenTimes.ready := LLARS_NowMS()
+SetBatchLines, %LLARS_LaunchBatch%
 ; Scope these shortcuts to Launcher itself. Owned dialogs (including Help
 ; Center) retain their native Escape handling and their own shortcut contexts.
 Hotkey, IfWinActive, % "ahk_id " . LLARSSelectorHwnd
@@ -734,6 +742,9 @@ LauncherPrefsGuiEscape:
 LLARS_LauncherPrefsClose()
 return
 
+#Include %A_ScriptDir%\Core\LLARS_InsightsData.ahk
+#Include %A_ScriptDir%\Core\LLARS_InsightsHistoryUI.ahk
+
 #Include %A_ScriptDir%\Core\LLARS_MovementAnalysis.ahk
 #Include %A_ScriptDir%\Core\LLARS_MovementTools.ahk
 #Include %A_ScriptDir%\Core\LLARS_MovementReview.ahk
@@ -1040,17 +1051,6 @@ HubOpenScript:
 Gosub, Select
 return
 
-HubReadDescription:
-LLARS_HubDescriptionDialog()
-return
-
-HubDescriptionClose:
-HubDescriptionGuiClose:
-HubDescriptionGuiEscape:
-Gui, HubDescription:Destroy
-LLARS_HubDescriptionHwnd := 0
-return
-
 HubAddFavorite:
 Gosub, SelectorToggleFavorite
 return
@@ -1085,12 +1085,6 @@ if (LLARSSetupReviewHwnd && DllCall("user32\IsWindow", "Ptr", LLARSSetupReviewHw
     Gosub, SetupReviewClose
     return
 }
-if (LLARS_HubDescriptionHwnd && DllCall("user32\IsWindow", "Ptr", LLARS_HubDescriptionHwnd))
-{
-    Gui, HubDescription:Destroy
-    LLARS_HubDescriptionHwnd := 0
-    return
-}
 if (LLARSSelectorAddHwnd && DllCall("user32\IsWindow", "Ptr", LLARSSelectorAddHwnd))
 {
     Gosub, LauncherAddGuiClose
@@ -1111,31 +1105,8 @@ if (LLARSPackageExportHwnd && DllCall("user32\IsWindow", "Ptr", LLARSPackageExpo
     Gosub, PackageExportCancel
     return
 }
-if WinExist("Instructions - ahk_class AutoHotkeyGUI")
-{
-    Gosub, LauncherGuideClose
-    return
-}
 Gosub, Exit
 return
-
-SelectorShowOverview:
-LLARS_SelectorTabChanged(1)
-return
-
-SelectorShowSetup:
-LLARS_SelectorTabChanged(2)
-return
-
-SelectorShowManage:
-LLARS_SelectorTabChanged(3)
-return
-
-LLARS_SelectorTabChanged(index)
-{
-    LLARS_HubPage("Library")
-    LLARS_HubPreviewTabSwitch(index)
-}
 
 SelectorAddScript:
 Gui, LauncherAdd:Destroy
@@ -1386,14 +1357,9 @@ LLARS_SelectorBuildRegistry()
 
 LLARS_SelectorRegistryAdd(ByRef registry, Name, InfoTitle, Difficulty, Description, RelativeDirectory, FileName, Category, RootDirectory := "Scripts", ScriptFamily := "Normal")
 {
-	scriptDir := A_ScriptDir . "\" . RootDirectory . "\" . RelativeDirectory
-	scriptPath := scriptDir . "\" . FileName
-	configPath := scriptDir . "\Config.ini"
-    ; Startup-only one-pass scan; unusual INIs use the canonical shared scanner.
-    capabilities := LLARS_SelectorCapabilitiesFast(configPath, scriptPath)
 	record := {Name: Name, InfoTitle: InfoTitle, Difficulty: Difficulty, Description: Description, RelativeDirectory: RelativeDirectory, FileName: FileName, Category: Category
 		, RootDirectory: RootDirectory, ScriptFamily: ScriptFamily
-		, Capabilities: capabilities, SetupType: capabilities.SetupType, SetupText: capabilities.SetupText, RequiresLocalConfig: capabilities.RequiresLocalConfig, Official:true, OfficialMatch:false}
+		, Official:true, OfficialMatch:false}
 	registry.Entries.Push(record)
 	registry.ByName[Name] := record
 	return record
@@ -1435,11 +1401,16 @@ LLARS_OfficialDefaultMatch(path)
     return (codeHash != "" && sizes[byteCount].HasKey(codeHash))
 }
 
-; Startup-only capability discovery. The shared LLARS_ConfigCapabilityScan remains
-; authoritative for editors, scripts, Creator, and unusual user configurations.
-; Read each simple local INI once instead of performing a separate Windows INI
-; lookup for every field/section. Any ambiguous section/key layout falls back
-; to the canonical scanner rather than guessing about setup requirements.
+LLARS_SelectorCapabilities(record)
+{
+    if !IsObject(record.Capabilities)
+    {
+        dir := A_ScriptDir . "\" . record.RootDirectory . "\" . record.RelativeDirectory
+        record.Capabilities := LLARS_SelectorCapabilitiesFast(dir . "\Config.ini", dir . "\" . record.FileName)
+    }
+    return record.Capabilities
+}
+
 LLARS_SelectorCapabilitiesFast(configPath, scriptPath)
 {
     disabled := LLARS_ConfigScriptDisabled(scriptPath)
@@ -1513,7 +1484,7 @@ LLARS_SelectorCapabilitiesFast(configPath, scriptPath)
         kind := item.Type
         if (kind != "hotkey" && kind != "coordinate" && kind != "color" && kind != "timer")
         {
-            ; Legacy timer sections without type=timer keep their v2.3.6 meaning.
+            ; Recognize timer sections without an explicit type.
             label := item.Name
             StringLower, label, label
             if ((label = "timer" || RegExMatch(label, "^(sleep |timer )")) && (item.Min || item.Max))
@@ -1616,18 +1587,6 @@ LLARS_SelectorValidateRegistry(registry, ByRef errorDetail := "")
 		if (record.ScriptFamily != "Normal" && record.ScriptFamily != "Menu Entry Swapper")
 		{
 			errorDetail := "Registry entry " . record.Name . " has an invalid script family."
-			return false
-		}
-
-		if !IsObject(record.Capabilities)
-		{
-			errorDetail := "Registry entry " . record.Name . " has no derived setup capability object."
-			return false
-		}
-
-		if (record.SetupType != record.Capabilities.SetupType || record.SetupText != record.Capabilities.SetupText || record.RequiresLocalConfig != record.Capabilities.RequiresLocalConfig)
-		{
-			errorDetail := "Registry entry " . record.Name . " does not match its derived setup capabilities."
 			return false
 		}
 
@@ -1822,12 +1781,6 @@ LLARS_SelectorRememberRecent(scriptName)
 	return true
 }
 
-LLARS_SelectorUpdateFavoriteButton()
-{
-    LLARS_HubFavoriteUpdate()
-    return true
-}
-
 ; Rebuild from the existing in-code and Creator/imported registry owners.
 ; The previous UI catalog remains untouched if a newly written registry fails validation.
 LLARS_SelectorRefreshRegistry(selectName := "", showAll := false)
@@ -1862,8 +1815,6 @@ LLARS_SelectorRefreshRegistry(selectName := "", showAll := false)
     if (selectName != "")
     {
         LLARS_HubSelect(selectName)
-        ; Registry refresh selects within the existing Library. The detached
-        ; Script Details page has been removed from the launcher.
         LLARS_HubPage("Library")
         LLARS_HubLibraryHighlight(selectName)
     }
@@ -1897,7 +1848,6 @@ LLARS_CustomScriptsShow(openForGitHub := false)
     ; under Build & Share > Edit Scripts in the separate EditScripts modal.
     LLARS_GitHubCleanup()
     LLARSCustomSource := ""
-    Gui, Info:Destroy
     Gui, CustomScripts:Destroy
     Gui, CustomScripts:New, +Owner1 +OwnDialogs +AlwaysOnTop +ToolWindow +HwndLLARSCustomHwnd, Import Scripts
     Gui, CustomScripts:Margin, 0, 0
@@ -1984,11 +1934,6 @@ LLARS_CustomScriptsConfirm(title, message)
     Gui, 1:Default
     return accepted
 }
-
-; Require source selection before showing the import details form.
-SelectorCustomScripts:
-Gosub, SelectorAddScript
-return
 
 ; Populate the final details form only with a file selected in Add a Script.
 ; The original local script and neighboring assets are never edited here.
@@ -3023,7 +2968,7 @@ GuiControlGet, selectorView, 1:, SelectorView
 if (selectorView = "Favorites")
 	LLARS_HubFilter()
 else
-	LLARS_SelectorUpdateFavoriteButton()
+	LLARS_HubFavoriteUpdate()
 return
 
 SelectorClearFilters:
@@ -3197,7 +3142,7 @@ CloseOtherLLARS()
 ; Do not imply calibration or execution readiness.
 LLARS_SelectorOverviewOptions(record)
 {
-    caps := record.Capabilities
+    caps := LLARS_SelectorCapabilities(record)
     options := ""
     for _, field in [{key:"Hotkeys", label:"Hotkeys"}, {key:"Coordinates", label:"Coordinates"}
         , {key:"Colors", label:"Colors"}, {key:"Timer", label:"Timers"}]
@@ -3208,59 +3153,6 @@ LLARS_SelectorOverviewOptions(record)
     return options = "" ? "No standard setup controls detected" : options
 }
 
-
-LLARS_SelectorUpdateDetails()
-{
-    ; Library owns the only script preview; the removed Details GUI is never built.
-    global LLARS_HubCurrentPage
-    if (LLARS_HubCurrentPage = "Library")
-        LLARS_HubPreviewUpdate()
-}
-
-ScriptSelect:
-if (A_GuiEvent = "DoubleClick")
-{
-    Gosub, Select
-    return
-}
-LLARS_SelectorUpdateFavoriteButton()
-LLARS_SelectorUpdateDetails()
-return
-
-SelectorReadGuide:
-GuiControlGet, selectedScript, 1:, ScriptListBox
-record := LLARS_SelectorGetRecord(selectedScript)
-if !IsObject(record)
-    return
-guideText := LLARS_PackageGuideText(record)
-Gui, LauncherGuide:Destroy
-Gui, LauncherGuide:New, +Owner1 +OwnDialogs +AlwaysOnTop +ToolWindow, Script Instructions
-Gui, LauncherGuide:Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true)
-Gui, LauncherGuide:Font, % LLARS_ThemeFont("s11 Norm c20334E"), Segoe UI
-richModule := DllCall("GetModuleHandleW", "WStr", "Msftedit.dll", "Ptr")
-if (!richModule)
-    richModule := DllCall("LoadLibraryW", "WStr", "Msftedit.dll", "Ptr")
-if (richModule)
-{
-    Gui, LauncherGuide:Add, Custom, ClassRICHEDIT50W x16 y16 w610 h458 +0x844 +VScroll hwndLLARSLauncherGuideTextHwnd
-    LLARS_LauncherGuideFormat(LLARSLauncherGuideTextHwnd, guideText)
-}
-else
-    Gui, LauncherGuide:Add, Edit, x16 y16 w610 h458 ReadOnly +VScroll -WantReturn hwndLLARSLauncherGuideTextHwnd, %guideText%
-Gui, LauncherGuide:Font, % LLARS_ThemeFont("s10 Bold c20334E"), Segoe UI
-Gui, LauncherGuide:Add, Button, x264 y483 w110 h32 gLauncherGuideClose vLLARSLauncherGuideClose, Close
-Gui, LauncherGuide:Show, w642 h528 Center, % "Instructions - " . record.Name
-GuiControl, LauncherGuide:Focus, LLARSLauncherGuideClose
-; RichEdit must not show a selected blue document after initial show/focus.
-DllCall("SendMessageW", "Ptr", LLARSLauncherGuideTextHwnd, "UInt", 0x00B1, "Ptr", 0, "Ptr", 0)
-DllCall("SendMessageW", "Ptr", LLARSLauncherGuideTextHwnd, "UInt", 0x0115, "Ptr", 6, "Ptr", 0)
-return
-
-LauncherGuideClose:
-LauncherGuideGuiClose:
-LauncherGuideGuiEscape:
-Gui, LauncherGuide:Destroy
-return
 
 ; Shows the selected script's real setup sections before opening its Config.ini.
 ; The Launcher does not instantiate gameplay-only editors or modify the INI.
@@ -3409,7 +3301,6 @@ LLARS_LauncherSetupReviewOption(value)
     return value
 }
 
-; A field array drives the polished, two-column native details table.
 ; Coordinate bounds are always ordered X min, X max, Y min, Y max; even
 ; an incomplete rectangle displays all FOUR saved/missing values.
 LLARS_LauncherSetupReviewValue(configPath, section, kind, ByRef fields, ByRef selectionHint)
@@ -3711,16 +3602,6 @@ LLARS_LauncherSetupReviewShow(record)
     Gui, SetupReview:Show, w520 h674 Center, LLARS - Review Configuration
     LLARS_VisualFinish("SetupReview")
 }
-
-SelectorOpenFolder:
-GuiControlGet, selectedScript, 1:, ScriptListBox
-record := LLARS_SelectorGetRecord(selectedScript)
-if !IsObject(record)
-    return
-folder := LLARS_PackageSourceFolder(record)
-if FileExist(folder)
-    Run, % "explorer.exe """ . folder . """"
-return
 
 SelectorEditManaged:
 GuiControlGet, selectedScript, 1:, ScriptListBox
@@ -4193,11 +4074,6 @@ LaunchSelectedScript(ScriptDirectory, ScriptFile, ScriptDisplayName := "")
 	sessionHeaderTheme := LLARS_VisualHeaderVariantName()
 	EnvSet, LLARS_HEADER_THEME, %sessionHeaderTheme%
 
-	Gui, TopGUI:Destroy
-	Gui, BottomGUI:Destroy
-	Gui, Info:Cancel
-	Gui, Info:Destroy
-	Gui, Border:Destroy
 	Gui, Destroy
 
 	Run, %FullDiskPath%, %ScriptDirectory%

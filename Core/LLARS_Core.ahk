@@ -762,16 +762,6 @@ LLARS_SetConfigStatusState(controlName, labelName, state)
     LLARS_ConfigStatusPaintCache[controlName] := {Hwnd: statusHwnd, State: state}
 }
 
-; Returns true only when the current preflight says the named setup item needs attention.
-LLARS_SetupItemNeedsAction(itemName)
-{
-	global LLARS_SETUP_PREFLIGHT
-	if !IsObject(LLARS_SETUP_PREFLIGHT) || !IsObject(LLARS_SETUP_PREFLIGHT.Items) || !LLARS_SETUP_PREFLIGHT.Items.HasKey(itemName)
-		LLARS_SETUP_PREFLIGHT := LLARS_BuildSetupPreflight(false)
-	item := LLARS_SETUP_PREFLIGHT.Items[itemName]
-	return (item.State = "Missing" || item.State = "Invalid")
-}
-
 ; Returns true for setup categories that belong to the active script. Ready,
 ; Missing, and Invalid rows are quick-open links; Not Required rows are inert.
 LLARS_SetupItemIsAvailable(itemName)
@@ -980,7 +970,6 @@ global LLARS_DetectionName, LLARS_DetectionState, LLARS_DetectionConfidence, LLA
 	global LLARS_AHI_GateStartTick, LLARS_AHI_GateReady, LLARS_AHI_GateElapsed
 	global LLARS_AHI_InitStartTick, LLARS_AHI_InitElapsed, LLARS_AHI_FullyReady
 	global EstimationRunCount
-    global LLARS_StartupContinuation
 	global coordcount, frcount, LastClickTime, clickspot, scriptname, LLARS_GUIScriptName
 
 	CoordMode, Pixel, Client
@@ -1012,12 +1001,8 @@ global LLARS_DetectionName, LLARS_DetectionState, LLARS_DetectionConfidence, LLA
 	if FileExist(scriptConfigPath)
 		LLARS_ConfigSnapshotReload(scriptConfigPath)
 
-	; Complete the bounded GitHub release check, then keep its indicator visible
-    ; during setup instead of leaving a silent gap before the main GUI appears.
-	; Scripts launched by the selector inherit its completed-check marker and skip it.
-    LLARS_StartupContinuation := true
-	LLARS_CheckForUpdates()
-    LLARS_StartupStage("Checking input setup...", "Checking keyboard and mouse input readiness.")
+    LLARS_BeginUpdateCheck()
+    LLARS_StartupStage("Opening script", "Checking keyboard and mouse access")
 
 	; Supports both normal Launcher launches and scripts opened directly.
 	; AHI is the recommended input backend; Standard AutoHotkey remains the
@@ -1025,7 +1010,7 @@ global LLARS_DetectionName, LLARS_DetectionState, LLARS_DetectionConfidence, LLA
 	LLARS_AHI_GateStartTick := LLARS_NowMS()
 	LLARS_AHI_GateReady := LLARS_AHI_StartupGate(LLARS_ROOT, true)
 	LLARS_AHI_GateElapsed := LLARS_NowMS() - LLARS_AHI_GateStartTick
-    LLARS_StartupStage("Preparing script controls...", "Loading hotkeys, settings, and runtime controls.")
+    LLARS_StartupStage("Opening script", "Loading hotkeys and settings")
 	LLARS_lhk1 := ""
 	LLARS_lhk2 := ""
 	LLARS_lhk3 := ""
@@ -1088,7 +1073,8 @@ global LLARS_DetectionName, LLARS_DetectionState, LLARS_DetectionConfidence, LLA
 	if (LLARS_GUIScriptName = "")
 		LLARS_GUIScriptName := scriptname
 	EstimationRunCount := 1000
-    LLARS_StartupStage("Opening script window...", "Creating the main LLARS control window.")
+    LLARS_CheckForUpdates()
+    LLARS_StartupStage("Opening script", "Preparing the control window")
 	LLARS_CreateMainGUI()
     ; The primary GUI is visible now. Leave its existing backend initialization
     ; and readiness gate unchanged; do not add an artificial startup delay.
@@ -2907,6 +2893,8 @@ LLARS_HumanDistinctTiming(value, minimum, maximum, stream := "")
 ; Performs one physical mouse-button press with a varied down/up hold time.
 LLARS_HumanMouseClick(button := "left")
 {
+	global LLARS_InsightsActive
+	session := LLARS_InsightsActive
 	button := Trim(button)
 	StringLower, button, button
 
@@ -2939,6 +2927,8 @@ LLARS_HumanMouseClick(button := "left")
 	transportName := IsFunc("LLARS_AHI_TransportName") ? LLARS_AHI_TransportName("mouse") : "Standard AutoHotkey"
 	if (!released)
 		return 0
+	if (IsObject(session) && session.counting && session == LLARS_InsightsActive)
+		LLARS_InsightsActivity(session,"clicks")
 	LLARS_DeveloperAction(displayButton . " Click || Hold=" . actualHoldTime . " ms || " . transportName)
 	return actualHoldTime
 }
@@ -3782,6 +3772,7 @@ LLARS_AbortRunForMisclick(x, y, clickTarget := "")
 		}
 	}
 
+	LLARS_InsightsFinalize("Interrupted","Interaction verification stopped this run.")
 	SoundBeep, 880, 180
 	misclickWhat := "The expected RuneScape interaction confirmation was not detected.`nTarget: " . clickTarget . "`nCoordinate: (" . x . ", " . y . ")"
 	LLARS_ReportError("LLARS Misclick Detected", misclickWhat
@@ -3831,6 +3822,7 @@ LLARS_AbortRunForCoordinateFailure(x, y, clickTarget := "", pathFailureReason :=
         {
         }
     }
+    LLARS_InsightsFinalize("Interrupted","A movement or coordinate safeguard stopped this run.")
     if (isPlaybackFailure)
         LLARS_ReportError("LLARS Movement Playback Stalled"
             , "LLARS could not finish moving the cursor safely in the available time.`nTarget: " . clickTarget . "`nCoordinate: (" . x . ", " . y . ")`nReason: " . pathFailureReason

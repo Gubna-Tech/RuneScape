@@ -175,7 +175,7 @@ See [Window Targeting](#/article/window-targeting), [Input Settings](#/article/i
 - [Window Targeting and focus](#/article/window-targeting)
 - [Troubleshooting home](#/article/troubleshooting)
 - [Input Settings: AHI and Standard input](#/article/input-settings)
-launcher-tourThe Launcher: a complete tourLauncherAll main Launcher areas and how they relate.library-list,tools-overview,settings-map,launcher-preferences,system-information,reset-preferences,header-appearanceThe left navigation groups different workflows. **Home** provides a starting point and recent/favorite shortcuts. **Script Library** is the main searchable catalog. **Favorites** and **My Scripts** are library views, not separate script engines.
+launcher-tourThe Launcher: a complete tourLauncherAll main Launcher areas and how they relate.library-list,tools-overview,settings-map,launcher-preferences,system-information,reset-preferences,header-appearance,insights-history,creator-flow-visualizerThe left navigation groups different workflows. **Home** provides a starting point and recent/favorite shortcuts. **Script Library** is the main searchable catalog. **Favorites** and **My Scripts** are library views, not separate script engines.
 
 ## Scripts
 - **Add a Script:** import an existing compatible script or package.
@@ -581,7 +581,7 @@ Two Timer scripts need not act at the same moment. The shipped **AutoClicker** c
 - [Start, Pause, Resume and Exit](#/article/run-controls)
 - [Framework ownership and bootstrap](#/article/creator-framework)
 - [Creator API: complete function index](#/article/api-index)
-run-controlsStart, Pause, Resume and ExitRunning ScriptsUnderstand what each control does and why stop responsiveness matters.input-settings,window-targeting,focus-troubleshootingScript start happens through the selected script's setup/run workflow, not by merely selecting a library row. LLARS has shared run-state and input safeguards; supported controls include Start, Pause/Resume and Exit.
+run-controlsStart, Pause, Resume and ExitRunning ScriptsUnderstand what each control does and why stop responsiveness matters.input-settings,window-targeting,focus-troubleshooting,script-insightsScript start happens through the selected script's setup/run workflow, not by merely selecting a library row. LLARS has shared run-state and input safeguards; supported controls include Start, Pause/Resume and Exit.
 
 ## Before starting
 - Confirm the target window and configured input transport.
@@ -602,7 +602,10 @@ A script can be **running but waiting** for its configured timer, expected pixel
 - [Input Settings: AHI and Standard input](#/article/input-settings)
 - [Window Targeting and focus](#/article/window-targeting)
 - [Wrong window, lost focus or minimized client](#/article/focus-troubleshooting)
-window-targetingWindow Targeting and focusInput & TargetingChoose the correct target and understand game-facing input gating.input-settings,focus-troubleshootingOpen **Settings → Window Targeting** to choose the intended targeting mode. Run-bound RuneScape or Specific executable targeting checks a validated window identity and foreground before game-facing input. When a target is minimized, the implemented activation route may restore it when an action is due. **Multiple Applications** is foreground-driven, not a promise of targeting a particular background window.
+
+
+## Reviewing a finished run
+Open [Script Insights](#/article/script-insights) after a supported run to review observed session measurements and any script-specific recorded counters.window-targetingWindow Targeting and focusInput & TargetingChoose the correct target and understand game-facing input gating.input-settings,focus-troubleshootingOpen **Settings → Window Targeting** to choose the intended targeting mode. Run-bound RuneScape or Specific executable targeting checks a validated window identity and foreground before game-facing input. When a target is minimized, the implemented activation route may restore it when an action is due. **Multiple Applications** is foreground-driven, not a promise of targeting a particular background window.
 
 ## Checklist
 1. Start the intended client and choose the correct targeting mode.
@@ -1068,7 +1071,14 @@ For recurring file errors on paths with unusual characters, record the path and 
 ## Continue exploring
 - [Install and launch LLARS](#/article/installation)
 - [Verify LLARS Files and repair a release](#/article/verify-files)
-config-errorsMissing or invalid configuration valuesTroubleshootingInterpret Check Setup failures and typed field errors.setup-workflow,config-reference**Symptom:** [Check Setup](#/article/setup-workflow) identifies a required value as absent, out of bounds or malformed; a Creator API call reports a configuration error.
+
+
+## Slow startup
+Open **Settings > System Information** and look for Launcher Startup. Compare two launches with the same theme and startup page. The total includes time spent responding to prompts. Update wait shows only the time left after other setup work.
+
+A first launch with a new palette can take longer while LLARS prepares the artwork. It reuses the rendered backgrounds locally on later launches. Setup details load when you review an individual script. Input and configuration checks still run before automation.
+
+The Launcher and directly opened scripts share the latest successful up-to-date check for one hour. An unsuccessful check can retry after five minutes. An available update still prompts you. The cache is under %LOCALAPPDATA%\LLARS\Cache. Closing LLARS and deleting this cache only removes temporary artwork and update status.config-errorsMissing or invalid configuration valuesTroubleshootingInterpret Check Setup failures and typed field errors.setup-workflow,config-reference**Symptom:** [Check Setup](#/article/setup-workflow) identifies a required value as absent, out of bounds or malformed; a Creator API call reports a configuration error.
 
 1. Read the selected script's precise Setup Instructions and locate the named field.
 2. Inspect its type: coordinate, color, hotkey, number, choice, timing or optional section.
@@ -1179,7 +1189,7 @@ This release maps each visible ListView row to its underlying registration. If y
 - [My Tools sorting, search, filters and row safety](#/article/tools-sort)
 - [Edit Tools, change versions and remove shortcuts](#/article/tools-edit)
 - [Input Settings: AHI and Standard input](#/article/input-settings)
-creator-studioCreator Studio: guided script buildingCreator StudioUnderstand the build workflow, project model and generated files.creator-actions,creator-config,creator-troubleshootingChoose **Create a Script** from the Launcher. Creator Studio offers guided starting paths, an example-first workflow, building actions step by step and a final **Check & Save** review. The live AHK code panel helps explain what your actions produce; it is not a substitute for understanding the target client.
+creator-studioCreator Studio: guided script buildingCreator StudioUnderstand the build workflow, project model and generated files.creator-actions,creator-config,creator-troubleshooting,creator-flow-visualizer,creator-flow-simulatorChoose **Create a Script** from the Launcher. Creator Studio offers guided starting paths, an example-first workflow, building actions step by step and a final **Check & Save** review. The live AHK code panel helps explain what your actions produce; it is not a substitute for understanding the target client.
 
 ## Typical workflow
 1. Choose an example, blank project or saved project.
@@ -1200,7 +1210,16 @@ See [Which Creator API function should I use?](#/article/creator-api-choose) for
 - [Creator actions and step order](#/article/creator-actions)
 - [Creator-generated configuration and Check & Save](#/article/creator-config)
 - [Creator Studio: build, validate or save failures](#/article/creator-troubleshooting)
-creator-actionsCreator actions and step orderCreator StudioPlan a script from a sequence of supported actions.creator-studio,api-indexIn **Build My Steps**, each action describes one activity step. Supported actions map to declared Creator API functions or safe generated constructs. Choose the required coordinates, hotkeys, colors, delays or callbacks explicitly; do not fill an unknown value with a guess.
+
+
+Explore the current draft using [Flow Visualizer](#/article/creator-flow-visualizer) or [the input-free Script Simulator](#/article/creator-flow-simulator).
+
+## Choosing a wait
+Choose an Example shows the proposed delay beside each wait. A new standalone wait starts at 1 to 3.5 seconds. In a Normal Banking example, opening the bank and loading the preset each get 1 to 3.5 seconds. The final wait allows 19 to 25 seconds for production, based on Potion Mixer. Adjust it for the actual activity. A different process may need much longer.
+
+Other examples use 0.45 to 1.25 seconds between scans, 1.8 to 4.5 seconds for a basic action and 2.5 to 4.5 seconds for travel. The timed example waits 252 to 294 seconds before the key press.
+
+Open Setup Values and set the minimum and maximum in seconds. A wait does not check whether the previous action succeeded. Verify the order and totals with the [simulator](#/article/creator-flow-simulator). Shared Random Sleep is a separate optional break.creator-actionsCreator actions and step orderCreator StudioPlan a script from a sequence of supported actions.creator-studio,api-index,creator-flow-visualizer,creator-flow-simulatorIn **Build My Steps**, each action describes one activity step. Supported actions map to declared Creator API functions or safe generated constructs. Choose the required coordinates, hotkeys, colors, delays or callbacks explicitly; do not fill an unknown value with a guess.
 
 ## Reliable authoring sequence
 - Decide what game state is required before the first action.
@@ -1217,7 +1236,9 @@ A click action describes *what input to send*, not *why the target is ready*. If
 ## Continue exploring
 - [Creator Studio: guided script building](#/article/creator-studio)
 - [Creator API: complete function index](#/article/api-index)
-creator-configCreator-generated configuration and Check & SaveCreator StudioKeep generated settings synchronized with the script.creator-framework,config-referenceCreator Studio generates script code and setup metadata/Config.ini based on the chosen actions and values. **Check & Save** is the opportunity to examine both outputs together.
+
+
+Explore the current draft using [Flow Visualizer](#/article/creator-flow-visualizer) or [the input-free Script Simulator](#/article/creator-flow-simulator).creator-configCreator-generated configuration and Check & SaveCreator StudioKeep generated settings synchronized with the script.creator-framework,config-referenceCreator Studio generates script code and setup metadata/Config.ini based on the chosen actions and values. **Check & Save** is the opportunity to examine both outputs together.
 
 ## Important checks
 1. Every referenced section/key exists in the generated configuration.
@@ -2184,7 +2205,7 @@ Record the LLARS release, input mode, device enumeration, Windows/game client, e
 - [Input Settings: AHI and Standard input](#/article/input-settings)
 - [AHI / Interception troubleshooting](#/article/ahi-troubleshooting)
 - [Developer Mode, diagnostics and troubleshooting evidence](#/article/developer-diagnostics)
-creator-control-flowCreator Studio: steps, loops, waits and terminationCreator StudioPlan valid execution flow instead of blindly assembling independent actions.creator-actions,creator-config,creator-framework,authoring-recipes## Think in stages
+creator-control-flowCreator Studio: steps, loops, waits and terminationCreator StudioPlan valid execution flow instead of blindly assembling independent actions.creator-actions,creator-config,creator-framework,authoring-recipes,creator-flow-visualizer,creator-flow-simulator## Think in stages
 A useful Creator script has a **precondition**, a sequence of actions, an expected observation and a defined exit or recovery path. The Creator's step editor makes these phases visible, but it cannot infer that a game action succeeded without an appropriate check.
 
 ## Waits and timing
@@ -2204,7 +2225,9 @@ Use the Creator's **Live AHK Code** for visibility, then open the full generated
 - [Creator-generated configuration and Check & Save](#/article/creator-config)
 - [Framework ownership and bootstrap](#/article/creator-framework)
 - [Script authoring recipes](#/article/authoring-recipes)
-creator-visual-probesCreator Studio: pixel checks and branchingCreator StudioModel color observations as explicit present/absent/unavailable states.creator-studio,creator-actions,pixel-state-machines,api-index,config-colors## Capture before constructing a decision
+
+
+Explore the current draft using [Flow Visualizer](#/article/creator-flow-visualizer) or [the input-free Script Simulator](#/article/creator-flow-simulator).creator-visual-probesCreator Studio: pixel checks and branchingCreator StudioModel color observations as explicit present/absent/unavailable states.creator-studio,creator-actions,pixel-state-machines,api-index,config-colors## Capture before constructing a decision
 Identify the exact client state and expected image/color. Capture the required point and color in Setup. Decide whether the check represents a **positive state** (the marker must appear) or a **negative state** (it must disappear).
 
 ## Build the condition
@@ -8778,4 +8801,99 @@ Use `LLARS_SetStatus` for a status row; `LLARS_LogEvent`, `LLARS_Warn`, `LLARS_E
 - [Complete function signatures](#/article/api-index)
 - [Annotated RunCount callback](#/article/example-creator-runcount)
 - [Typed config and runtime mapping](#/article/example-config-runtime)
-- [Visual probes and uncertain states](#/article/creator-visual-probes)
+- [Visual probes and uncertain states](#/article/creator-visual-probes)script-insightsScript InsightsRunning ScriptsUnderstand the completion summary and reopen the most recent session.completion,endmsg,results,statistics,loops,sessionrun-controls,launcher-tour,insights-measurements,insights-historyScript Insights opens automatically once when a shared run-count, timed or until-done session finishes normally. Local history starts on unless you already turned it off. It uses LLARS's current theme and records measurements from the shared runtime. 
+
+## When a run finishes
+- Check the outcome, warnings and errors first. Completed means LLARS reached its finish routine. Check the game separately to confirm the result.
+- Run count shows how many loops finished out of those requested. The average uses completed loops only. Choose **Loop details** for the exact time of each recorded loop. This button appears when samples exist.
+- For two or more samples the summary shows a chart when space allows. Higher points mean longer loops. If loop 4 took 8 seconds while others took 3, check for a wait or pause before changing your settings. The chart alone cannot tell you the cause.
+- Timed runs show the requested duration beside elapsed and paused time. Until-done runs show time excluding recorded pauses. Both include waits. Scroll through the measurements for timestamps, mouse clicks, keyboard sends, pauses and script-specific counters.
+- The message above the buttons tells you whether this run was saved. Choose **Close** to return without starting another run.
+
+## Explore your result
+Choose Performance for a comparison with the latest earlier completed run of the same script variant, type and execution family. Change is this run minus the previous run. Check the requested runs, duration and settings before interpreting differences. A positive change of 2 in Average loop (s) means each loop took two seconds longer on average.
+
+Choose Activity by minute to see when clicks, keyboard sends and loop completions occurred. The last minute can be partial. The table includes paused minutes and covers up to 24 hours. These minute counts stay in memory. Choose All measurements to see the script counters, requested limits, sleep totals and timestamps.
+
+All measurements and Activity by minute hide the chart to give the table more room. Choose Performance to return to the chart. On larger screens, runs with multiple loop samples show a timing graph. Other runs with input show totals or grouped bars for clicks and keyboard sends. Each pair covers the interval in the heading, with clicks on the left and keyboard sends on the right.
+
+## Reading the graph
+The vertical axis fits the recorded times and can start above zero. Read the labels in seconds when comparing different charts. The dashed line marks the median. The two outlined points mark the first fastest and slowest recorded loops. Times include waits and pauses. Spread is the difference between the two extremes.
+
+In Loop details, select a row to plot up to 21 nearby loops. The vertical line marks your selection. The axis and median follow the visible loops. The table compares each loop with the whole sample. Choose All loops to restore the full chart.
+
+## Reopen a result
+After closing the script, open Launcher > Settings > Script Insights. Double-click a saved session or select one and choose Open run. Performance and All measurements use the retained data. Loop details appears when samples exist. Minute activity stays in memory and is unavailable after the script closes.
+
+From an idle script, open Information and choose Script Insights. The latest finalized session in that running AutoHotkey process is available without enabling history. If a safeguard or Creator callback ends a session, the existing error or safety dialog takes precedence; review the diagnosis first, then open the summary if the script remains open.
+
+## Local-only and compatibility
+The latest 100 records are kept locally by default. Change the limit or turn history off through Launcher > Settings > Script Insights. Closing or reloading the script discards the in-memory summary, but saved records remain until deleted or pruned. Third-party or older scripts that implement their own start or completion logic may bypass the shared measurements or continue to show their existing message. An interrupted or force-terminated process may not provide a summary. 
+
+See [Understanding the measurements](#/article/insights-measurements).
+
+See [Local session history and comparison](#/article/insights-history).insights-measurementsUnderstanding Script Insights measurementsRunning ScriptsLearn which timings, counts and limits are measured and which are estimates.elapsed,pause,random sleep,cycle,warning,counterscript-insights,run-controlsA result describes events recorded by LLARS, not independently confirmed game outcomes. 
+
+## Activity during the run
+- **Mouse clicks** counts completed press and release pairs in the shared click routine. A retry can add another click.
+- **Keyboard sends** counts keyboard sequences sent through the shared keyboard routine. A shortcut counts once. Releasing a held key and scrolling the wheel add nothing.
+- **Pauses** counts transitions into pause. Repeated pause requests during the same pause count once.
+- Automatic logout is excluded from the action counts. Direct input from custom code can bypass these counters. Counts do not tell you whether the game accepted an action.
+- Clicks per minute uses elapsed time less recorded pauses, including waits. Rates require at least one second of unpaused time and a recorded counter.
+- Older history records have no activity counters. Only totals are saved for these measurements. No key names or click locations are stored.
+
+## Interpreting performance
+Median is the middle loop duration, averaging the two central values for an even sample count. Slow marks a loop over 1.5 times the median for this run. It is a review cue, not an error. For ten or more samples the 90th percentile is the first duration at or above the 90 percent rank in sorted order. Check pauses and configured sleeps before changing your script.
+
+Active rates divide counts by unpaused elapsed time, including waits. Rates are shown after at least one unpaused second. A short run can give an unstable hourly rate. Elapsed minus target includes pauses. Compare similar settings.
+
+## Time and progress
+- **Elapsed time** is measured from the accepted run's start using LLARS's monotonic clock. Start and end timestamps use the local system clock for reference.
+- **Recorded paused time** includes the pause/resume intervals observed by the shared controls. Elapsed less recorded pauses is not CPU time or a measure of productive work; it can include configured waits, window checks and other delays.
+- **Requested runs** and **completed loops** are separate. Only instrumented completed loops count toward the latter. An incomplete loop is not counted.
+- **Average, shortest and longest observed loop** use completed loop durations. These elapsed durations can include waits and pauses. Individual samples are bounded to 1,000 entries; aggregate measures continue beyond the sample cap.
+- For timers, requested duration and actual elapsed time are distinct. A timer does not automatically establish a number of completed loops.
+
+## Random sleep and script results
+Random Sleep shows Off when disabled at the start of a run. In that case the exported chance is zero. Scheduled sleeps and their scheduled durations are recorded separately from actual elapsed time; they do not prove a sleep completed. Scheduled sleeps divided by completed loops is a descriptive ratio, not a validation of randomization or a probability estimate. It can exceed 100 percent if a loop schedules multiple sleeps or a session ends during a loop.
+Script-specific counters report what the script recorded. A click or deposit action counter is not confirmation that the external application accepted it.
+
+## Warnings and errors
+Framework warning and error counts are recorded from the session's diagnostic counters. Zero recorded warnings does not guarantee that a script operated correctly. If LLARS interrupts a run, review its original diagnostic or safety message. N/A means the measurement is not available or not applicable.insights-historyLocal session history and comparisonRunning ScriptsSave your first run, read a loop chart and compare two sessions.history,insights,session,retention,export,csv,jsonscript-insights,insights-measurements,launcher-tourOpen Launcher > Settings > Script Insights. History starts on and keeps the latest 100 local records. Turn history off stops future saves and preserves existing files. An explicit setting is respected. Select a run to see how many matching runs finished under the current filters. Average loop time uses completed runs weighted by their loop counts. Close Insights, launch a supported script and let it finish. Review the summary, close the script and reopen Launcher > Settings > Script Insights. The six-loop example is illustrative and never becomes a record.
+
+Select a row to see the outcome and timing. Double-click it or choose Open run to reopen the report. To compare sessions, Ctrl-click two matching rows. Both lines use the same scale and loop numbers. A high point on the chart means one loop took longer. Check pauses and warnings before assuming the script slowed down. Timed scripts can have measurements without loop samples. If nothing appears, check that history was on before the run, clear the search and choose All outcomes. History stores finalized sessions, including supported interruptions, errors and user-requested exits. It does not recover sessions lost in a process crash.
+
+The records live in the Script Insights History folder in this LLARS installation. They contain session measurements, the script title and installation-relative variant path, timestamps, sampled loop durations and known numeric counters, not absolute paths, screenshots, coordinates, input logs or account details. Each installation has its own preference and history. No network transfer occurs.
+
+Choose Keep last (25, 50, 100 or 200) and Save limit. Be careful, reducing retention can delete older records. Turning history off stops new records, not access to retained records. Filter by script title or date characters and outcome. Select one session to inspect it; Ctrl-click two matching script variants and execution types to see a comparison. For a shortcut, select a session and choose Compare with older to pair it with the next matching run in the filtered list. A is the older row and B the newer one. For example, a change of +500 ms in average loop time means the newer loops averaged half a second longer. Compare similar setups and check the completed loop counts. The comparison displays B minus A, in milliseconds for time fields; the graph plots recorded loop duration against loop number. Counts and time differences describe recorded sessions, not game-side outcomes.
+
+Export selected records as CSV or JSON to a new file. These files are copies, not part of the retention system. Delete selected or Clear history removes the corresponding local history files after confirmation. Invalid records are skipped; use Open folder to inspect the directory.creator-flow-visualizerScript Flow VisualizerCreator StudioTrace decisions and repeats, inspect a step and return to its source.creator,flow,visualizer,branch,repeat,graphcreator-flow-simulator,launcher-tourIn the guided Creator Builder, choose Flow View under your steps or Flow Visualizer in Check & Save. The tool reads a snapshot of the current structured sequence. Flow map opens first.
+
+## Follow a step
+Read from Start downward. Select a step to see its setup and where it leads. Side lines show jumps, including returns to a repeat. Scroll over the map or use Up and Down. The plus and minus buttons change row spacing. Fit packs more steps into view. Find next searches the draft. Show step in Creator takes you to the selected action. After editing, use Refresh draft to rebuild the map and clear the simulation. Text run order opens a written outline.
+
+Select an If step and choose True or False to follow either destination without running anything. For a counted loop, Repeat enters the block and Exit jumps past it. These buttons move your selection only.
+
+## Timing and routes
+Choose Timing and routes to see which actions run in each example. The first column identifies source steps. A assumes every If is true. B assumes every If is false. Select an If cell in either column to flip just that answer for every visit. This clears the manual trace. Reset both routes returns to the two starting examples. With no decisions, a single pass shows setup details instead.
+
+For example, a two-second wait repeated three times contributes six seconds. Select the wait to inspect its share of the maximum configured wait time. Bars scale to the largest accumulated wait across the visible scenarios. Skipped means the completed route never visited that step. A dash after a stop means the rest was not evaluated. The totals omit unknown durations and cannot predict actual runtime.
+
+## Simulator
+Try a sequence with an If and a Wait inside it. Choose Simulator, then Play. Choose True and Resume. Check which waits appear in the route. Reset and try False. Compare the known wait ranges to see which delay the other route skips. The triangle marks the next simulated step. A check marks previously visited steps. Selecting a row pauses playback for inspection. Resume continues from the same position.
+
+An If node has true and false destinations, a Repeat node has a body and (for a finite Repeat) an exit, and Continue or End Block can return to the Repeat header. Break exits its nearest Repeat. Else is the jump over the alternative branch after the true branch. The graph describes one Run(ctx) invocation, not a whole RunCount session. Unrecognized actions and custom AHK are opaque; the graph cannot establish their actual runtime continuation. Use Check & Save to fix Creator validation issues.creator-flow-simulatorInput-free Creator Script SimulatorCreator StudioManually explore one modeled Creator run without sending input.creator,simulator,dry run,virtual,conditions,waitscreator-flow-visualizer,script-insightsThe simulator is part of Flow Visualizer. It uses the same read-only graph and never invokes script functions, sends mouse or keyboard input, activates the game, or evaluates custom code. It is not Test Selected Step.
+
+## Watch one pass
+Choose Play. Match the number in the right panel to the highlighted row. Read the bold action and the target beneath it. Next shows where the pass will go. At a manual decision, compare the True and False destinations before choosing. Wait totals include only steps already visited. A check marks a visited step. Pause to read the activity log or select a row to inspect how often it ran. For waits you can see the accumulated time range. Resume returns to the playback position. Step advances one visit. Full log pauses playback and opens the actions in order from Start.
+
+## Try another branch
+When playback pauses at an If, choose True or False for the whole condition, including any NOT. Select Resume to continue. Back undoes the last visit and switches to manual choices. Reset clears the pass. Refresh draft also reloads the steps and clears any route edits.
+
+In Timing and routes, Simulate A and Simulate B play through the answers shown for that route automatically. Simulate pass plays a sequence with no decisions. Replay uses the same route until you choose Back or Reset.
+
+## Read the result
+Simulation complete means the model reached End once. It does not verify a game action or run the outer session again. If the simulation stops early, read the last log entry for the reason. Custom code, missing wait ranges, unsupported results and the 500-visit limit can stop a pass. Repeats count each visit, including returns after Continue. Break exits the nearest repeat.
+
+## Understand timing
+At 1x, an ordinary action stays highlighted for 2.2 seconds. Waits use their midpoint, displayed for 2.2 to 4 seconds. A long production wait still adds its entire configured range to the total. Speed changes apply from the next step. The known wait total always uses the original range. For example, a 1 to 2 second wait visited three times contributes 3 to 6 seconds at any playback speed. Untimed actions include simulated inputs, status changes and shared Random Sleep. Their duration is unknown, so the total cannot predict real runtime.

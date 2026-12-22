@@ -1,0 +1,442 @@
+﻿LLARS_HistoryOpen(root)
+{
+    global LLARS_HistoryState, LLARS_HistoryHwnd, LLARS_HistoryList, LLARS_HistoryChartHwnd
+    global LLARS_HistorySearch, LLARS_HistoryOutcome, LLARS_HistoryEnabled, LLARS_HistoryRetention, LLARS_HistoryReadout, LLARS_HistoryStatus
+    settings := LLARS_HistoryConfig(root)
+    Gui, InsightsHistory:Destroy
+    SysGet, work, MonitorWorkArea
+    winH := Max(476,Min(600,Floor((workBottom-workTop)*96/A_ScreenDPI)-52))
+    plotH := Max(98,Min(140,winH-430))
+    plotY := winH-59-plotH
+    actionY := winH-46
+    LLARS_HistoryState := {root:root,visible:[],compact:winH<570}
+    Gui, InsightsHistory:New, +Owner1 +OwnDialogs +AlwaysOnTop +HwndLLARS_HistoryHwnd, LLARS - Script Insights
+    Gui, InsightsHistory:Margin, 0, 0
+    LLARS_VisualPrepare("InsightsHistory")
+    LLARS_VisualModalHeader("InsightsHistory",880,"Script Insights")
+    global IHOpen, IHMode, IHNote, IHFolder, IHGuide, IHSteps, IHFilter, IHCompare, IHRefresh, IHCSV, IHJSON, IHRemove, IHClear, IHSave, IHExample
+    Gui, InsightsHistory:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
+    Gui, InsightsHistory:Add, Text, x16 y94 w132 h26 vIHMode BackgroundTrans
+    Gui, InsightsHistory:Add, Button, x150 y87 w146 h32 gIHToggle vLLARS_HistoryEnabled, Turn history off
+    Gui, InsightsHistory:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
+    Gui, InsightsHistory:Add, Text, x315 y94 w85 h24 BackgroundTrans, Keep last
+    Gui, InsightsHistory:Add, DropDownList, x399 y89 w74 vLLARS_HistoryRetention gIHChanged, 25|50|100|200
+    GuiControl, InsightsHistory:ChooseString, LLARS_HistoryRetention, % settings.limit
+    Gui, InsightsHistory:Add, Button, x483 y87 w112 h32 vIHSave Disabled gLLARS_HistoryApply, Save limit
+    Gui, InsightsHistory:Add, Button, x605 y87 w152 h32 vIHFolder gLLARS_HistoryFolder, Open folder
+    Gui, InsightsHistory:Add, Button, x767 y87 w101 h32 gIHHelp, Help
+    Gui, InsightsHistory:Add, Text, x16 y128 w850 h24 vIHNote BackgroundTrans
+    LLARS_VisualDivider("InsightsHistory",14,154,852)
+    Gui, InsightsHistory:Font, % LLARS_ThemeFont("s15 Bold c24324A"), Segoe UI
+    Gui, InsightsHistory:Add, Text, Hidden x24 y166 w820 h33 vIHGuide BackgroundTrans, How long does each loop take?
+    Gui, InsightsHistory:Font, % LLARS_ThemeFont("s11 Norm c24324A"), Segoe UI
+    guideH := plotY-237, exampleY := plotY-30, listH := plotY-235, statusY := plotY-25
+    Gui, InsightsHistory:Add, Text, Hidden x24 y201 w825 h%guideH% vIHSteps BackgroundTrans
+    Gui, InsightsHistory:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
+    Gui, InsightsHistory:Add, Text, Hidden x24 y%exampleY% w825 h27 vIHExample BackgroundTrans, Example only   /   Six loops from a sample run
+    Gui, InsightsHistory:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
+    Gui, InsightsHistory:Add, Text, x16 y169 w155 h23 vIHFilter BackgroundTrans, Script name or date
+    Gui, InsightsHistory:Add, Edit, x173 y164 w210 h28 vLLARS_HistorySearch gLLARS_HistoryFilter
+    Gui, InsightsHistory:Add, DropDownList, x395 y164 w165 vLLARS_HistoryOutcome gLLARS_HistoryFilter, All outcomes||Completed|Interrupted|Error|Stopped
+    Gui, InsightsHistory:Add, Button, x570 y164 w108 h28 vIHRefresh gLLARS_HistoryReload, Refresh
+    Gui, InsightsHistory:Add, Button, x688 y164 w180 h28 vIHCompare gIHCompareNow, Compare with older
+    Gui, InsightsHistory:Add, ListView, x12 y203 w856 h%listH% vLLARS_HistoryList gLLARS_HistorySelect AltSubmit -SortHdr, Script|Finished (local)|Outcome|Elapsed (s)|Loops
+    Gui, InsightsHistory:Add, Text, x14 y%statusY% w852 h22 +0x4000 vLLARS_HistoryStatus BackgroundTrans
+    Gui, InsightsHistory:Add, Picture, x12 y%plotY% w487 h%plotH% hwndLLARS_HistoryChartHwnd
+    Gui, InsightsHistory:Add, Edit, x510 y%plotY% w358 h%plotH% vLLARS_HistoryReadout ReadOnly +Wrap +VScroll
+    Gui, InsightsHistory:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
+    Gui, InsightsHistory:Add, Button, x12 y%actionY% w138 h32 vIHOpen gIHOpenRun Default, Open run
+    Gui, InsightsHistory:Add, Button, x158 y%actionY% w118 h32 vIHCSV gLLARS_HistoryExportCSV, Export CSV
+    Gui, InsightsHistory:Add, Button, x284 y%actionY% w118 h32 vIHJSON gLLARS_HistoryExportJSON, Export JSON
+    Gui, InsightsHistory:Add, Button, x410 y%actionY% w145 h32 vIHRemove gLLARS_HistoryRemove, Delete selected
+    Gui, InsightsHistory:Add, Button, x563 y%actionY% w138 h32 vIHClear gLLARS_HistoryClear, Clear history
+    Gui, InsightsHistory:Add, Button, x715 y%actionY% w153 h32 gLLARS_HistoryClose, Close
+    LLARS_VisualAttachStudioPaint(LLARS_HistoryHwnd)
+    LLARS_VisualStyleControls(LLARS_HistoryHwnd)
+    Gui, InsightsHistory:Show, w880 h%winH% Center
+    LLARS_VisualFinish("InsightsHistory")
+    LLARS_HistoryRefresh()
+}
+
+LLARS_HistoryRefresh()
+{
+    global LLARS_HistoryState
+    if !IsObject(LLARS_HistoryState)
+        return
+    LLARS_HistoryState.records := LLARS_HistoryRead(LLARS_HistoryState.root,rejected)
+    LLARS_HistoryState.rejected := rejected
+    LLARS_HistoryPage()
+    LLARS_HistoryPopulate()
+}
+
+LLARS_HistoryPage()
+{
+    global LLARS_HistoryState
+    cfg := LLARS_HistoryConfig(LLARS_HistoryState.root)
+    empty := !LLARS_HistoryState.records.Length()
+    GuiControl, InsightsHistory:, IHMode, % cfg.enabled ? "History is on" : "History is off"
+    GuiControl, InsightsHistory:, LLARS_HistoryEnabled, % cfg.enabled ? "Turn history off" : "Turn history on"
+    GuiControl, InsightsHistory:, IHNote, % cfg.enabled ? "History is on by default. Runs stay on this PC. Turning it off keeps existing records." : "Your last result is available in the script window. Turn history on to keep results after closing it."
+    GuiControl, InsightsHistory:, IHSteps, % (cfg.enabled ? "1. History is ready. Close this window and start a supported script from the Launcher." : "1. Choose Turn history on above. Only future runs will be saved, all on this computer.")
+        . "`n`n2. " . (cfg.enabled ? "Let the script finish, review its summary and close the script." : "Start a supported script from the Launcher. When it finishes, close the script.")
+        . "`n`n3. Reopen Launcher > Settings > Script Insights. Double-click a saved run to reopen its report."
+    if LLARS_HistoryState.compact
+        GuiControl, InsightsHistory:, IHSteps, % (cfg.enabled ? "Run a script and let it finish." : "Turn history on, then finish a run.") . "`nReturn here and double-click the saved run."
+    for _,ctrl in ["IHGuide","IHSteps","IHExample"]
+        GuiControl, % "InsightsHistory:" . (empty ? "Show" : "Hide"), %ctrl%
+    for _,ctrl in ["IHOpen","IHFilter","IHCompare","IHRefresh","LLARS_HistorySearch","LLARS_HistoryOutcome","LLARS_HistoryList","IHCSV","IHJSON","IHRemove","IHClear"]
+        GuiControl, % "InsightsHistory:" . (empty ? "Hide" : "Show"), %ctrl%
+    GuiControl, % "InsightsHistory:" . (FileExist(cfg.folder) ? "Enable" : "Disable"), IHFolder
+    GuiControl, InsightsHistory:ChooseString, LLARS_HistoryRetention, % cfg.limit
+    GuiControl, InsightsHistory:Disable, IHSave
+}
+
+LLARS_HistoryPopulate()
+{
+    global LLARS_HistoryState
+    if !IsObject(LLARS_HistoryState)
+        return
+    GuiControlGet, query, InsightsHistory:, LLARS_HistorySearch
+    GuiControlGet, outcome, InsightsHistory:, LLARS_HistoryOutcome
+    Gui, InsightsHistory:Default
+    Gui, InsightsHistory:ListView, LLARS_HistoryList
+    LLARS_HistoryState.populating := true
+    LV_Delete()
+    LLARS_HistoryState.visible := []
+    for _,s in LLARS_HistoryState.records
+    {
+        stamp := s.ended
+        FormatTime, stamp, %stamp%, MM/dd/yyyy HH:mm:ss
+        if (query!="" && !InStr(s.title . " " . s.variant . " " . s.ended . " " . stamp,query))
+            continue
+        if (outcome!="All outcomes" && outcome!=s.outcome)
+            continue
+        LLARS_HistoryState.visible.Push(s)
+        LV_Add("",s.title,stamp,s.outcome,Format("{:.1f}",s.elapsedMS/1000),s.family="RunCount" ? s.cycles : "N/A")
+    }
+    for i,w in [270,196,122,112,105]
+        LV_ModifyCol(i,w)
+    if LLARS_HistoryState.visible.Length()
+        LV_Modify(1,"Select Focus")
+    LLARS_HistoryState.populating := false
+    LLARS_HistorySelection()
+}
+
+LLARS_HistorySelected()
+{
+    global LLARS_HistoryState
+    list := []
+    if !IsObject(LLARS_HistoryState)
+        return list
+    Gui, InsightsHistory:Default
+    Gui, InsightsHistory:ListView, LLARS_HistoryList
+    row := 0
+    while (row := LV_GetNext(row))
+        if LLARS_HistoryState.visible.HasKey(row)
+            list.Push(LLARS_HistoryState.visible[row])
+    return list
+}
+
+LLARS_HistoryComparisonOK(a,b)
+{
+    return a.variant!="" && a.variant=b.variant && a.family=b.family && a.scriptType=b.scriptType
+}
+
+LLARS_HistoryMetricName(key)
+{
+    static names := {elapsedMS:"Elapsed (ms)",pausedMS:"Paused (ms)",requestedRuns:"Requested runs",requestedMS:"Requested duration (ms)",cycles:"Completed loops",minCycle:"Shortest loop (ms)",maxCycle:"Longest loop (ms)",sleeps:"Scheduled random sleeps",scheduledSleepMS:"Scheduled sleep (ms)",warnings:"Warnings",errors:"Errors"}
+    return names.HasKey(key) ? names[key] : key
+}
+
+LLARS_HistoryDetail(s)
+{
+    text := s.title . "`r`nVariant: " . (s.variant="" ? "Unavailable" : s.variant) . "`r`n" . s.outcome . " | " . s.family . "`r`n"
+    for _,key in ["elapsedMS","pausedMS","requestedRuns","requestedMS","cycles","minCycle","maxCycle","sleeps","scheduledSleepMS","warnings","errors"]
+    {
+        if ((key="cycles" || key="requestedRuns" || key="minCycle" || key="maxCycle") && s.family!="RunCount")
+            continue
+        text .= LLARS_HistoryMetricName(key) . ": " . (StrLen(s[key] . "")=0 ? "N/A" : s[key]) . "`r`n"
+    }
+    if (s.family="RunCount" && s.cycles)
+        text .= "Average loop (ms): " . Round(s.cycleMS/s.cycles,2) . "`r`n"
+    for _,item in s.custom
+        text .= item[1] . ": " . item[2] . "`r`n"
+    return text
+}
+
+LLARS_HistorySelection()
+{
+    global LLARS_HistoryState, LLARS_HistoryChartHwnd
+    if !IsObject(LLARS_HistoryState)
+        return
+    selected := LLARS_HistorySelected(), n := selected.Length()
+    if !LLARS_HistoryState.records.Length()
+    {
+        GuiControl, InsightsHistory:, LLARS_HistoryStatus, % LLARS_HistoryState.rejected ? "Some records could not be read. Open the folder to review them." : ""
+        GuiControl, InsightsHistory:, LLARS_HistoryReadout, % "Reading the example`r`n`r`nLoop 4 took 8 seconds. The others took 3 to 4 seconds. Peaks show slower loops.`r`n`r`nTimed runs may have no loop chart."
+        LLARS_InsightsChart("InsightsHistory",LLARS_HistoryChartHwnd,[3000,4000,3500,8000,3200,3800])
+        return
+    }
+    GuiControl, % "InsightsHistory:" . (n=1 ? "Enable" : "Disable"), IHOpen
+    GuiControl, % "InsightsHistory:" . (n=1 ? "Enable" : "Disable"), IHCompare
+    for _,ctrl in ["IHCSV","IHJSON","IHRemove"]
+        GuiControl, % "InsightsHistory:" . (n ? "Enable" : "Disable"), %ctrl%
+    status := LLARS_HistoryState.visible.Length() . " shown | " . n . " selected. Ctrl-click two matching sessions to compare."
+    if !LLARS_HistoryState.visible.Length()
+        status := "No results match. Clear the search and choose All outcomes."
+    if (n=1 && LLARS_HistoryState.visible.Length())
+    {
+        current := selected[1], completed := 0, total := 0, cycles := 0, ms := 0
+        for _,run in LLARS_HistoryState.visible
+        {
+            if !LLARS_HistoryComparisonOK(current,run)
+                continue
+            total++
+            if (run.outcome="Completed")
+            {
+                completed++
+                cycles += run.cycles
+                ms += run.cycleMS
+            }
+        }
+        status := "Matching runs in view   " . completed . " of " . total . " completed"
+        if cycles
+            status .= "   /   " . cycles . " loops averaging " . Round(ms/cycles/1000,2) . " s"
+        status .= "   /   Double-click to open."
+    }
+    if LLARS_HistoryState.rejected
+        status .= " Skipped " . LLARS_HistoryState.rejected . " invalid."
+    GuiControl, InsightsHistory:, LLARS_HistoryStatus, %status%
+    if (n=1)
+    {
+        s := selected[1], text := LLARS_HistoryDetail(s)
+        LLARS_InsightsChart("InsightsHistory",LLARS_HistoryChartHwnd,s.samples)
+    }
+    else if (n=2 && LLARS_HistoryComparisonOK(selected[1],selected[2]))
+    {
+        a := selected[2], b := selected[1]
+        FormatTime, older, % a.ended, MM/dd/yyyy HH:mm:ss
+        FormatTime, newer, % b.ended, MM/dd/yyyy HH:mm:ss
+        text := "A: " . older . " (" . a.outcome . ")`r`nB: " . newer . " (" . b.outcome . ")`r`nOlder / newer (change from older)`r`n"
+        for _,key in ["elapsedMS","pausedMS","sleeps","scheduledSleepMS","warnings","errors"]
+            text .= LLARS_HistoryMetricName(key) . ": " . a[key] . " / " . b[key] . " (Δ " . Round(b[key]-a[key],2) . ")" . "`r`n"
+        if (a.family="RunCount")
+        {
+            text .= "Completed loops: " . a.cycles . " / " . b.cycles . " (Δ " . (b.cycles-a.cycles) . ")" . "`r`n"
+            if (a.cycles && b.cycles)
+                text .= "Average loop (ms): " . Round(a.cycleMS/a.cycles,2) . " / " . Round(b.cycleMS/b.cycles,2) . " (Δ " . Round(b.cycleMS/b.cycles-a.cycleMS/a.cycles,2) . ")" . "`r`n"
+        }
+        for _,itemA in a.custom
+            for _,itemB in b.custom
+                if (itemA[1]=itemB[1])
+                    text .= itemA[1] . ": " . itemA[2] . " / " . itemB[2] . " (Δ " . (itemB[2]-itemA[2]) . ")" . "`r`n"
+        LLARS_InsightsChart("InsightsHistory",LLARS_HistoryChartHwnd,a.samples,b.samples)
+    }
+    else
+    {
+        text := n=0 ? "Select a session to view its measurements." : (n=2 ? "Select two sessions with the same script variant and execution type." : "Select one or two sessions for analysis.")
+        LLARS_InsightsChart("InsightsHistory",LLARS_HistoryChartHwnd,[])
+    }
+    GuiControl, InsightsHistory:, LLARS_HistoryReadout, %text%
+}
+
+LLARS_HistoryApplySettings()
+{
+    global LLARS_HistoryState
+    GuiControlGet, limit, InsightsHistory:, LLARS_HistoryRetention
+    cfg := LLARS_HistoryConfig(LLARS_HistoryState.root)
+    if (limit<cfg.limit && LLARS_HistoryNames(cfg.folder).Length()>limit)
+    {
+        MsgBox, 0x40024, Script Insights, Reducing retention will remove older history records. Continue?
+        IfMsgBox, No
+            return
+    }
+    if (!LLARS_ConfigWriteFile(cfg.config,"Script Insights","Retention",limit))
+    {
+        MsgBox, 0x40030, Script Insights, Could not save the history preference.
+        return
+    }
+    if (limit<cfg.limit && !LLARS_HistoryPrune(LLARS_HistoryConfig(LLARS_HistoryState.root)))
+    {
+        LLARS_HistoryRefresh()
+        MsgBox, 0x40030, Script Insights, Limit saved. Some older records could not be removed. Check folder permissions.
+        return
+    }
+    LLARS_HistoryRefresh()
+    GuiControl, InsightsHistory:, IHNote, % "Saved. LLARS will keep up to " . limit . " local sessions."
+}
+IHCompareNow:
+LLARS_HistoryCompareOlder()
+return
+
+LLARS_HistoryCompareOlder()
+{
+    global LLARS_HistoryState
+    Gui, InsightsHistory:Default
+    Gui, InsightsHistory:ListView, LLARS_HistoryList
+    row := LV_GetNext()
+    if (!row || LV_GetCount("Selected")!=1)
+        return
+    for i,item in LLARS_HistoryState.visible
+    {
+        if (i>row && LLARS_HistoryComparisonOK(LLARS_HistoryState.visible[row],item))
+        {
+            LV_Modify(i,"Select Vis")
+            LLARS_HistorySelection()
+            return
+        }
+    }
+    GuiControl, InsightsHistory:, LLARS_HistoryStatus, No older match in this list. Clear filters or run the same script variant again.
+}
+
+IHToggle:
+ihCfg := LLARS_HistoryConfig(LLARS_HistoryState.root)
+if LLARS_ConfigWriteFile(ihCfg.config,"Script Insights","History",ihCfg.enabled ? "false" : "true")
+    LLARS_HistoryPage()
+else
+    MsgBox, 0x40030, Script Insights, LLARS could not update the history setting. Check write access to LLARS Config.ini.
+return
+IHChanged:
+GuiControl, InsightsHistory:Enable, IHSave
+return
+IHHelp:
+LLARS_HelpFromInsights("insights-history","InsightsHistory")
+return
+LLARS_HistoryDelete(all:=false)
+{
+    global LLARS_HistoryState
+    cfg := LLARS_HistoryConfig(LLARS_HistoryState.root), names := []
+    if all
+        names := LLARS_HistoryNames(cfg.folder)
+    else
+        for _,s in LLARS_HistorySelected()
+            names.Push(s.file)
+    if (names.Length()=0 || (names.Length()=1 && names[1]=""))
+        return
+    MsgBox, 0x40024, Script Insights, % all ? "Delete all stored session records in this installation?" : "Permanently delete the selected session records?"
+    IfMsgBox, No
+        return
+    failed := 0
+    for _,name in names
+    {
+        if !RegExMatch(name,"^session-\d{14}-\d+-\d+-\d+\.tsv$")
+            continue
+        FileDelete, % cfg.folder . "\" . name
+        if ErrorLevel
+            failed++
+    }
+    LLARS_HistoryRefresh()
+    if failed
+        MsgBox, 0x40030, Script Insights, Some records could not be removed.
+}
+
+LLARS_HistoryExport(kind)
+{
+    selected := LLARS_HistorySelected()
+    if !selected.Length()
+    {
+        MsgBox, 0x40040, Script Insights, Select one or more session records first.
+        return
+    }
+    ext := kind="csv" ? "csv" : "json"
+    title := "Export selected sessions as " . ext
+    filter := ext . " (*." . ext . ")"
+    FileSelectFile, dest, S16, % "LLARS Insights." . ext, %title%, %filter%
+    if (ErrorLevel || dest="")
+        return
+    if !RegExMatch(dest,"i)\." . ext . "$")
+        dest .= "." . ext
+    if FileExist(dest)
+    {
+        MsgBox, 0x40030, Script Insights, Choose a new file name. Existing files are not replaced.
+        return
+    }
+    data := ext="csv" ? LLARS_HistoryCSV(selected) : LLARS_HistoryJSON(selected)
+    FileAppend, %data%, %dest%, UTF-8
+    if ErrorLevel
+        MsgBox, 0x40030, Script Insights, Could not write the export.
+    else
+        MsgBox, 0x40040, Script Insights, Selected session records exported locally.
+}
+
+LLARS_HistoryOpenLabel:
+LLARS_HistoryOpen(A_ScriptDir)
+return
+LLARS_HistoryApply:
+LLARS_HistoryApplySettings()
+return
+LLARS_HistoryFolder:
+historyFolder := LLARS_HistoryConfig(LLARS_HistoryState.root).folder
+if FileExist(historyFolder)
+    Run, %historyFolder%
+else
+    MsgBox, 0x40040, Script Insights, The history folder is created when the first enabled session is saved.
+return
+LLARS_HistoryFilter:
+LLARS_HistoryPopulate()
+return
+LLARS_HistoryReload:
+LLARS_HistoryRefresh()
+return
+IHOpenRun:
+LLARS_HistoryOpenRun()
+return
+
+LLARS_HistoryOpenRun()
+{
+    global LLARS_HistoryState, LLARS_InsightsLatest
+    chosen := LLARS_HistorySelected()
+    if (chosen.Length()!=1)
+        return
+    s := chosen[1].Clone()
+    s.archived := true
+    s.metrics := LLARS_InsightsProfile(s)
+    s.hasCounts := s.metrics.HasKey("clicks") && s.metrics.HasKey("sends")
+    s.clicks := s.metrics.clicks, s.sends := s.metrics.sends
+    for _,item in s.custom
+        if (item[1]="Pauses")
+            s.pauses := item[2]
+    if (s.outcome="Completed")
+        for _,old in LLARS_HistoryState.records
+            if (old.file!=s.file && old.outcome="Completed" && old.ended<=s.started && LLARS_HistoryComparisonOK(s,old))
+            {
+                s.previous := old
+                break
+            }
+    s.baseline := LLARS_InsightsProfile(s.previous)
+    LLARS_InsightsLatest := s
+    LLARS_InsightsOpen("InsightsHistory")
+}
+
+LLARS_HistorySelect:
+if (A_GuiEvent="DoubleClick" && A_EventInfo>0 && !LLARS_HistoryState.populating)
+{
+    LLARS_HistoryOpenRun()
+    return
+}
+if (IsObject(LLARS_HistoryState) && !LLARS_HistoryState.populating && (A_GuiEvent="I" || A_GuiEvent="Normal"))
+    LLARS_HistorySelection()
+return
+LLARS_HistoryExportCSV:
+LLARS_HistoryExport("csv")
+return
+LLARS_HistoryExportJSON:
+LLARS_HistoryExport("json")
+return
+LLARS_HistoryRemove:
+LLARS_HistoryDelete()
+return
+LLARS_HistoryClear:
+LLARS_HistoryDelete(true)
+return
+InsightsHistoryGuiClose:
+InsightsHistoryGuiEscape:
+LLARS_HistoryClose:
+LLARS_InsightsClose()
+LLARS_InsightsLatest := ""
+Gui, InsightsHistory:Destroy
+LLARS_HistoryState := ""
+LLARS_HistoryHwnd := 0
+return
+
+#Include %A_LineFile%\..\LLARS_InsightsReport.ahk

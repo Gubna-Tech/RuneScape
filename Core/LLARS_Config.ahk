@@ -6,10 +6,7 @@
 ; Low-level INI access is centralized here so Core, Selector, and Creator API
 ; consumers share one implementation path. Migration/backup may still use
 ; whole-file operations where transactional semantics require them.
-; Bank coordinate section labels were simplified in v2.3.6. Existing user
-; Config.ini files may still contain the prior labels. Resolve those names in
-; memory rather than rewriting or discarding a user's saved coordinates.
-; This is deliberately limited to the four confirmed Bank coordinate aliases.
+; Resolve legacy bank labels without modifying saved coordinates.
 LLARS_ConfigCanonicalBankSection(section)
 {
     if (section = "Bank Coords" || section = "Bank Chest")

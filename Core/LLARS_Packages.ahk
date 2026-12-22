@@ -89,7 +89,7 @@ LLARS_PackageDescribe(record)
 {
     if !IsObject(record)
         return "Choose a script to see its setup and sharing details."
-    caps := record.Capabilities
+    caps := LLARS_SelectorCapabilities(record)
     result := "Setup difficulty: " . record.Difficulty . "`r`n"
     if (record.ScriptFamily = "Menu Entry Swapper")
         result .= "Variant: Menu Entry Swapper (MES)`r`n"

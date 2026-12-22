@@ -565,8 +565,8 @@ LLARS_CreatorConfigFields(configType, mode := "")
 		fields.Push({Name:"color", DisplayName:"RGB Color", Default:"0xFFFFFF", ValueType:"color"})
 	else if (configType = "timing_range")
 	{
-		fields.Push({Name:"min", DisplayName:"Minimum ms", Default:"500", ValueType:"number"})
-		fields.Push({Name:"max", DisplayName:"Maximum ms", Default:"1000", ValueType:"number"})
+		fields.Push({Name:"min", DisplayName:"Minimum ms", Default:"1000", ValueType:"number"})
+		fields.Push({Name:"max", DisplayName:"Maximum ms", Default:"3500", ValueType:"number"})
 	}
 	else if (configType = "timer")
 	{

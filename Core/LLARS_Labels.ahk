@@ -2683,6 +2683,7 @@ ResumeB:
 if (!LLARS_PAUSED)
     Return
 LLARS_PAUSED := false
+LLARS_InsightsPause(false)
 Pause, Off, 1
 LLARS_DeveloperAction("Script || Resumed")
 GuiControl, 1:, ScriptBlue, % LLARS_DisplayScriptName()
@@ -2698,6 +2699,7 @@ if (LLARS_PAUSED || !LLARS_RUNNING)
 if IsFunc("LLARS_AHI_ReleaseAllInput")
     LLARS_AHI_ReleaseAllInput()
 LLARS_PAUSED := true
+LLARS_InsightsPause(true)
 LLARS_DeveloperAction("Script || Paused")
 GuiControl, 1:, State2, Paused
 GuiControl, 1:, ScriptRed, % LLARS_DisplayScriptName()
@@ -2725,6 +2727,7 @@ if IsFunc("LLARS_TimerStopAll")
 	LLARS_TimerStopAll()
 if IsFunc("LLARS_AHI_ReleaseAllInput")
 	LLARS_AHI_ReleaseAllInput()
+LLARS_InsightsFinalize("Stopped","Script window closed by the user.")
 ExitApp
 
 ; Script Setup and Information launch the same LLARS-native reader. The
@@ -3016,7 +3019,8 @@ Gui 20: Add, Button, x24 y%resourceButtonY% w150 h33 gDeveloperMode, Developer M
 Gui 20: Add, Button, x186 y%resourceButtonY% w150 h33 gInfoVerifyLLARSFiles, Verify LLARS Files
 Gui 20: Add, Button, x24 y%resourceButtonY2% w150 h33 gInfoCreateSupportBundle, Create Support Bundle
 Gui 20: Add, Button, x186 y%resourceButtonY2% w150 h33 gDiscord, Discord
-Gui 20: Add, Button, x92 y%resourceHelpY% w176 h33 gLLARS_ScriptInfoHelp, Help Center
+Gui 20: Add, Button, x24 y%resourceHelpY% w150 h33 gLLARS_ScriptInfoHelp, Help Center
+Gui 20: Add, Button, x186 y%resourceHelpY% w150 h33 gLLARS_InsightsReopen, Script Insights
 Gui 20: Add, Text, % LLARS_ThemeOptions("x21 y" . (closeInfoY-8) . " w318 h1 Disabled BackgroundD0DAE7 hwndllarsThemeFillHwnd")
 LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"D0DAE7")
 Gui 20: Add, Button, x92 y%closeInfoY% w176 h34 gCloseInfo, Close Information
@@ -4645,3 +4649,10 @@ RuneScape:
 Gui Client: Destroy
 Gui 1: Show
 Run, rs-launch://www.runescape.com/k=5/l=$(Language:0)/jav_config.ws
+return
+
+LLARS_InsightsReopen:
+LLARS_InsightsOpen("20")
+return
+
+#Include %A_LineFile%\..\LLARS_InsightsReport.ahk

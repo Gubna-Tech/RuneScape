@@ -51,6 +51,18 @@ LLARS_HelpLoad(projectRoot)
     return LLARS_HelpArticles.Length() >= 279
 }
 
+LLARS_HelpFromInsights(topic,source)
+{
+    global LLARS_HelpHwnd, LLARS_HelpInsightsSource, LLARS_InsightsHwnd, LLARS_HistoryHwnd
+    origin := source="InsightsHistory" ? LLARS_HistoryHwnd : LLARS_InsightsHwnd
+    if (!origin || !LLARS_HelpOpen(topic,source))
+        return
+    LLARS_HelpInsightsSource := origin
+    Gui, %source%:Hide
+    WinRestore, % "ahk_id " . LLARS_HelpHwnd
+    LLARS_HelpRaiseForStudio()
+}
+
 LLARS_HelpOpen(startTopic := "welcome", returnGui := "")
 {
     global LLARS_HelpHwnd, LLARS_HelpRich, LLARS_HelpBodyHwnd, LLARS_ROOT, LLARS_HelpReturnGui
@@ -364,6 +376,9 @@ LLARS_HelpClose()
         LLARS_HelpSavePreference("ScrollX", pos.x)
         LLARS_HelpSavePreference("ScrollY", pos.y)
     }
+    global LLARS_HelpInsightsSource, LLARS_InsightsHwnd, LLARS_HistoryHwnd
+    origin := LLARS_HelpInsightsSource
+    LLARS_HelpInsightsSource := 0
     restoreGui := LLARS_HelpReturnGui
     LLARS_HelpReturnGui := ""
     if (IsObject(LLARS_HelpSearchTimer))
@@ -379,7 +394,12 @@ LLARS_HelpClose()
     LLARS_VisualPruneButtonRegistry()
     LLARS_HelpHwnd := 0
     LLARS_HelpCurrent := ""
-    if (restoreGui = "Motion")
+    if (origin && (origin=LLARS_InsightsHwnd || origin=LLARS_HistoryHwnd) && DllCall("IsWindow","Ptr",origin))
+    {
+        DllCall("ShowWindow","Ptr",origin,"Int",5)
+        WinActivate, % "ahk_id " . origin
+    }
+    else if (restoreGui = "Motion")
     {
         Gui, Motion:+AlwaysOnTop +LastFound
         Gui, Motion:Show

@@ -38,7 +38,7 @@ LLARS_HubBuild()
     global HubLibraryEmpty
     global HubSettingsTitle, HubSettingsIntro, HubSettingsLine
     global HubSettingsPersonalTitle, HubSettingsAppearance, HubSettingsPreferencesButton, HubSettingsResetButton, HubSettingsSystemButton
-    global HubSettingsInputTitle, HubSettingsInputButton, HubMotionButton, HubSettingsInputNote
+    global HubSettingsInputTitle, HubSettingsInputButton, HubMotionButton, HubSettingsInsightsButton
     global HubSettingsMaintainTitle, HubSettingsVerifyButton, HubSettingsUpdateButton, HubSettingsFolderButton
     global HubSettingsHelpTitle, HubSettingsDiscordButton, HubSettingsLicenseButton, HubSettingsHistoryButton, HubSettingsHelpCenterButton
     global HubSettingsSharedTitle, HubSettingsHotkeysButton, HubSettingsTargetingWideButton, HubSettingsConfigButton, HubSettingsBackupButton
@@ -57,6 +57,8 @@ LLARS_HubBuild()
     global HubToolsLaunch, HubToolsEdit, HubToolsOpenFolder, HubToolsCopyPath, HubToolsDivider
     global LLARS_HubToolsSelected, LLARS_HubToolsTab, LLARS_HubToolsRowMap, LLARS_HubToolsUpdating, LLARS_HubToolsSortColumn, LLARS_HubToolsSortDescending
     LLARS_HubSelected := ""
+    global LLARS_LibraryPopulated
+    LLARS_LibraryPopulated := false
     LLARS_HubCurrentPage := "Home"
     LLARS_HubPreviewTab := 1
     LLARS_HubToolsSelected := 0
@@ -422,14 +424,12 @@ LLARS_HubBuild()
     Gui, Add, Button, x488 y276 w250 h42 gHubSettingsPreferences vHubSettingsPreferencesButton, Launcher Preferences
     Gui, Add, Button, x746 y276 w250 h42 gHubSettingsReset vHubSettingsResetButton, Reset Preferences
     Gui, Font, % LLARS_ThemeFont("s11 Bold c253952"), Segoe UI
-    Gui, Add, Text, % LLARS_ThemeOptions("x230 y339 w770 h24 vHubSettingsInputTitle BackgroundFFFFFF hwndllarsThemeFillHwnd"), INPUT && CONTROLS
+    Gui, Add, Text, % LLARS_ThemeOptions("x230 y339 w770 h24 vHubSettingsInputTitle BackgroundFFFFFF hwndllarsThemeFillHwnd"), INPUT && SCRIPT TOOLS
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
     Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
-    Gui, Add, Button, x230 y372 w218 h42 gHubSettingsInput vHubSettingsInputButton, Input Settings
-    Gui, Add, Button, x458 y372 w218 h42 gHubMotion vHubMotionButton, Movement Studio
-    Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
-    Gui, Add, Text, % LLARS_ThemeOptions("x690 y372 w306 h44 +Wrap vHubSettingsInputNote BackgroundFFFFFF hwndllarsThemeFillHwnd"), Choose your input device or tune and preview NaturalClick movement.
-    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
+    Gui, Add, Button, x230 y372 w250 h42 gHubSettingsInput vHubSettingsInputButton, Input Settings
+    Gui, Add, Button, x488 y372 w250 h42 gHubMotion vHubMotionButton, Movement Studio
+    Gui, Add, Button, x746 y372 w250 h42 gLLARS_HistoryOpenLabel vHubSettingsInsightsButton, Script Insights
     Gui, Font, % LLARS_ThemeFont("s11 Bold c253952"), Segoe UI
     Gui, Add, Text, % LLARS_ThemeOptions("x230 y432 w770 h24 vHubSettingsSharedTitle BackgroundFFFFFF hwndllarsThemeFillHwnd"), LLARS-WIDE CONFIGURATION
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
@@ -577,7 +577,6 @@ LLARS_HubBuild()
     OnMessage(0x0231, "WM_ENTERSIZEMOVE")
     OnMessage(0x0232, "WM_EXITSIZEMOVE")
     OnMessage(0x007E, "WM_DISPLAYCHANGE")
-    LLARS_HubRecentRefresh()
     LLARS_LauncherApplyListFont(LLARS_LauncherPref("list_delta"))
     startFocus := LLARS_LauncherStartPage()
     if LLARS_SelectorLoadWindowPosition(posX, posY)
@@ -613,6 +612,9 @@ LLARS_HubPage(page)
     ; create a standalone Script Details/Results page.
     if (page != "Home" && page != "Library" && page != "Settings" && page != "Tools")
         page := "Library"
+    global LLARS_LibraryPopulated
+    if (page = "Library" && !LLARS_LibraryPopulated)
+        LLARS_HubFilter()
     LLARS_HubCurrentPage := page
     if (page = "Library")
     {
@@ -638,7 +640,7 @@ LLARS_HubPage(page)
         , "HubHomeSafeTitle", "HubHomeSafeDescription", "HubHomeLocalTitle", "HubHomeLocalDescription"]
     library := ["HubLibrarySurface", "HubLibraryTitle", "HubLibrarySubtitle", "SelectorSearch", "HubLibraryClear", "SelectorView", "SelectorCategory", "SelectorDifficulty", "SelectorScriptFamily", "HubLibraryLV", "HubLibraryCount", "HubDifficultyLegendTitle", "HubLibraryLegendEasy", "HubLibraryLegendIntermediate", "HubLibraryLegendHard", "HubLegendMarkerEasy", "HubLegendMarkerIntermediate", "HubLegendMarkerHard", "HubLibraryEmpty", "HubPreviewFavorite", "HubPreviewLaunch", "HubPreviewDivider", "HubPreviewDividerTop", "HubPreviewName", "HubPreviewSource", "HubPreviewCategory", "HubPreviewRequiresLabel", "HubPreviewDifficultyEasy", "HubPreviewDifficultyIntermediate", "HubPreviewDifficultyHard", "HubPreviewAuthor", "HubPreviewTabOverview", "HubPreviewTabGuide", "HubPreviewTabInfo", "HubPreviewLineOverview", "HubPreviewLineGuide", "HubPreviewLineInfo", "HubPreviewDescHead", "HubPreviewGuideHead", "HubPreviewInfoHead", "HubPreviewExport", "HubPreviewEdit", "HubPreviewCheckGitHub", "HubPreviewNotes", "HubPreviewReviewConfig", "HubPreviewReader", "HubPreviewConfig"]
     tools := ["HubToolsTitle", "HubToolsIntro", "HubToolsCount", "HubToolsFilterLabel", "HubToolsSearch", "HubToolsClear", "HubToolsTypeFilter", "HubToolsLV", "HubToolsEmpty", "HubToolsName", "HubToolsType", "HubToolsStatus", "HubToolsPathLabel", "HubToolsPath", "HubToolsTabOverview", "HubToolsTabInstructions", "HubToolsTabFileInfo", "HubToolsTabLineOverview", "HubToolsTabLineInstructions", "HubToolsTabLineFileInfo", "HubToolsHeading", "HubToolsReader", "HubToolsEdit", "HubToolsOpenFolder", "HubToolsCopyPath", "HubToolsLaunch", "HubToolsDivider"]
-    settings := ["HubSettingsSurface", "HubSettingsTitle", "HubSettingsIntro", "HubSettingsLine", "HubSettingsPersonalTitle", "HubSettingsAppearance", "HubSettingsPreferencesButton", "HubSettingsResetButton", "HubSettingsInputTitle", "HubSettingsInputButton", "HubMotionButton", "HubSettingsInputNote", "HubSettingsSharedTitle", "HubSettingsHotkeysButton", "HubSettingsTargetingWideButton", "HubSettingsConfigButton", "HubSettingsBackupButton", "HubSettingsMaintainTitle", "HubSettingsVerifyButton", "HubSettingsUpdateButton", "HubSettingsFolderButton", "HubSettingsSystemButton", "HubSettingsHelpTitle", "HubSettingsDiscordButton", "HubSettingsLicenseButton", "HubSettingsHistoryButton", "HubSettingsHelpCenterButton", "HubSettingsAboutPanel", "HubSettingsAboutBorder", "HubSettingsAboutTop", "HubSettingsAboutDivider", "HubSettingsAboutTitle", "HubSettingsAboutAccent", "HubSettingsAboutText", "HubSettingsAboutText2", "HubSettingsAboutLine3", "HubSettingsAboutLine4"]
+    settings := ["HubSettingsSurface", "HubSettingsTitle", "HubSettingsIntro", "HubSettingsLine", "HubSettingsPersonalTitle", "HubSettingsAppearance", "HubSettingsPreferencesButton", "HubSettingsResetButton", "HubSettingsInputTitle", "HubSettingsInputButton", "HubMotionButton", "HubSettingsInsightsButton", "HubSettingsSharedTitle", "HubSettingsHotkeysButton", "HubSettingsTargetingWideButton", "HubSettingsConfigButton", "HubSettingsBackupButton", "HubSettingsMaintainTitle", "HubSettingsVerifyButton", "HubSettingsUpdateButton", "HubSettingsFolderButton", "HubSettingsSystemButton", "HubSettingsHelpTitle", "HubSettingsDiscordButton", "HubSettingsLicenseButton", "HubSettingsHistoryButton", "HubSettingsHelpCenterButton", "HubSettingsAboutPanel", "HubSettingsAboutBorder", "HubSettingsAboutTop", "HubSettingsAboutDivider", "HubSettingsAboutTitle", "HubSettingsAboutAccent", "HubSettingsAboutText", "HubSettingsAboutText2", "HubSettingsAboutLine3", "HubSettingsAboutLine4"]
     for _, item in home
     {
         if (page = "Home")
@@ -676,12 +678,7 @@ LLARS_HubPage(page)
         LLARS_HubToolsRefresh()
     if (page = "Library")
     {
-        ; Full-window LLARS_VisualPaintReady uses RDW_ERASE|RDW_ALLCHILDREN.
-        ; Loading a hidden/newly shown reader BEFORE that paint caused its
-        ; first visible document to remain white until a tab was clicked.
-        ; Rebind the active tab AFTER the page's final paint, even when its
-        ; name/tab text match the reader cache from a previous page visit.
-        ; This is the SAME native Edit path used by working tab clicks.
+        ; Rebind the reader after the final page paint.
         LLARS_HubPreviewReaderDocument := ""
         LLARS_HubPreviewUpdate()
     }
@@ -1316,6 +1313,8 @@ LLARS_HubFilter()
         }
         displayList := sorted
     }
+    global LLARS_LibraryPopulated
+    LLARS_LibraryPopulated := true
     Gui, 1:ListView, HubLibraryLV
     LV_Delete()
     LLARS_SelectorVisibleList := ""
@@ -1594,7 +1593,7 @@ LLARS_HubSetupChecklist(rec)
 {
     if !IsObject(rec)
         return "Select a script to review its setup."
-    caps := rec.Capabilities
+    caps := LLARS_SelectorCapabilities(rec)
     content := "BEFORE YOU START`r`n`r`n"
     content .= "1. Read the complete original instructions in the Overview tab.`r`n"
     content .= "2. Open Script / Setup and inspect the settings listed below.`r`n"
@@ -1787,27 +1786,6 @@ LLARS_HubPreviewLoadReader(rec)
         DllCall("user32\UpdateWindow", "Ptr", LLARS_HubPreviewReaderHwnd)
     }
 }
-
-LLARS_HubDescriptionDialog()
-{
-    global LLARS_HubSelected, LLARS_HubDescriptionHwnd
-    rec := LLARS_SelectorGetRecord(LLARS_HubSelected)
-    if !IsObject(rec)
-        return
-    Gui, HubDescription:Destroy
-    Gui, HubDescription:New, +Owner1 +OwnDialogs +ToolWindow +HwndLLARS_HubDescriptionHwnd, Script Description
-    Gui, HubDescription:Margin, 18, 18
-    Gui, HubDescription:Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true)
-    Gui, HubDescription:Font, % LLARS_ThemeFont("s14 Bold c15253E"), Segoe UI
-    Gui, HubDescription:Add, Text, x22 y22 w624 h42 +Wrap, % StrReplace(rec.Name, "&", "&&")
-    Gui, HubDescription:Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
-    Gui, HubDescription:Add, Edit, x22 y73 w616 h320 +ReadOnly +VScroll -WantReturn, % rec.Description
-    Gui, HubDescription:Add, Button, x508 y413 w130 h37 gHubDescriptionClose, Close
-    Gui, HubDescription:Show, w660 h468 Center, Script Description
-}
-
-
-; Input Settings is shared with gameplay in LLARS_InputSettingsUI.ahk.
 
 ; A single canonical difficulty value drives filters, icons, list text and details.
 ; Never substitute the visual abbreviation Medium for the canonical Intermediate.

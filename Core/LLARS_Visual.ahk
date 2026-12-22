@@ -198,20 +198,20 @@ LLARS_VisualHeaderVariantName()
     global LLARS_VisualHeaderVariantSelected, LLARS_VisualHeaderLastIssue
     if (LLARS_VisualHeaderVariantSelected != "")
         return LLARS_VisualHeaderVariantSelected
+    EnvGet, inheritedHeaderTheme, LLARS_HEADER_THEME
+    if RegExMatch(inheritedHeaderTheme, "i)^[a-z0-9][a-z0-9_-]{0,63}$")
+    {
+        inheritedPath := LLARS_VisualAsset("header_" . inheritedHeaderTheme . ".png")
+        if LLARS_VisualHeaderValidateAsset(inheritedPath, reason)
+        {
+            LLARS_VisualHeaderVariantSelected := inheritedHeaderTheme
+            return inheritedHeaderTheme
+        }
+    }
     items := LLARS_VisualHeaderCatalog()
     total := items.Length()
     if (!total)
         return ""
-
-    ; Selector -> child sessions use the same valid discovered theme. An
-    ; inherited theme must never advance the next-launch rotation cursor.
-    EnvGet, inheritedHeaderTheme, LLARS_HEADER_THEME
-    index := LLARS_VisualHeaderIndex(items, inheritedHeaderTheme)
-    if (index)
-    {
-        LLARS_VisualHeaderVariantSelected := items[index].Id
-        return LLARS_VisualHeaderVariantSelected
-    }
 
     configPath := LLARS_VisualConfigPath()
     mode := LLARS_ConfigReadFile(configPath, "GUI Header", "mode", "sequential")
@@ -432,7 +432,6 @@ LLARS_VisualCompactStackCard(guiName, layout)
 }
 
 ; Small read-only confirmation for successful config edits and resets.
-; One native LLARS-styled GUI replaces the former stacked green/white overlays.
 ; Saving, capture timing, window focus and callers' return paths are unchanged.
 LLARS_VisualConfigNotice(title, detail, context := "", duration := 1500)
 {

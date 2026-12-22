@@ -52,7 +52,7 @@ GuiControl,, State3, Done
 
 SetTimer, Countdown, Off
 
-Goto, EndMsg
+Goto, FinishTimedSession
 
 ; =========================================================================
 ; |     >>> BEGIN SCRIPT EDITING <<<     >>> BEGIN SCRIPT EDITING <<<     |
@@ -198,23 +198,15 @@ MultiColor_FindTrigger()
 ; |     >>> END SCRIPT EDITING <<<     >>> END SCRIPT EDITING <<<  |
 ; ==================================================================
 
-EndMsg:
+FinishTimedSession:
+if (!LLARS_RUNNING)
+    return
 
-hours := Floor(timeToRunMinutes / 60)
-minutes := Mod(timeToRunMinutes, 60)
 
 SetTimer, Countdown, Off
 SetTimer, CheckPixel, Off
 LLARS_TimerStopAll()
-LLARS_EndTimerRun()
-Logout()
-
-GuiControl,, TimerCount, Done
-GuiControl,, State3, Done
-
-
-SoundPlay, C:\Windows\Media\Ring06.wav, 1
-MsgBox, 64, LLARS Run Info, %scriptname% has completed running`n`nTotal time: %hours%h %minutes%m
+LLARS_FinishTimedSession()
 
 return
 

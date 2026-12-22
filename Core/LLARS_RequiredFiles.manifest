@@ -28,6 +28,11 @@ required	Core/LLARS_SetupTools.ahk
 required	Core/LLARS_Watchdog.ahk
 required	Core/LLARS_Targeting.ahk
 required	Core/LLARS_RunTiming.ahk
+required	Core/LLARS_Insights.ahk
+required	Core/LLARS_InsightsData.ahk
+required	Core/LLARS_InsightsReport.ahk
+required	Core/LLARS_InsightsHistoryUI.ahk
+required	Core/LLARS_CreatorFlow.ahk
 required	Core/LLARS_Support.ahk
 required	Core/LLARS_Update.ahk
 required	Core/LLARS_AHI.ahk

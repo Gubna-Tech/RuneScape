@@ -131,7 +131,6 @@ LLARS_LauncherStartPage()
     if (page = "Favorites" || page = "My Scripts")
         view := page
     GuiControl, 1:ChooseString, SelectorView, %view%
-    LLARS_HubFilter()
     if (page = "My Tools")
     {
         LLARS_HubPage("Tools")
@@ -653,6 +652,7 @@ LLARS_LauncherResetApply()
 ; machine names and installation paths.
 LLARS_LauncherSystemReport()
 {
+    global LLARS_OpenTimes
     global ScriptTotal
     regPath := "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion"
     RegRead, build, %regPath%, CurrentBuildNumber
@@ -673,6 +673,17 @@ LLARS_LauncherSystemReport()
     report .= "AutoHotkey: " . A_AhkVersion . " (" . processArch . ")`r`n"
     report .= "Required AutoHotkey: v1.1.37.02`r`n"
     report .= "Running as administrator: " . admin . "`r`n"
+    t := LLARS_OpenTimes
+    if (IsObject(t) && t.ready)
+    {
+        report .= "`r`nLAUNCHER STARTUP`r`n"
+        report .= "Total initialization: " . (t.ready-t.start) . " ms (includes prompts)`r`n"
+        report .= "Local setup: " . (t.input-t.start) . " ms`r`n"
+        report .= "Input setup and update start: " . (t.catalog-t.input) . " ms`r`n"
+        report .= "Catalog and preferences: " . (t.check-t.catalog) . " ms`r`n"
+        report .= "Update wait and prompts: " . (t.draw-t.check) . " ms`r`n"
+        report .= "Window and artwork: " . (t.ready-t.draw) . " ms`r`n"
+    }
     report .= "`r`nWINDOWS`r`n"
     report .= "OS version: " . A_OSVersion . " (" . osArch . ")`r`n"
     report .= "Build: " . build . " | Release: " . release . "`r`n"

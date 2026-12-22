@@ -487,6 +487,70 @@ LLARS_ThemeHomePixel(n,x,y,colors,p)
     }
     return colors.surface
 }
+LLARS_ArtworkFile(name,w,h)
+{
+    if (w*h<60000)
+        return ""
+    EnvGet, base, LOCALAPPDATA
+    if (base="")
+        return ""
+    dir := base . "\LLARS\Cache\Artwork"
+    if !InStr(FileExist(dir),"D")
+        FileCreateDir, %dir%
+    return InStr(FileExist(dir),"D") ? dir . "\" . name . "-" . w . "x" . h . ".raw" : ""
+}
+
+LLARS_ArtworkCRC(ByRef pixels,size,seed := 0)
+{
+    return DllCall("ntdll\RtlComputeCrc32","UInt",seed,"Ptr",&pixels,"UInt",size,"UInt")
+}
+
+LLARS_ReadArtwork(path,signature,ByRef pixels,size)
+{
+    if (path="" || !FileExist(path))
+        return false
+    try
+    {
+        f := FileOpen(path,"r","CP0")
+        if (!IsObject(f) || f.Length!=size+12 || f.ReadUInt()!=0x31524C4C || f.ReadUInt()!=signature)
+            return false
+        checksum := f.ReadUInt()
+        VarSetCapacity(data,size,0)
+        if (f.RawRead(data,size)!=size || LLARS_ArtworkCRC(data,size)!=checksum)
+            return false
+        DllCall("RtlMoveMemory","Ptr",&pixels,"Ptr",&data,"UPtr",size)
+        return true
+    }
+    catch err
+    {
+        return false
+    }
+}
+
+LLARS_WriteArtwork(path,signature,ByRef pixels,size)
+{
+    temp := path . "." . DllCall("GetCurrentProcessId") . ".tmp"
+    try
+    {
+        f := FileOpen(temp,"w","UTF-8-RAW")
+        if !IsObject(f)
+            return
+        f.WriteUInt(0x31524C4C)
+        f.WriteUInt(signature)
+        f.WriteUInt(LLARS_ArtworkCRC(pixels,size))
+        written := f.RawWrite(pixels,size)
+        f.Close()
+        if (written=size)
+            FileMove, %temp%, %path%, 1
+    }
+    finally
+    {
+        f := ""
+        if FileExist(temp)
+            FileDelete, %temp%
+    }
+}
+
 ; Native UI decorations are recolored from their original local artwork.
 ; Brand/header art and user-selected coordinate/color samples aren't modified.
 ; Cache one master bitmap per logical size, clone for each owning Picture.
@@ -517,37 +581,48 @@ LLARS_ThemeArtwork(path,w,h)
             return path
         }
         p := LLARS_Theme(), colors := {}
-        surface := LLARS_ThemeNumber(p.surface), panel := LLARS_ThemeNumber(p.panel)
-        border := LLARS_ThemeNumber(LLARS_ThemeBlend(p.surface,p.text,0.27)), accent := LLARS_ThemeNumber(p.accent)
-        isHome := name="launcher_home_surface.png"
-        if (isHome)
-            homeColors := {surface:surface,panel:panel,accent:accent,edge:LLARS_ThemeNumber(LLARS_ThemeBlend(p.panel,p.text,0.24)),divider:LLARS_ThemeNumber(LLARS_ThemeBlend(p.panel,p.text,0.17)),icons:{}}
-        oldBatch := A_BatchLines
-        SetBatchLines, -1
-        Loop, % w*h
+        store := LLARS_ArtworkFile(name,w,h), size := w*h*4
+        if (store!="")
         {
-            offset := (A_Index-1)*4
-            n := NumGet(pixels,offset,"UInt")&0xFFFFFF
-            if (isHome)
-            {
-                x := Floor(Mod(A_Index-1,w)*812/w)
-                y := Floor(Floor((A_Index-1)/w)*677/h)
-                mapped := LLARS_ThemeHomePixel(n,x,y,homeColors,p)
-            }
-            else if colors.HasKey(n)
-                mapped := colors[n]
-            else
-            {
-                r := (n>>16)&255, g := (n>>8)&255, b := n&255
-                v := (r*0.2126+g*0.7152+b*0.0722)
-                mapped := v>=249 ? panel : v>=235 ? surface : v>=202 ? border : v<35 ? surface : accent
-                if (g>r+15 && g>b+10 && v<235)
-                    mapped := accent
-                colors[n] := mapped
-            }
-            NumPut(mapped|0xFF000000,pixels,offset,"UInt")
+            palette := "v1|" . p.surface . "|" . p.panel . "|" . p.text . "|" . p.accent
+            signature := LLARS_ArtworkCRC(pixels,size,LLARS_ArtworkCRC(palette,StrLen(palette)*2))
         }
-        SetBatchLines, %oldBatch%
+        if !LLARS_ReadArtwork(store,signature,pixels,size)
+        {
+            surface := LLARS_ThemeNumber(p.surface), panel := LLARS_ThemeNumber(p.panel)
+            border := LLARS_ThemeNumber(LLARS_ThemeBlend(p.surface,p.text,0.27)), accent := LLARS_ThemeNumber(p.accent)
+            isHome := name="launcher_home_surface.png"
+            if (isHome)
+                homeColors := {surface:surface,panel:panel,accent:accent,edge:LLARS_ThemeNumber(LLARS_ThemeBlend(p.panel,p.text,0.24)),divider:LLARS_ThemeNumber(LLARS_ThemeBlend(p.panel,p.text,0.17)),icons:{}}
+            oldBatch := A_BatchLines
+            SetBatchLines, -1
+            Loop, % w*h
+            {
+                offset := (A_Index-1)*4
+                n := NumGet(pixels,offset,"UInt")&0xFFFFFF
+                if (isHome)
+                {
+                    x := Floor(Mod(A_Index-1,w)*812/w)
+                    y := Floor(Floor((A_Index-1)/w)*677/h)
+                    mapped := LLARS_ThemeHomePixel(n,x,y,homeColors,p)
+                }
+                else if colors.HasKey(n)
+                    mapped := colors[n]
+                else
+                {
+                    r := (n>>16)&255, g := (n>>8)&255, b := n&255
+                    v := (r*0.2126+g*0.7152+b*0.0722)
+                    mapped := v>=249 ? panel : v>=235 ? surface : v>=202 ? border : v<35 ? surface : accent
+                    if (g>r+15 && g>b+10 && v<235)
+                        mapped := accent
+                    colors[n] := mapped
+                }
+                NumPut(mapped|0xFF000000,pixels,offset,"UInt")
+            }
+            SetBatchLines, %oldBatch%
+            if (store!="")
+                try LLARS_WriteArtwork(store,signature,pixels,size)
+        }
         count := DllCall("gdi32\SetDIBits","Ptr",dc,"Ptr",bmp,"UInt",0,"UInt",h,"Ptr",&pixels,"Ptr",&info,"UInt",0)
         DllCall("user32\ReleaseDC","Ptr",0,"Ptr",dc)
         if (count!=h)

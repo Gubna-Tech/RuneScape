@@ -27,6 +27,8 @@
 
 ; Loads Core-dependent RunCount/countdown timing helpers.
 #Include %A_LineFile%\..\LLARS_RunTiming.ahk
+#Include %A_LineFile%\..\LLARS_InsightsData.ahk
+#Include %A_LineFile%\..\LLARS_Insights.ahk
 
 ; Loads privacy-safe diagnostics and support export helpers.
 #Include %A_LineFile%\..\LLARS_Support.ahk

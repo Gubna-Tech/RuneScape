@@ -168,10 +168,6 @@ Generator_GetTemplate(GeneratorTemplateChoice, GeneratorSourceFolder, GeneratorS
 GuiControl,, GeneratorDescription, %GeneratorDescription%
 return
 
-GeneratorOpenSequenceBuilder:
-Generator_ShowSequenceBuilder()
-return
-
 GeneratorStartExample:
 Gui, 1:Submit, NoHide
 Generator_ShowSequenceBuilder()
@@ -545,10 +541,6 @@ GeneratorActionEditorPreviewChanged:
 Generator_UpdateStatusEditorPreview()
 return
 
-GeneratorActionKeyCategoryChanged:
-Generator_ActionKeyCategoryChanged()
-return
-
 GeneratorActionChooseKey:
 Generator_ShowKeyPicker()
 return
@@ -576,10 +568,6 @@ GeneratorKeyPickerHWND := 0
 return
 
 GeneratorKeyPickerAdvanced:
-Generator_ActionCustomKey()
-return
-
-GeneratorActionCustomKey:
 Generator_ActionCustomKey()
 return
 
@@ -778,6 +766,10 @@ return
 
 GeneratorSequenceClose:
 GeneratorSequenceEscape:
+OnMessage(0x20A,"FVWheel",0)
+FVReleaseTabs()
+Gui, CreatorFlow:Destroy
+LLARS_FlowState := ""
 Generator_SyncScriptNameToMain()
 Gui, Preview:Destroy
 GeneratorCodePreviewHWND := 0
@@ -839,14 +831,6 @@ GeneratorRequirementsClose:
 GeneratorRequirementsGuiClose:
 GeneratorRequirementsGuiEscape:
 Gui, Requirements:Destroy
-return
-
-GeneratorSequenceRunOrder:
-Generator_ShowRunOrder()
-return
-
-GeneratorSequencePreflightDetails:
-Generator_ShowPreflightDetails()
 return
 
 GeneratorSequenceFixFirst:
@@ -959,7 +943,6 @@ Generator_UpdateBuilderNavigation(page)
 {
     global GeneratorSequenceBuildNavHwnd, GeneratorSequenceReviewNavHwnd
     ; Keep the user-controlled attached code dock open while switching pages.
-    ; Both Build and Review offer their own blue toggle for the SAME dock.
     global LLARS_VisualActiveButtons
     if !IsObject(LLARS_VisualActiveButtons)
         LLARS_VisualActiveButtons := {}
@@ -978,11 +961,6 @@ Generator_UpdateBuilderNavigation(page)
 
 GeneratorSequenceBankingWorkflow:
 Generator_ShowBankingWorkflow()
-return
-
-GeneratorBankingChoiceChanged:
-Gui, Banking:Submit, NoHide
-Generator_UpdateBankingPreview()
 return
 
 GeneratorBankingAdd:
@@ -2289,7 +2267,7 @@ Generator_GuidePageText(page)
     if (page = 6)
         return "1. Banking Helper can add the standard LLARS banking sequence instead of making you build every banking action by hand.`n`n2. Choose a compatible banking method and review the inserted steps.`n`n3. Follow the required setup prompts. If editing an existing script, the saved banking workflow is protected against unsafe changes."
     if (page = 7)
-        return "1. Add a Wait after the action you want to pause. New waits use names such as Wait 01 - After Click so they are easy to find in Config.ini.`n`n2. Open Setup Values and enter its minimum and maximum in SECONDS, not milliseconds.`n`n3. A Wait pauses at that exact position in the run order. It does not automatically detect a game event or confirm that an action succeeded."
+        return "1. Add a Wait after the action you want to pause. New waits use names such as Wait 01 - After Click so they are easy to find in Config.ini.`n`n2. New waits start at 1 to 3.5 seconds. Examples use ranges suited to each action. Adjust them in Setup Values using seconds.`n`n3. A Wait pauses at that exact position in the run order. It does not automatically detect a game event or confirm that an action succeeded."
     if (page = 8)
         return "1. Open Check & Save, then Setup Values. Use Add Missing Values for unresolved names.`n`n2. Edit mouse positions, colors, keys, and delays required by your steps.`n`n3. Return to Check & Save and choose Check Script Now. Use Help Me Fix It to open the appropriate editor for the first error. Do not create a script while required values are missing or invalid."
     if (page = 9)
@@ -2433,13 +2411,11 @@ Generator_ShowSequenceBuilder()
     Gui, Sequence:Add, Button, x484 y635 w125 h31 vGeneratorSequenceUpButton gGeneratorSequenceMoveUp, Move Up
     Gui, Sequence:Add, Button, x617 y635 w125 h31 vGeneratorSequenceDownButton gGeneratorSequenceMoveDown, Move Down
     Gui, Sequence:Add, Button, x750 y635 w135 h31 vGeneratorSequenceClearButton gGeneratorSequenceClear, Remove All Steps
-    Gui, Sequence:Add, Button, x893 y635 w101 h31 vGeneratorSequenceBuildRunOrderButton gGeneratorSequenceRunOrder, Run Order
+    Gui, Sequence:Add, Button, x893 y635 w101 h31 vGeneratorSequenceBuildRunOrderButton gLLARS_FlowOpenLabel, Flow View
     Gui, Sequence:Add, Button, x1003 y635 w211 h32 vGeneratorSequenceReviewButton gGeneratorSequenceReviewPage, Check & Save
 
     Generator_LayoutActionToolbar(false)
     Gui, Sequence:Tab, 2
-    ; Match the main builder's navy/green hierarchy. These are three actionable
-    ; sections, not a raw code workspace; all controls remain in the existing tab.
     Gui, Sequence:Font, % LLARS_ThemeFont("s14 Bold c183352"), Segoe UI
     Gui, Sequence:Add, Text, x35 y121 w510 h31 BackgroundTrans, CHECK YOUR SCRIPT & SAVE
     Gui, Sequence:Font, % LLARS_ThemeFont("s11 Norm c526885"), Segoe UI
@@ -2483,7 +2459,7 @@ Generator_ShowSequenceBuilder()
     Gui, Sequence:Font, % LLARS_ThemeFont("s10 Norm c526885"), Segoe UI
     Gui, Sequence:Add, Text, x982 y654 w216 h22 BackgroundTrans vGeneratorRuntimeEstimateSummary, Time estimate appears here when one is available.
     Gui, Sequence:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
-    Gui, Sequence:Add, Button, x982 y401 w216 h38 vGeneratorSequenceReviewRunOrderButton gGeneratorSequenceRunOrder, Exact Run Order
+    Gui, Sequence:Add, Button, x982 y401 w216 h38 vGeneratorSequenceReviewRunOrderButton gLLARS_FlowOpenLabel, Flow Visualizer
     Gui, Sequence:Add, Button, x982 y447 w216 h38 vGeneratorSequenceRuntimeButton gGeneratorSequenceRuntimeDetails, Time Estimate
     Gui, Sequence:Add, Button, x982 y493 w216 h38 vGeneratorCodePreviewButton gGeneratorCodePreview, View Code / Config
     Gui, Sequence:Add, Button, x982 y539 w216 h38 vGeneratorSequenceBackButton gGeneratorSequenceBuildPage, Back to Steps
@@ -2507,9 +2483,6 @@ Generator_ShowSequenceBuilder()
     Gui, Sequence:Add, Button, x783 y717 w286 h34 vGeneratorSequenceCreateButton gGeneratorSequenceCreate, Create My Script
     Gui, Sequence:Add, Button, x1081 y717 w147 h34 vGeneratorSequenceCloseButton gGeneratorSequenceClose, Close
 
-    ; The only way to open/close the attached dock is the blue Live Code button
-    ; in Build My Steps. No duplicate Close button, hint, or floating preview.
-    ; The dock header lives in the existing mountain banner; the body is code.
     ; Config.ini is intentionally NOT shown here (Check & Save > View Code).
     ; The wider, wrapped dock requires vertical scrolling only; its title is
     ; centered on exactly the same horizontal span as the code editor.
@@ -3407,6 +3380,21 @@ Generator_StarterCurrent()
 	return GeneratorStarterCatalog[index]
 }
 
+Generator_ExampleWait(role)
+{
+    if (role="Production Wait")
+        return {low:19000, high:25000, label:"Production"}
+    if (role="Route Delay")
+        return {low:2500, high:4500, label:"Travel"}
+    if (role="Action Interval")
+        return {low:252000, high:294000, label:"Action interval"}
+    if (role="Scan Delay")
+        return {low:450, high:1250, label:"Scan"}
+    if (role="Action Delay" || role="Cycle Delay")
+        return {low:1800, high:4500, label:"Action"}
+    return {low:1000, high:3500, label:(role="Bank Wait" ? "Open bank" : role="Preset Wait" ? "Load preset" : "Wait")}
+}
+
 Generator_UpdateStarterPreview()
 {
 	template := Generator_StarterCurrent()
@@ -3414,8 +3402,7 @@ Generator_UpdateStarterPreview()
 		return
 	text := template.DisplayName . "`r`nDifficulty: " . template.Difficulty . " | Banking: " . Generator_BankingLabel(template.BankingMode)
 	text .= "`r`n`r`nBest for: " . template.BestFor . "`r`n" . template.Purpose
-	text .= "`r`n`r`nSetup values this example uses: " . template.ExpectedConfigTypes
-	text .= "`r`n`r`nStarting actions:`r`n"
+    text .= "`r`n`r`nSteps and suggested waits`r`n"
 	for index, spec in template.Steps
 	{
 		if (spec.Kind = "flow")
@@ -3427,10 +3414,17 @@ Generator_UpdateStarterPreview()
 			if (spec.Kind = "condition")
 				label := "If " . label
 		}
-		text .= index . ". " . label . "`r`n"
+        if (spec.Function="LLARS_Sleep")
+        {
+            range := Generator_ExampleWait(spec.Values.section)
+            label := "Wait " . Generator_FormatTime(range.low/1000) . " to " . Generator_FormatTime(range.high/1000) . " seconds  /  " . range.label
+        }
+        else if (spec.Values.section!="")
+            label .= "  /  " . spec.Values.section
+        text .= index . ". " . label . "`r`n"
 	}
 	text .= "`r`n" . template.Notes
-	text .= "`r`n`r`nNext: edit these steps, fill in any required Setup Values, then check Check & Save before running."
+	text .= "`r`n`r`nReview waits in Setup Values. Adjust travel and production times to your task before running."
 	GuiControl, Starter:, GeneratorStarterPreview, %text%
 }
 
@@ -3592,11 +3586,23 @@ Generator_LoadSelectedStarter()
 		if IsObject(section)
 			GeneratorConfigSections[key] := section
 	}
-	Generator_ReconcileConfigRequirements(false)
-	result := Generator_RunCreatorPreflight(false)
-	if (result.Errors > 0)
-	{
-		GeneratorSequence := oldSequence
+    for index, spec in template.Steps
+    {
+        if (spec.Function!="LLARS_Sleep")
+            continue
+        key := Generator_NormalizeConfigName(candidate[index].Values.section)
+        section := GeneratorConfigSections[key]
+        if (IsObject(section) && section.Type="timing_range" && section.Source="starter")
+        {
+            range := Generator_ExampleWait(spec.Values.section)
+            section.Values.min := range.low, section.Values.max := range.high
+        }
+    }
+    Generator_ReconcileConfigRequirements(false)
+    result := Generator_RunCreatorPreflight(false)
+    if (result.Errors > 0)
+    {
+        GeneratorSequence := oldSequence
 		GeneratorConfigSections := oldSections
 		GeneratorConfigRequirements := oldRequirements
 		Generator_SetSequenceFamily(oldFamily)
@@ -3609,7 +3615,7 @@ Generator_LoadSelectedStarter()
 	Generator_SelectBuilderPage(1)
 	Gui, Starter:Destroy
 	GeneratorStarterHWND := 0
-    GuiControl, Sequence:, GeneratorWizardHint, % "Example loaded: " . template.DisplayName . ". Double-click a step to change it, or choose Check & Save."
+    GuiControl, Sequence:, GeneratorWizardHint, % "Example loaded: " . template.DisplayName . ". Review the wait ranges in Setup Values."
 }
 
 Generator_DisplayActionCategory(category)
@@ -3998,11 +4004,6 @@ Generator_BeginnerFieldLabel(param)
 
 ; Based on AutoHotkey v1 KeyList. LLARS_PressKey safely sends ONE key.
 ; Mouse-click buttons belong to the Mouse action; Ctrl+key combinations use Press Hotkey.
-Generator_KeyCategories()
-{
-    return "Letters (A-Z)|Numbers (0-9)|Everyday keys|Navigation|Function keys (F1-F24)|Number pad|Modifiers and locks|Media and browser|Other supported keys"
-}
-
 Generator_KeysForCategory(category, original := "")
 {
     if (category = "Letters (A-Z)")
@@ -4033,23 +4034,11 @@ Generator_KeysForCategory(category, original := "")
     return result
 }
 
-Generator_ActionKeyCategoryChanged()
-{
-    global GeneratorActionKeyCategory, GeneratorEditingKeyParamIndex, GeneratorEditingKeyOriginal
-    if !GeneratorEditingKeyParamIndex
-        return
-    Gui, ActionEdit:Submit, NoHide
-    keyField := "GeneratorActionParam" . GeneratorEditingKeyParamIndex
-    choices := Generator_KeysForCategory(GeneratorActionKeyCategory, GeneratorEditingKeyOriginal)
-    GuiControl, ActionEdit:, %keyField%, % "|" . choices
-    GuiControl, ActionEdit:Choose, %keyField%, 1
-}
-
 ; Accommodates unusual keys from AutoHotkey v1 KeyList without exposing syntax
 ; to everyone. AHK's own GetKeyVK/GetKeySC confirms recognized key names.
 Generator_ActionCustomKey()
 {
-    global GeneratorEditingKeyParamIndex, GeneratorEditingKeyOriginal, GeneratorActionKeyCategory, GeneratorKeyPickerHWND
+    global GeneratorEditingKeyParamIndex, GeneratorEditingKeyOriginal, GeneratorKeyPickerHWND
     Gui, ActionEdit:+OwnDialogs
     InputBox, chosen, Other keyboard key, Enter one key name from AutoHotkey v1 KeyList (for example vkBA or sc029). No Ctrl+key combinations here.,, 510, 185
     if ErrorLevel
@@ -4269,7 +4258,7 @@ Generator_OpenActionEditor(editIndex, functionName)
     global GeneratorActionParam5, GeneratorActionParam6, GeneratorActionParam7, GeneratorActionParam8
     global GeneratorActionEditorHWND, GeneratorEditingIndex, GeneratorEditingFunction, GeneratorEditingMode
     global GeneratorEditingParameterCount, GeneratorSequence, GeneratorActionEditorStatusPreview
-    global GeneratorActionKeyCategory, GeneratorEditingKeyParamIndex, GeneratorEditingKeyOriginal
+    global GeneratorEditingKeyParamIndex, GeneratorEditingKeyOriginal
     global GeneratorStepShowProgress, GeneratorStepProgressStatus, GeneratorStepProgressActivity, GeneratorStepPreview
     global GeneratorActionEditorTabs, GeneratorActionEditorSaveButton
 
@@ -5115,7 +5104,8 @@ Generator_MoveSelectedSequence(delta)
 
 Generator_RefreshSequence(selectIndex := 0)
 {
-	global GeneratorSequence
+	global GeneratorSequence, GeneratorFlowRevision
+	GeneratorFlowRevision := StrLen(GeneratorFlowRevision . "") ? GeneratorFlowRevision+1 : 1
 	Gui, Sequence:Default
 	LV_Delete()
 	for index, node in GeneratorSequence
@@ -7731,70 +7721,6 @@ Generator_RuntimeTimeText(ms)
     return Generator_FormatTime(secs / 3600.0) . " hours"
 }
 
-Generator_RuntimeNumericSummary(model, loops)
-{
-    global GeneratorConfigSections
-    out := "PLANNING ESTIMATE (not actual elapsed time)`r`n"
-    out .= "Requested RunCount iterations: " . loops . "`r`n`r`n"
-    if (model.Fallback)
-        return out . "Cannot safely calculate these steps: " . model.Reason . "`r`n" 
-            . "A custom action, unequal conditional branch, or dynamic loop cannot be assigned an invented duration."
-    if (!model.Entries.Length())
-        return out . "No modeled wait actions were found. Add a named Wait, then set its minimum and maximum in Setup Values."
-
-    minimum := 0.0, maximum := 0.0, optional := 0, named := 0
-    details := "COUNTED WAIT ACTIONS (one RunCount iteration):`r`n"
-    unknown := ""
-    for _, item in model.Entries
-    {
-        if (item.Kind = "random-sleep")
-        {
-            optional += item.Count
-            details .= "- " . item.Count . " optional shared Random Break(s): NOT included in numeric totals.`r`n"
-            continue
-        }
-        key := Generator_NormalizeConfigName(item.Section)
-        if (item.Scope != "script" || !GeneratorConfigSections.HasKey(key))
-        {
-            unknown .= "- " . item.Section . " is not a resolved script-local delay.`r`n"
-            continue
-        }
-        section := GeneratorConfigSections[key]
-        if (!IsObject(section.Values) || !section.Values.HasKey("min") || !section.Values.HasKey("max"))
-        {
-            unknown .= "- " . item.Section . " needs saved min/max delay values.`r`n"
-            continue
-        }
-        lo := Trim(section.Values.min), hi := Trim(section.Values.max)
-        if (!RegExMatch(lo, "^\d+(?:\.\d+)?$") || !RegExMatch(hi, "^\d+(?:\.\d+)?$") || lo + 0 > hi + 0)
-        {
-            unknown .= "- " . item.Section . " has invalid or reversed timing values.`r`n"
-            continue
-        }
-        named += item.Count
-        minimum += (lo + 0) * item.Count
-        maximum += (hi + 0) * item.Count
-        details .= "- " . item.Section . " x" . item.Count . ": " . Generator_RuntimeTimeText(lo + 0) . " to " . Generator_RuntimeTimeText(hi + 0) . " each`r`n"
-    }
-    if (unknown != "")
-        return out . "Cannot give a complete numeric estimate because:`r`n" . unknown . "`r`nFix those Setup Values, then check again."
-    if (named = 0)
-        return out . "No fixed named Wait is available for numeric timing. The script uses optional/random actions whose timing cannot be predicted safely."
-    out .= "Named waits per iteration:`r`n"
-    out .= "  Minimum: " . Generator_RuntimeTimeText(minimum) . "`r`n"
-    out .= "  Midpoint: " . Generator_RuntimeTimeText((minimum + maximum) / 2) . "`r`n"
-    out .= "  Maximum: " . Generator_RuntimeTimeText(maximum) . "`r`n`r`n"
-    out .= "Named waits across " . loops . " iterations:`r`n"
-    out .= "  Minimum: " . Generator_RuntimeTimeText(minimum * loops) . "`r`n"
-    out .= "  Midpoint: " . Generator_RuntimeTimeText((minimum + maximum) / 2 * loops) . "`r`n"
-    out .= "  Maximum: " . Generator_RuntimeTimeText(maximum * loops) . "`r`n`r`n"
-    out .= details . "`r`n"
-    if (optional)
-        out .= "Partial estimate: optional Random Breaks can add more time or be skipped.`r`n"
-    out .= "IMPORTANT: This assumes the named waits stay enabled. It measures saved waits only, excluding clicks, loading, game responses, retries, focus waits, OS delays and pauses. Real runs can take longer or skip optional waits."
-    return out
-}
-
 Generator_ShowRuntimeEstimate()
 {
     global GeneratorRuntimeEstimateHWND, GeneratorRuntimeEstimateRuns, GeneratorRuntimeEstimateCloseButton
@@ -7987,6 +7913,8 @@ GeneratorRuntimeEstimateHWND := 0
 return
 
 #Include %A_ScriptDir%\..\Core\LLARS_CreatorRegistry.ahk
+#Include %A_ScriptDir%\..\Core\LLARS_InsightsData.ahk
+#Include %A_ScriptDir%\..\Core\LLARS_CreatorFlow.ahk
 
 ; A single read-only Creator validation entrypoint, independent of saving files.
 Generator_ValidateCurrentProject()
