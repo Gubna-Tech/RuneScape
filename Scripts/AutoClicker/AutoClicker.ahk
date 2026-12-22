@@ -59,7 +59,7 @@ GuiControl,, TimerCount, Done
 GuiControl,, State3, Done
 SetTimer, Countdown, Off
 
-Goto, EndMsg
+Goto, FinishTimedSession
 
 AutoClickerStatusCountdown:
 AutoClickerShowNextAction()
@@ -139,23 +139,15 @@ AutoClickerShowNextAction()
 
 ; Timer ranges are now edited by the shared Setup > Timer interface.
 
-EndMsg:
+FinishTimedSession:
+if (!LLARS_RUNNING)
+    return
 
-hours := timeToRunMinutes // 60
-minutes := Mod(timeToRunMinutes, 60)
 SetTimer, Countdown, Off
 SetTimer, AutoClickerStatusCountdown, Off
 LLARS_TimerStopAll()
 ToolTip
-LLARS_EndTimerRun()
-Logout()
-
-GuiControl,, TimerCount, Done
-GuiControl,, State3, Done
-
-
-SoundPlay, C:\Windows\Media\Ring06.wav, 1
-MsgBox, 64, LLARS Run Info, %scriptname% has completed running`n`nTotal time: %hours%h %minutes%m
+LLARS_FinishTimedSession()
 return
 
 LLARS_FrameworkAvailable()

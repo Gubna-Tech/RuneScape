@@ -49,7 +49,7 @@ AFKCombat_StopTimers()
 GuiControl,, TimerCount, Done
 GuiControl,, State3, Done
 
-Goto, EndMsg
+Goto, FinishTimedSession
 
 ; ============================================================================================
 ; |     MULTI-TIMER SETUP     -     MULTI-TIMER SETUP     -     MULTI-TIMER SETUP           |
@@ -306,21 +306,13 @@ AFKCombat_StopTimers()
 	AFKCombatTimers := {}
 }
 
-EndMsg:
+FinishTimedSession:
+if (!LLARS_RUNNING)
+    return
 
-hours := Floor(timeToRunMinutes / 60)
-minutes := Mod(timeToRunMinutes, 60)
 
 AFKCombat_StopTimers()
-LLARS_EndTimerRun()
-Logout()
-
-GuiControl,, TimerCount, Done
-GuiControl,, State3, Done
-
-
-SoundPlay, C:\Windows\Media\Ring06.wav, 1
-MsgBox, 64, LLARS Run Info, %scriptname% has completed running`n`nTotal time: %hours%h %minutes%m
+LLARS_FinishTimedSession()
 return
 
 LLARS_FrameworkAvailable()

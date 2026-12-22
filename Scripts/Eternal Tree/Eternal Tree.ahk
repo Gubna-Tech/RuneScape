@@ -67,7 +67,7 @@ GuiControl,, TimerCount, Done
 GuiControl,, State3, Done
 SetTimer, Countdown, Off
 
-Goto, EndMsg
+Goto, FinishTimedSession
 
 ; ========================================================================================
 ; |     ETERNAL TREE LOGIC     -     ETERNAL TREE LOGIC     -     ETERNAL TREE LOGIC     |
@@ -419,21 +419,13 @@ return
 ; |     >>> END SCRIPT EDITING <<<     >>> END SCRIPT EDITING <<<  |
 ; ==================================================================
 
-EndMsg:
+FinishTimedSession:
+if (!LLARS_RUNNING)
+    return
 
-hours := timeToRunMinutes // 60
-minutes := Mod(timeToRunMinutes, 60)
 SetTimer, Countdown, Off
 SetTimer, EternalTreeTick, Off
-LLARS_EndTimerRun()
-Logout()
-
-GuiControl,, TimerCount, Done
-GuiControl,, State3, Done
-
-
-SoundPlay, C:\Windows\Media\Ring06.wav, 1
-MsgBox, 64, LLARS Run Info, %scriptname% has completed running`n`nTrees clicked: %EternalTreeCutCount%`nTotal time: %hours%h %minutes%m
+LLARS_FinishTimedSession([["Trees clicked",EternalTreeCutCount]])
 return
 
 ; ================================================================

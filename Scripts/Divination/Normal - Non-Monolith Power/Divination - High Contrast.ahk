@@ -75,7 +75,7 @@ GuiControl,, TimerCount, Done
 GuiControl,, State3, Done
 SetTimer, Countdown, Off
 
-Goto, EndMsg
+Goto, FinishTimedSession
 
 ; ========================================================================================
 ; |     DIVINATION LOGIC     -     DIVINATION LOGIC     -     DIVINATION LOGIC           |
@@ -669,21 +669,13 @@ return
 ; |     >>> END SCRIPT EDITING <<<     >>> END SCRIPT EDITING <<<  |
 ; ==================================================================
 
-EndMsg:
+FinishTimedSession:
+if (!LLARS_RUNNING)
+    return
 
-hours := timeToRunMinutes // 60
-minutes := Mod(timeToRunMinutes, 60)
 SetTimer, Countdown, Off
 SetTimer, DivinationTick, Off
-LLARS_EndTimerRun()
-Logout()
-
-GuiControl,, TimerCount, Done
-GuiControl,, State3, Done
-
-
-SoundPlay, C:\Windows\Media\Ring06.wav, 1
-MsgBox, 64, LLARS Run Info, %scriptname% has completed running`n`nResources clicked: %DivinationResourceCount%`nDeposits clicked: %DivinationDepositCount%`nTotal time: %hours%h %minutes%m
+LLARS_FinishTimedSession([["Resources clicked",DivinationResourceCount],["Deposits clicked",DivinationDepositCount]])
 return
 
 Divination_MoveMouseOffResource(resourceX, resourceY)
