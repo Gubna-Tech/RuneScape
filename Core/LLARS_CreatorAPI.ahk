@@ -1747,7 +1747,10 @@ LLARS_Click(section, button := "left", scope := "script")
 
 		LLARS_NaturalClickFocusLost := false
 		if NaturalClick(x, y, button, section, scope)
+		{
+			LLARS_InsightsMarkPrime(section,scope)
 			return true
+		}
 
 		; NaturalClick deliberately aborts if focus changes during mouse movement.
 		if (!LLARS_NaturalClickFocusLost || !LLARS_RunActive())
@@ -1783,7 +1786,10 @@ LLARS_RedClick(section, button := "left", scope := "script")
 
 		LLARS_NaturalClickFocusLost := false
 		if RedClick(x, y, button, section, scope)
+		{
+			LLARS_InsightsMarkPrime(section,scope)
 			return true
+		}
 
 		if (!LLARS_NaturalClickFocusLost || !LLARS_RunActive())
 			return false
@@ -1818,7 +1824,10 @@ LLARS_RedClickRetry(section, button := "left", scope := "script")
 
 		LLARS_NaturalClickFocusLost := false
 		if RedClickRetry(x, y, button, section, scope)
+		{
+			LLARS_InsightsMarkPrime(section,scope)
 			return true
+		}
 
 		if (!LLARS_NaturalClickFocusLost || !LLARS_RunActive())
 			return false

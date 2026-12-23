@@ -139,7 +139,7 @@ LLARS_HistorySelected()
 
 LLARS_HistoryComparisonOK(a,b)
 {
-    return a.variant!="" && a.variant=b.variant && a.family=b.family && a.scriptType=b.scriptType
+    return a.variant!="" && a.variant=b.variant && a.family=b.family && a.scriptType=b.scriptType && LLARS_SameTiming(a,b)
 }
 
 LLARS_HistoryMetricName(key)
@@ -157,8 +157,10 @@ LLARS_HistoryDetail(s)
             continue
         text .= LLARS_HistoryMetricName(key) . ": " . (StrLen(s[key] . "")=0 ? "N/A" : s[key]) . "`r`n"
     }
-    if (s.family="RunCount" && s.cycles)
-        text .= "Average loop (ms): " . Round(s.cycleMS/s.cycles,2) . "`r`n"
+    if s.HasKey("primeMS")
+        text .= "Prime #1: " . LLARS_InsightsCycleDuration(s.primeMS) . "`r`n"
+    if (s.family="RunCount" && LLARS_TimedLoops(s))
+        text .= LLARS_TimingBasis(s) . " loop average: " . LLARS_InsightsCycleDuration(s.cycleMS/LLARS_TimedLoops(s)) . "`r`n"
     for _,item in s.custom
         text .= item[1] . ": " . item[2] . "`r`n"
     return text
@@ -195,13 +197,13 @@ LLARS_HistorySelection()
             if (run.outcome="Completed")
             {
                 completed++
-                cycles += run.cycles
+                cycles += LLARS_TimedLoops(run)
                 ms += run.cycleMS
             }
         }
         status := "Matching runs in view   " . completed . " of " . total . " completed"
         if cycles
-            status .= "   /   " . cycles . " loops averaging " . Round(ms/cycles/1000,2) . " s"
+            status .= "   /   " . cycles . (current.HasKey("primeMS") ? " Main loops averaging " : " loops averaging ") . Format("{:.2f}",ms/cycles/1000) . " s"
         status .= "   /   Double-click to open."
     }
     if LLARS_HistoryState.rejected
@@ -210,7 +212,7 @@ LLARS_HistorySelection()
     if (n=1)
     {
         s := selected[1], text := LLARS_HistoryDetail(s)
-        LLARS_InsightsChart("InsightsHistory",LLARS_HistoryChartHwnd,s.samples)
+        LLARS_InsightsChart("InsightsHistory",LLARS_HistoryChartHwnd,s.samples,"",1+s.HasKey("primeMS"))
     }
     else if (n=2 && LLARS_HistoryComparisonOK(selected[1],selected[2]))
     {
@@ -223,18 +225,23 @@ LLARS_HistorySelection()
         if (a.family="RunCount")
         {
             text .= "Completed loops: " . a.cycles . " / " . b.cycles . " (Δ " . (b.cycles-a.cycles) . ")" . "`r`n"
-            if (a.cycles && b.cycles)
-                text .= "Average loop (ms): " . Round(a.cycleMS/a.cycles,2) . " / " . Round(b.cycleMS/b.cycles,2) . " (Δ " . Round(b.cycleMS/b.cycles-a.cycleMS/a.cycles,2) . ")" . "`r`n"
+            if a.HasKey("primeMS")
+                text .= "Prime: " . LLARS_InsightsCycleDuration(a.primeMS) . " / " . LLARS_InsightsCycleDuration(b.primeMS) . "`r`n"
+            if (LLARS_TimedLoops(a) && LLARS_TimedLoops(b))
+            {
+                av := a.cycleMS/LLARS_TimedLoops(a), bv := b.cycleMS/LLARS_TimedLoops(b)
+                text .= LLARS_TimingBasis(a) . " loop average: " . LLARS_InsightsCycleDuration(av) . " / " . LLARS_InsightsCycleDuration(bv) . " (Δ " . LLARS_InsightsCycleDuration(bv-av) . ")`r`n"
+            }
         }
         for _,itemA in a.custom
             for _,itemB in b.custom
                 if (itemA[1]=itemB[1])
                     text .= itemA[1] . ": " . itemA[2] . " / " . itemB[2] . " (Δ " . (itemB[2]-itemA[2]) . ")" . "`r`n"
-        LLARS_InsightsChart("InsightsHistory",LLARS_HistoryChartHwnd,a.samples,b.samples)
+        LLARS_InsightsChart("InsightsHistory",LLARS_HistoryChartHwnd,a.samples,b.samples,1+a.HasKey("primeMS"))
     }
     else
     {
-        text := n=0 ? "Select a session to view its measurements." : (n=2 ? "Select two sessions with the same script variant and execution type." : "Select one or two sessions for analysis.")
+        text := n=0 ? "Select a session to view its measurements." : (n=2 ? "Match the script, run type and timing basis. Main loops cannot be compared with all loops." : "Select one or two sessions for analysis.")
         LLARS_InsightsChart("InsightsHistory",LLARS_HistoryChartHwnd,[])
     }
     GuiControl, InsightsHistory:, LLARS_HistoryReadout, %text%
@@ -382,13 +389,18 @@ IHOpenRun:
 LLARS_HistoryOpenRun()
 return
 
-LLARS_HistoryOpenRun()
+LLARS_HistoryOpenRun(review := "")
 {
     global LLARS_HistoryState, LLARS_InsightsLatest
-    chosen := LLARS_HistorySelected()
-    if (chosen.Length()!=1)
-        return
-    s := chosen[1].Clone()
+    if IsObject(review)
+        s := review
+    else
+    {
+        chosen := LLARS_HistorySelected()
+        if (chosen.Length()!=1)
+            return
+        s := chosen[1].Clone()
+    }
     s.archived := true
     s.metrics := LLARS_InsightsProfile(s)
     s.hasCounts := s.metrics.HasKey("clicks") && s.metrics.HasKey("sends")
@@ -440,3 +452,26 @@ LLARS_HistoryHwnd := 0
 return
 
 #Include %A_LineFile%\..\LLARS_InsightsReport.ahk
+
+
+LLARS_HistoryPrimeView()
+{
+    global LLARS_InsightsLatest
+    source := LLARS_InsightsLatest
+    if IsObject(source.original)
+        return LLARS_HistoryOpenRun(source.original.Clone())
+    if (!source.legacy || source.family!="RunCount" || !source.samples.Length())
+        return
+    s := source.Clone()
+    s.original := source
+    s.samples := source.samples.Clone()
+    s.primeMS := s.samples.RemoveAt(1)
+    s.cycleMS := Max(0,s.cycleMS-s.primeMS)
+    s.minCycle := "", s.maxCycle := "", s.previous := ""
+    if s.samples.Length()
+    {
+        band := LLARS_LoopRange(s.samples)
+        s.minCycle := band.low, s.maxCycle := band.high
+    }
+    LLARS_HistoryOpenRun(s)
+}

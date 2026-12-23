@@ -35,9 +35,24 @@ LLARS_HistoryCounters()
     return ["Trees clicked","Resources clicked","Deposits clicked","Mouse clicks","Keyboard sends","Pauses"]
 }
 
+LLARS_TimedLoops(s)
+{
+    return s.cycles-s.HasKey("primeMS")
+}
+
+LLARS_SameTiming(a,b)
+{
+    return a.HasKey("primeMS")=b.HasKey("primeMS")
+}
+
+LLARS_TimingBasis(s)
+{
+    return s.family!="RunCount" ? "N/A" : s.HasKey("primeMS") ? "Main" : s.legacy ? "All (legacy)" : "All"
+}
+
 LLARS_HistoryEncode(s)
 {
-    line := "LLARS-SESSION-2"
+    line := "LLARS-SESSION-3"
     for _,key in LLARS_HistoryFields()
         line .= "`t" . LLARS_HistoryClean(s[key])
     samples := ""
@@ -56,15 +71,16 @@ LLARS_HistoryEncode(s)
                 value := item[2]
         line .= "`t" . value
     }
-    return line . "`tEND"
+    return line . "`t" . s.primeMS . "`tEND"
 }
 
 LLARS_HistoryDecode(line)
 {
     fields := StrSplit(line,"`t")
     keys := LLARS_HistoryFields()
-    count := fields[1]="LLARS-SESSION-1" ? 3 : (fields[1]="LLARS-SESSION-2" ? LLARS_HistoryCounters().Length() : 0)
-    if (!count || fields.Length()!=keys.Length()+count+3 || fields[fields.Length()]!="END")
+    hasPhase := fields[1]="LLARS-SESSION-3"
+    count := fields[1]="LLARS-SESSION-1" ? 3 : ((hasPhase || fields[1]="LLARS-SESSION-2") ? LLARS_HistoryCounters().Length() : 0)
+    if (!count || fields.Length()!=keys.Length()+count+3+hasPhase || fields[fields.Length()]!="END")
         return ""
     s := {samples:[],custom:[]}
     for i,key in keys
@@ -98,7 +114,18 @@ LLARS_HistoryDecode(line)
             s.samples.Push(value+0)
         }
     }
-    if (s.samples.Length()>s.cycles)
+    s.legacy := !hasPhase
+    if hasPhase
+    {
+        prime := fields[fields.Length()-1]
+        if StrLen(prime)
+        {
+            if (s.family!="RunCount" || !s.cycles || !RegExMatch(prime,"^\d{1,15}(\.\d{1,6})?$"))
+                return ""
+            s.primeMS := prime+0
+        }
+    }
+    if (s.samples.Length()>LLARS_TimedLoops(s))
         return ""
     for i,name in LLARS_HistoryCounters()
     {
@@ -217,6 +244,7 @@ LLARS_HistoryCSV(records)
     keys.Push("samples")
     for _,name in LLARS_HistoryCounters()
         keys.Push(name)
+    keys.Push("primeMS","timedLoops","timingBasis")
     text := ""
     for i,key in keys
         text .= (i=1 ? "" : ",") . LLARS_HistoryCSVCell(key)
@@ -224,6 +252,8 @@ LLARS_HistoryCSV(records)
     for _,s in records
     {
         cols := StrSplit(LLARS_HistoryEncode(s),"`t")
+        cols.Pop()
+        cols.Push(LLARS_TimedLoops(s),LLARS_TimingBasis(s))
         for i,key in keys
             text .= (i=1 ? "" : ",") . LLARS_HistoryCSVCell(cols[i+1])
         text .= "`r`n"
@@ -239,7 +269,7 @@ LLARS_HistoryJSONQuote(value)
 
 LLARS_HistoryJSON(records)
 {
-    q := Chr(34), text := "{""schema"":1,""sessions"":["
+    q := Chr(34), text := "{""schema"":2,""sessions"":["
     for i,s in records
     {
         text .= (i=1 ? "" : ",") . "{"
@@ -249,6 +279,7 @@ LLARS_HistoryJSON(records)
             numeric := RegExMatch(key,"^(elapsedMS|pausedMS|requestedRuns|requestedMS|cycles|cycleMS|minCycle|maxCycle|chance|sleeps|scheduledSleepMS|warnings|errors)$")
             text .= (j=1 ? "" : ",") . q . key . q . ":" . (numeric ? (value="" ? "null" : value+0) : LLARS_HistoryJSONQuote(value))
         }
+        text .= ",""primeMS"":" . (s.HasKey("primeMS") ? s.primeMS+0 : "null") . ",""timedLoops"":" . LLARS_TimedLoops(s) . ",""timingBasis"":" . LLARS_HistoryJSONQuote(LLARS_TimingBasis(s))
         text .= ",""samples"":["
         for j,value in s.samples
             text .= (j=1 ? "" : ",") . (value+0)
@@ -410,7 +441,7 @@ LLARS_InsightsChart(guiName,hwnd,a,b:="",offset:=1,selected:=0)
     }
     if comparison
     {
-        LLARS_ReportText(dc,left,0,plotW,21*k,"Loop time (s)")
+        LLARS_ReportText(dc,left,0,plotW,21*k,offset=2 ? "Main loop time (s)" : "Loop time (s)")
         for i,col in [p.accent,secondary]
         {
             x := right-(3-i)*57*k
@@ -421,7 +452,9 @@ LLARS_InsightsChart(guiName,hwnd,a,b:="",offset:=1,selected:=0)
     else
     {
         median := LLARS_LoopStats(a).median
-        header := selected ? "Loop " . selected . "    " . Format("{:.3f}",a[selected-offset+1]/1000) . " s" : "Loop time (s)"
+        header := selected ? "Loop " . selected . "    " . Format("{:.3f}",a[selected-offset+1]/1000) . " s" : (offset=2 ? "Main loop time (s)" : "Loop time (s)")
+        if (guiName="ScriptInsights" && plotW>420*k)
+            header .= "     ·     Click to inspect"
         LLARS_ReportText(dc,left,0,plotW,21*k,header)
         if (plotW>340*k || !selected)
         {

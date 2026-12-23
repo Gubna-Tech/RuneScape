@@ -47,6 +47,17 @@ LLARS_InsightsLoopBegin()
         LLARS_InsightsActive.loopOpen := true
 }
 
+LLARS_InsightsMarkPrime(section,scope)
+{
+    global LLARS_InsightsActive
+    s := LLARS_InsightsActive
+    if (scope!="script" || !IsObject(s) || s.family!="RunCount" || !s.loopOpen || s.cycles || s.pendingPrime)
+        return
+    section := LLARS_ConfigCanonicalBankSection(Trim(section))
+    if (RegExMatch(section,"i)^(.+) Prime$",part) && LLARS_ConfigSectionExists(part1 . " Main"))
+        s.pendingPrime := true
+}
+
 LLARS_InsightsLoopEnd(duration)
 {
     global LLARS_InsightsActive
@@ -57,9 +68,14 @@ LLARS_InsightsLoopEnd(duration)
     duration := Max(0, duration+0)
     s.cycles += 1
     LLARS_InsightsActivity(s,"loops")
+    if (s.cycles=1 && s.pendingPrime)
+    {
+        s.primeMS := duration
+        return
+    }
     s.cycleMS += duration
-    s.minCycle := (s.cycles=1 ? duration : Min(s.minCycle,duration))
-    s.maxCycle := (s.cycles=1 ? duration : Max(s.maxCycle,duration))
+    s.minCycle := (LLARS_TimedLoops(s)=1 ? duration : Min(s.minCycle,duration))
+    s.maxCycle := (LLARS_TimedLoops(s)=1 ? duration : Max(s.maxCycle,duration))
     ; Normal RunCount accepts at most 1,000 cycles. Keep hostile/custom
     ; calls bounded as well without changing the aggregate measurements.
     if (s.samples.Length() < 1000)
@@ -153,7 +169,7 @@ LLARS_InsightsBaseline(s,root)
     if (s.outcome!="Completed" || s.variant="" || !LLARS_HistoryConfig(root).enabled)
         return ""
     for _,old in LLARS_HistoryRead(root,bad)
-        if (old.outcome="Completed" && old.variant=s.variant && old.family=s.family && old.scriptType=s.scriptType && old.ended<=s.started)
+        if (old.outcome="Completed" && old.variant=s.variant && old.family=s.family && old.scriptType=s.scriptType && LLARS_SameTiming(s,old) && old.ended<=s.started)
             return old
     return ""
 }

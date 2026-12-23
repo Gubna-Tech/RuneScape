@@ -8801,17 +8801,22 @@ Use `LLARS_SetStatus` for a status row; `LLARS_LogEvent`, `LLARS_Warn`, `LLARS_E
 - [Complete function signatures](#/article/api-index)
 - [Annotated RunCount callback](#/article/example-creator-runcount)
 - [Typed config and runtime mapping](#/article/example-config-runtime)
-- [Visual probes and uncertain states](#/article/creator-visual-probes)script-insightsScript InsightsRunning ScriptsUnderstand the completion summary and reopen the most recent session.completion,endmsg,results,statistics,loops,sessionrun-controls,launcher-tour,insights-measurements,insights-historyScript Insights opens automatically once when a shared run-count, timed or until-done session finishes normally. Local history starts on unless you already turned it off. It uses LLARS's current theme and records measurements from the shared runtime. 
+- [Visual probes and uncertain states](#/article/creator-visual-probes)script-insightsScript InsightsRunning ScriptsUnderstand the completion summary and reopen the most recent session.completion,endmsg,results,statistics,loops,session,prime,main,average,spreadrun-controls,launcher-tour,insights-measurements,insights-historyScript Insights opens automatically once when a shared run-count, timed or until-done session finishes normally. Local history starts on unless you already turned it off. It uses LLARS's current theme and records measurements from the shared runtime. 
 
 ## When a run finishes
 - Check the outcome, warnings and errors first. Completed means LLARS reached its finish routine. Check the game separately to confirm the result.
-- Run count shows how many loops finished out of those requested. The average uses completed loops only. Choose **Loop details** for the exact time of each recorded loop. This button appears when samples exist.
+- Run count shows how many loops finished out of those requested. The average uses completed Main loops when Prime is recorded. Otherwise it uses every completed loop. Choose **Loop details** for the exact time of each recorded loop. This button appears when samples exist.
 - For two or more samples the summary shows a chart when space allows. Higher points mean longer loops. If loop 4 took 8 seconds while others took 3, check for a wait or pause before changing your settings. The chart alone cannot tell you the cause.
 - Timed runs show the requested duration beside elapsed and paused time. Until-done runs show time excluding recorded pauses. Both include waits. Scroll through the measurements for timestamps, mouse clicks, keyboard sends, pauses and script-specific counters.
 - The message above the buttons tells you whether this run was saved. Choose **Close** to return without starting another run.
 
 ## Explore your result
-Choose Performance for a comparison with the latest earlier completed run of the same script variant, type and execution family. Change is this run minus the previous run. Check the requested runs, duration and settings before interpreting differences. A positive change of 2 in Average loop (s) means each loop took two seconds longer on average.
+**Loop avg vs prior** (or **Main avg vs prior**) compares mean loop time with the most recent earlier completed run of this script variant, type and execution family with the same timing basis. The percent uses unrounded durations, then rounds to two decimals. A rise from 34.00 s to 35.02 s is +3.00%, so each loop took longer on average. A negative value means shorter loops. The table reports the difference in seconds. No percentage appears without a positive prior average.
+
+## Prime and Main
+A first loop may start beside the bank. Later loops arrive from a different position. When the first completed loop uses a successful configured Prime click with a matching Main section, its time appears separately. The chart and timing statistics start at #2. Elapsed time, total loops, activity and session rates still include the first loop. A run ending after Prime has no Main average.
+
+For example, if Prime takes 20 s and loops #2 and #3 take 32 s and 36 s, the Main average and median are 34 s. The spread is 4 s. Fastest is #2. A short loop alone never triggers this classification.
 
 Choose Activity by minute to see when clicks, keyboard sends and loop completions occurred. The last minute can be partial. The table includes paused minutes and covers up to 24 hours. These minute counts stay in memory. Choose All measurements to see the script counters, requested limits, sleep totals and timestamps.
 
@@ -8820,7 +8825,7 @@ All measurements and Activity by minute hide the chart to give the table more ro
 ## Reading the graph
 The vertical axis fits the recorded times and can start above zero. Read the labels in seconds when comparing different charts. The dashed line marks the median. The two outlined points mark the first fastest and slowest recorded loops. Times include waits and pauses. Spread is the difference between the two extremes.
 
-In Loop details, select a row to plot up to 21 nearby loops. The vertical line marks your selection. The axis and median follow the visible loops. The table compares each loop with the whole sample. Choose All loops to restore the full chart.
+Hover over the report plot to see the original loop number, duration and distance from the median. Click at a loop position to open Loop details. Click the detail chart or select a row to plot up to 21 nearby loops. The vertical line marks your selection. The axis and median follow the visible loops. The table compares each loop with the whole sample. Choose All loops to restore the full chart.
 
 ## Reopen a result
 After closing the script, open Launcher > Settings > Script Insights. Double-click a saved session or select one and choose Open run. Performance and All measurements use the retained data. Loop details appears when samples exist. Minute activity stays in memory and is unavailable after the script closes.
@@ -8851,7 +8856,7 @@ Active rates divide counts by unpaused elapsed time, including waits. Rates are 
 - **Elapsed time** is measured from the accepted run's start using LLARS's monotonic clock. Start and end timestamps use the local system clock for reference.
 - **Recorded paused time** includes the pause/resume intervals observed by the shared controls. Elapsed less recorded pauses is not CPU time or a measure of productive work; it can include configured waits, window checks and other delays.
 - **Requested runs** and **completed loops** are separate. Only instrumented completed loops count toward the latter. An incomplete loop is not counted.
-- **Average, shortest and longest observed loop** use completed loop durations. These elapsed durations can include waits and pauses. Individual samples are bounded to 1,000 entries; aggregate measures continue beyond the sample cap.
+- **Average, shortest, longest, median, spread, slow counts and percentile** exclude a separately measured Prime. Main loop numbers retain the original run order. Other runs use all completed loops. These elapsed durations can include waits and pauses. Individual samples are bounded to 1,000 entries; aggregate measures continue beyond the sample cap.
 - For timers, requested duration and actual elapsed time are distinct. A timer does not automatically establish a number of completed loops.
 
 ## Random sleep and script results
@@ -8863,9 +8868,13 @@ Framework warning and error counts are recorded from the session's diagnostic co
 
 Select a row to see the outcome and timing. Double-click it or choose Open run to reopen the report. To compare sessions, Ctrl-click two matching rows. Both lines use the same scale and loop numbers. A high point on the chart means one loop took longer. Check pauses and warnings before assuming the script slowed down. Timed scripts can have measurements without loop samples. If nothing appears, check that history was on before the run, clear the search and choose All outcomes. History stores finalized sessions, including supported interruptions, errors and user-requested exits. It does not recover sessions lost in a process crash.
 
+Older sessions have no Prime marker. If the script used Prime, open the record and choose **Separate #1**. Choose **Include #1** to undo. This changes the open report only. The saved record, history preview and exports keep the original measurements. Automatic comparisons skip records with a different timing basis.
+
+For new runs, CSV and JSON include primeMS, timedLoops and timingBasis. The cycles field counts all completed loops. The samples, cycleMS, minCycle and maxCycle fields refer to the timed loops. JSON uses schema 2. The first sample represents loop #2 when primeMS is present.
+
 The records live in the Script Insights History folder in this LLARS installation. They contain session measurements, the script title and installation-relative variant path, timestamps, sampled loop durations and known numeric counters, not absolute paths, screenshots, coordinates, input logs or account details. Each installation has its own preference and history. No network transfer occurs.
 
-Choose Keep last (25, 50, 100 or 200) and Save limit. Be careful, reducing retention can delete older records. Turning history off stops new records, not access to retained records. Filter by script title or date characters and outcome. Select one session to inspect it; Ctrl-click two matching script variants and execution types to see a comparison. For a shortcut, select a session and choose Compare with older to pair it with the next matching run in the filtered list. A is the older row and B the newer one. For example, a change of +500 ms in average loop time means the newer loops averaged half a second longer. Compare similar setups and check the completed loop counts. The comparison displays B minus A, in milliseconds for time fields; the graph plots recorded loop duration against loop number. Counts and time differences describe recorded sessions, not game-side outcomes.
+Choose Keep last (25, 50, 100 or 200) and Save limit. Be careful, reducing retention can delete older records. Turning history off stops new records, not access to retained records. Filter by script title or date characters and outcome. Select one session to inspect it; Ctrl-click two matching script variants, execution types and timing bases to see a comparison. For a shortcut, select a session and choose Compare with older to pair it with the next matching run in the filtered list. A is the older row and B the newer one. For example, a change of +500 ms in average loop time means the newer loops averaged half a second longer. Compare similar setups and check the completed loop counts. The comparison displays B minus A, in milliseconds for time fields; the graph plots recorded loop duration against loop number. Counts and time differences describe recorded sessions, not game-side outcomes.
 
 Export selected records as CSV or JSON to a new file. These files are copies, not part of the retention system. Delete selected or Clear history removes the corresponding local history files after confirmation. Invalid records are skipped; use Open folder to inspect the directory.creator-flow-visualizerScript Flow VisualizerCreator StudioTrace decisions and repeats, inspect a step and return to its source.creator,flow,visualizer,branch,repeat,graphcreator-flow-simulator,launcher-tourIn the guided Creator Builder, choose Flow View under your steps or Flow Visualizer in Check & Save. The tool reads a snapshot of the current structured sequence. Flow map opens first.
 
