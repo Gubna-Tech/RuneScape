@@ -34,6 +34,10 @@ LLARS_AnalysisMeasure(test)
     sumLength := 0
     sumDirect := 0
     sumTurns := 0
+    returns := 0
+    eligible := 0
+    selected := 0
+    peakReturn := 0
     minMS := test.paths[1].ms
     maxMS := 0
     maxV := 0
@@ -47,6 +51,10 @@ LLARS_AnalysisMeasure(test)
         sumLength += path.length
         sumDirect += path.distance
         sumTurns += LLARS_AnalysisTurns(path.pts)
+        returns += path.overshoot
+        eligible += path.eligible
+        selected += path.selected
+        peakReturn := Max(peakReturn,path.extent)
         minMS := Min(minMS,path.ms)
         maxMS := Max(maxMS,path.ms)
         maxV := Max(maxV,path.maxV)
@@ -59,7 +67,7 @@ LLARS_AnalysisMeasure(test)
         squared += (path.ms-meanMS)**2
     return {meanMS:meanMS,minMS:minMS,maxMS:maxMS,peakSpeed:maxV
         , meanSpeed:1000*sumLength/sumMS,efficiency:sumLength>0 ? Min(100,100*sumDirect/sumLength) : ""
-        , maxBend:maxBend,timingCV:100*Sqrt(squared/count)/meanMS,peakAccel:maxA,meanTurns:sumTurns/count}
+        , maxBend:maxBend,timingCV:100*Sqrt(squared/count)/meanMS,peakAccel:maxA,meanTurns:sumTurns/count,returns:returns,eligible:eligible,skipped:selected-returns,returnRate:eligible ? 100*returns/eligible : "",peakReturn:peakReturn}
 }
 
 ; Pairwise statistics require matching test seeds and actual ordered endpoints.
@@ -90,7 +98,12 @@ LLARS_AnalysisFields()
         , {key:"maxBend",name:"Maximum deviation",unit:" px",digits:2}
         , {key:"timingCV",name:"Timing variation (CV)",unit:"%",digits:2}
         , {key:"peakAccel",name:"Peak acceleration",unit:" px/s²",digits:1}
-        , {key:"meanTurns",name:"Direction changes (avg.)",unit:"",digits:1}]
+        , {key:"meanTurns",name:"Direction changes (avg.)",unit:"",digits:1}
+        , {key:"eligible",name:"Eligible reaches",unit:"",digits:0}
+        , {key:"returns",name:"Overshoot returns",unit:"",digits:0}
+        , {key:"returnRate",name:"Overshoot returns / eligible",unit:"%",digits:1}
+        , {key:"skipped",name:"Selected but skipped",unit:"",digits:0}
+        , {key:"peakReturn",name:"Largest forward overshoot",unit:" px",digits:2}]
 }
 
 LLARS_AnalysisValue(value,field)

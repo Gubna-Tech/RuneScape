@@ -6,7 +6,7 @@ The tools preserve:
 
 - Personal Notes saved under `%APPDATA%\LLARS\Personal Notes\`. Their exact per-script text files are copied into `Personal Notes` inside the rotated backup snapshot with SHA-256 checksums. This is a backup of the **current Windows user**, and the notes are not part of shareable script ZIPs.
 
-- User-added `Assets/UI/header_*.png` files (the fifteen official headers are left to the release package), the Creator Selector registry, managed imports under `Scripts/Custom`, and script folders referenced by valid Creator registry entries. User files are staged inside `User Files` with SHA-256 hashes; restoration adds missing files but refuses to overwrite different existing files. Unknown unregistered projects and scripts outside the registry still require a complete installation backup.
+- User-added `Assets/UI/header_*.png` files (the eighteen official headers are left to the release package), the Creator Selector registry, managed imports under `Scripts/Custom`, and script folders referenced by valid Creator registry entries. User files are staged inside `User Files` with SHA-256 hashes; restoration adds missing files but refuses to overwrite different existing files. Unknown unregistered projects and scripts outside the registry still require a complete installation backup.
 - The root `LLARS Config.ini` used for shared hotkeys, input-backend settings, GUI positions, framework options, and the installation-wide `[Targeting]` mode.
 - Every script-local `Config.ini` found under `Scripts` and `Scripts - Menu Entry Swapper`. Older `LLARS Window Targeting - *.ini` files are still backed up for compatibility, but new targeting preferences are stored only in the shared root config and these legacy files are ignored by the runtime.
 

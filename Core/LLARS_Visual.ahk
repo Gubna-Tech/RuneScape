@@ -45,7 +45,8 @@ LLARS_VisualHeaderCatalog()
     uiDir := LLARS_VisualHeaderFolder()
     for _, id in ["ribbon", "terrain", "topographic", "honeycomb", "mosaic", "spiral"
         , "digital_wave", "polygon_grid", "nebula_cloud", "shadow_botanica"
-        , "wild_horses", "owl", "lotus", "mushrooms", "forest_naturescape"]
+        , "wild_horses", "owl", "lotus", "mushrooms", "forest_naturescape"
+        , "watercolor", "pointillism", "artisan_mosaic"]
     {
         path := LLARS_VisualAsset("header_" . id . ".png")
         reason := ""

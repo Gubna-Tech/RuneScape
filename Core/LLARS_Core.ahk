@@ -3030,12 +3030,15 @@ LLARS_WindMousePath(startX, startY, targetX, targetY, runeScapeHwnd, ByRef failu
     boundMaxY := startInsideClient ? Min(height - 1, desktopMaxY) : desktopMaxY
 
     isDrag := (motionMode = "drag")
-    return LLARS_BoundedPath(startX, startY, targetX, targetY, boundMinX, boundMinY
+    path := LLARS_BoundedPath(startX, startY, targetX, targetY, boundMinX, boundMinY
         , boundMaxX, boundMaxY, isDrag, tuning, failureDetail)
+    if IsObject(path)
+        path.returnBounds := [Max(0,desktopMinX),Max(0,desktopMinY),Min(width-1,desktopMaxX),Min(height-1,desktopMaxY)]
+    return path
 }
 
 ; Held-button dragging uses the tighter corridor and does not perform the
-; click-specific intentional near miss or terminal click verification.
+; click-specific correction or terminal click verification.
 LLARS_WindMouseDragPath(startX, startY, targetX, targetY, clientHwnd, ByRef failureDetail := "")
 {
     return LLARS_WindMousePath(startX, startY, targetX, targetY, clientHwnd, failureDetail, "drag")
@@ -3275,7 +3278,7 @@ LLARS_DeveloperPathAntiAFKFinishSafe(hwnd, startX, startY, lastX, lastY, complet
 
 ; The main path already arrives at the planned final pixel. Do not send a
 ; redundant absolute cursor jump after it. When a real AHI position differs
-; by a few pixels or an intentional near miss is selected, approach the real
+; by a few pixels, approach the real
 ; target with small strictly forward correction steps and decreasing speed.
 ; If the pointer is unexpectedly far away, fail without sending a click.
 LLARS_WindMouseGentleSettle(targetX, targetY, runeScapeHwnd, runBound, duration, deadlineAt, ByRef failureDetail := "", ByRef sentPoints := 0)
@@ -3364,56 +3367,6 @@ LLARS_WindMouseGentleSettle(targetX, targetY, runeScapeHwnd, runBound, duration,
         LLARS_DeveloperPathPointSafe(position.x, position.y, runeScapeHwnd)
         LLARS_NaturalMovementRefreshEstimate()
     }
-    return true
-}
-
-; Deliberate near-miss selection for eligible longer movements. The pointer
-; moves to this point without clicking; the caller must complete a separate
-; short, direct correction and verify the exact real destination before input.
-; Rejected/unsafe miss points simply use the ordinary exact-target movement.
-LLARS_WindMouseChooseNearMiss(startX, startY, targetX, targetY, runeScapeHwnd, ByRef missX, ByRef missY)
-{
-    missX := targetX
-    missY := targetY
-    dx := targetX - startX
-    dy := targetY - startY
-    distance := Sqrt((dx * dx) + (dy * dy))
-    if (distance < 65 || LLARS_RandomUnit() >= 0.18)
-        return false
-    if !DllCall("IsWindow", "Ptr", runeScapeHwnd)
-        return false
-    VarSetCapacity(clientRect, 16, 0)
-    if !DllCall("GetClientRect", "Ptr", runeScapeHwnd, "Ptr", &clientRect)
-        return false
-    width := NumGet(clientRect, 8, "Int")
-    height := NumGet(clientRect, 12, "Int")
-    if (width < 2 || height < 2)
-        return false
-
-    forward := 2 + Floor(5 * LLARS_RandomUnit())
-    lateral := 6 + Floor(8 * LLARS_RandomUnit())
-    side := LLARS_RandomUnit() < 0.5 ? -1 : 1
-    unitX := dx / distance
-    unitY := dy / distance
-    candidateX := targetX + Round((unitX * forward) - (unitY * lateral * side))
-    candidateY := targetY + Round((unitY * forward) + (unitX * lateral * side))
-    offsetX := candidateX - targetX
-    offsetY := candidateY - targetY
-    offsetDistance := Sqrt((offsetX * offsetX) + (offsetY * offsetY))
-    if (offsetDistance < 4 || offsetDistance > 18)
-        return false
-    if (candidateX < 0 || candidateY < 0 || candidateX >= width || candidateY >= height)
-        return false
-    if !LLARS_AHI_ClientPointToScreen(candidateX, candidateY, runeScapeHwnd, screenX, screenY)
-        return false
-    SysGet, desktopLeft, 76
-    SysGet, desktopTop, 77
-    SysGet, desktopWidth, 78
-    SysGet, desktopHeight, 79
-    if (screenX < desktopLeft || screenY < desktopTop || screenX >= desktopLeft + desktopWidth || screenY >= desktopTop + desktopHeight)
-        return false
-    missX := candidateX
-    missY := candidateY
     return true
 }
 
@@ -4034,13 +3987,6 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
 	dx := x - startX
 	dy := y - startY
 	distance := Sqrt((dx * dx) + (dy * dy))
-	; A small percentage of eligible reaches stop briefly near the target.
-	; This remains movement-only until the correction reaches and verifies (x,y).
-	movementX := x
-	movementY := y
-	nearMiss := false
-	if (distance > 2 && recoveryAttempt = 0)
-		nearMiss := LLARS_WindMouseChooseNearMiss(startX, startY, x, y, runeScapeHwnd, movementX, movementY)
 	if (distance <= 2)
 	{
 		DllCall("QueryPerformanceFrequency", "Int64*", movementPerformanceFrequency)
@@ -4134,36 +4080,22 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
 
 	tuning := LLARS_ActiveMotion()
 	movementProfile := LLARS_TunedProfile(distance, tuning, targetWidth)
-	duration := movementProfile.duration
-    ; Planned travel duration is bounded separately from actual playback time.
-    ; Reserve time for final aiming and input delivery overhead.
-    nearMissPause := nearMiss ? LLARS_HumanRandomInt(25, 45, "NaturalClick.NearMissPause", 2) : 0
-    missDistance := nearMiss ? Sqrt(((x - movementX) ** 2) + ((y - movementY) ** 2)) : 0
-    correctionDuration := nearMiss ? Min(210, Max(90, Round(missDistance * 8 + 55))) : 0
-    travelDuration := nearMiss ? Max(75, duration - correctionDuration - nearMissPause - 45) : duration
-	; LLARS's own wind/attraction trajectory is the built-in movement.
-	; Reject an invalid trajectory before sending any cursor input.
-	trajectory := LLARS_WindMousePath(startX, startY, movementX, movementY, runeScapeHwnd, pathFailureReason, "point", tuning)
-	if !IsObject(trajectory)
-	{
-		if (pathFailureReason = "")
-			pathFailureReason := "Unknown path validation failure"
-		LLARS_DeveloperAction("Mouse movement could not start || From (" . startX . ", " . startY . ") toward (" . movementX . ", " . movementY . ") || Reason: " . pathFailureReason . " || No click sent")
-		return -2
-	}
-
-    travelDuration := LLARS_WindMouseFeasibleDuration(trajectory, distance, travelDuration, 2700)
-	DllCall("QueryPerformanceFrequency", "Int64*", movementPerformanceFrequency)
-	DllCall("QueryPerformanceCounter", "Int64*", movementStartCounter)
-	rawSteps := trajectory.points.Length() - 1
-    playbackDetail := ""
-    playbackPlan := LLARS_WindMouseSafePlaybackPlan(trajectory, distance, travelDuration, movementProfile.timingExponent, movementProfile.paceBlend, playbackDetail)
-    if !IsObject(playbackPlan)
+    trajectory := LLARS_WindMousePath(startX, startY, x, y, runeScapeHwnd, pathFailureReason, "point", tuning)
+    if !IsObject(trajectory)
     {
-        pathFailureReason := playbackDetail
-        LLARS_DeveloperAction("Mouse movement could not start || Unable to prepare a safe cursor path || Reason: " . pathFailureReason . " || No click sent")
+        LLARS_DeveloperAction("Mouse movement could not start || " . pathFailureReason . " || No click sent")
         return -2
     }
+    result := LLARS_ClickMovementPlan(trajectory,distance,movementProfile,tuning,recoveryAttempt=0,pathFailureReason)
+    if !IsObject(result)
+    {
+        LLARS_DeveloperAction("Mouse movement could not start || " . pathFailureReason . " || No click sent")
+        return -2
+    }
+    playbackPlan := result.plan
+    travelDuration := result.ms
+    DllCall("QueryPerformanceFrequency", "Int64*", movementPerformanceFrequency)
+    DllCall("QueryPerformanceCounter", "Int64*", movementStartCounter)
     steps := playbackPlan.slots
     startTime := LLARS_NowMS()
     previousX := startX
@@ -4172,7 +4104,7 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
     deliveredPoints := 0
     ; Allow extra playback time only while physical cursor movement continues.
     ; Keep a firm per-attempt maximum and exact-position click checks.
-    reserveMs := nearMissPause + correctionDuration + 65
+    reserveMs := 65
     playbackDeadline := LLARS_WindMouseTravelDeadline(travelDuration, steps, reserveMs)
     playbackMaxDeadline := LLARS_WindMouseProgressLimit(playbackDeadline, reserveMs)
     lastPhysicalProgressAt := startTime
@@ -4302,7 +4234,7 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
 	}
     ; Observe the actual endpoint before even attempting a small aim change.
     ; A changed cursor means a new verified path, never a blind correction.
-    if LLARS_WindMouseCursorInterrupted(runeScapeHwnd, movementX, movementY, 10)
+    if LLARS_WindMouseCursorInterrupted(runeScapeHwnd, x, y, 10)
     {
         LLARS_NaturalMovementTimingEnd()
         pathFailureReason := "Interference: Cursor moved at the end of the path"
@@ -4315,19 +4247,10 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
         LLARS_DeveloperAction("Mouse movement needs another try || The movement took too long to finish aiming safely || No click sent")
         return -4
     }
-    ; The last playback point is already movementX/movementY. A second
+    ; The last playback point is already the target. A second
     ; unconditional absolute move could make a visible end-of-path jolt.
     ; Only correct a measured physical displacement, never snap blindly.
-    if (nearMiss)
-    {
-        if !LLARS_NaturalClickRuneScapeGuard("RuneScape lost focus before aim correction", runeScapeHwnd)
-        {
-            LLARS_NaturalMovementTimingEnd()
-            return -1
-        }
-        Sleep, %nearMissPause%
-    }
-    settleDuration := nearMiss ? correctionDuration : 65
+    settleDuration := 65
     if !LLARS_WindMouseGentleSettle(x, y, runeScapeHwnd, runBound, settleDuration, startTime + 4450, settleFailure, settleSent)
     {
         LLARS_NaturalMovementTimingEnd()
@@ -4340,16 +4263,16 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
         LLARS_DeveloperAction("Mouse aim check failed || The cursor could not be safely aligned with its target || Reason: " . pathFailureReason . " || No click sent")
         return (InStr(pathFailureReason, "Interference:") = 1) ? -4 : -3
     }
-    if (nearMiss)
-        LLARS_DeveloperAction("Mouse aim adjusted || Reached a nearby point first, then lined up with the target using " . settleSent . (settleSent = 1 ? " small move" : " small moves") . " || No click during adjustment")
-    else if (settleSent > 0)
+    if (result.overshoot)
+        LLARS_DeveloperAction("Mouse aim adjusted || Overshoot correction completed at the target || " . Round(result.extent,1) . " px beyond target || No click during adjustment")
+    if (settleSent > 0)
         LLARS_DeveloperAction("Mouse aim adjusted || Cursor was slightly off target; aligned it using " . settleSent . (settleSent = 1 ? " small move" : " small moves") . " before clicking")
 
 	DllCall("QueryPerformanceCounter", "Int64*", movementEndCounter)
 	actualMovementElapsed := Round(((movementEndCounter - movementStartCounter) * 1000.0) / movementPerformanceFrequency)
 	LLARS_NaturalMovementTimingEnd()
 	moveTransport := IsFunc("LLARS_AHI_TransportName") ? LLARS_AHI_TransportName("mouse") : "Standard AutoHotkey"
-	LLARS_DeveloperAction("Mouse movement details || Sent " . deliveredPoints . " cursor updates along " . steps . " planned positions || Expected: " . Round(duration / 1000.0, 2) . " seconds || Took: " . Round(actualMovementElapsed / 1000.0, 2) . " seconds")
+	LLARS_DeveloperAction("Mouse movement details || Sent " . deliveredPoints . " cursor updates along " . steps . " planned positions || Expected: " . Round(travelDuration / 1000.0, 2) . " seconds || Took: " . Round(actualMovementElapsed / 1000.0, 2) . " seconds")
 	LLARS_DeveloperAction("Move || " . actualMovementElapsed . " ms || " . moveTransport . " || Cursor from (" . startX . ", " . startY . ") to (" . x . ", " . y . ")")
 	pause := LLARS_HumanTiming(42, 126, "NaturalClick.TargetDwell", 0.035, 135, 215)
 	Sleep, %pause%

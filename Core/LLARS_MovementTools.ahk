@@ -235,12 +235,13 @@ LLARS_StudioToolOpen(kind)
         for _,f in lab.fields
         {
             value := draft[f.key]
-            diff := value-100
-            LV_Add("",f.title,"100%",value . "%",problem="" ? active[f.key] . "%" : "Invalid",diff=0 ? "—" : (diff>0 ? "+" : "") . diff . " pp")
+            original := LLARS_MotionDefault(f), unit := LLARS_MotionUnit(f)
+            diff := value-original
+            LV_Add("",f.title,original . " " . unit,value . " " . unit,problem="" ? active[f.key] . " " . unit : "Invalid",diff=0 ? "—" : (diff>0 ? "+" : "") . diff . (unit="%" ? " pp" : " " . unit))
         }
         for i,w in [218,100,112,110,118]
             LV_ModifyCol(i,w)
-        Gui, StudioTool:Add, Text, x20 y454 w680 h24, pp = percentage-point difference from LLARS Original.
+        Gui, StudioTool:Add, Text, x20 y454 w680 h24, Change from Original in percentage points (pp), px or ms.
         name := LLARS_LabSavedProfileName(LLARS_LabGet("LabProfiles"))
         description := name!="" ? LLARS_StudioReadDescription(name) : ""
         Gui, StudioTool:Add, Edit, x20 y483 w680 h58 ReadOnly +VScroll, % name!="" ? name . ": " . (description!="" ? description : "No description saved.") : "No custom profile selected."
@@ -437,7 +438,7 @@ LLARS_StudioHistoryMove(direction)
     if IsObject(draft)
         LLARS_StudioHistoryRecord(draft)
     else if (direction="undo" && lab.historyCurrent!="")
-        return LLARS_LabSet(LLARS_MotionDecode(lab.historyCurrent,why),"Restored the last valid slider settings.",true)
+        return LLARS_LabSet(LLARS_MotionDecode(lab.historyCurrent,why),"Restored the last valid movement settings.",true)
     source := direction="undo" ? lab.undo : lab.redo
     dest := direction="undo" ? lab.redo : lab.undo
     if (!IsObject(source) || !source.Length())
@@ -445,7 +446,7 @@ LLARS_StudioHistoryMove(direction)
     raw := source.Pop()
     dest.Push(lab.historyCurrent)
     lab.historyCurrent := raw
-    LLARS_LabSet(LLARS_MotionDecode(raw,why),direction="undo" ? "Previous slider settings restored." : "Slider settings reapplied.",true)
+    LLARS_LabSet(LLARS_MotionDecode(raw,why),direction="undo" ? "Previous movement settings restored." : "Movement settings reapplied.",true)
 }
 
 LLARS_StudioResetCategory()
@@ -457,7 +458,7 @@ LLARS_StudioResetCategory()
         return
     LLARS_StudioHistoryRecord(p)
     for _,i in lab.pages[lab.page]
-        p[lab.fields[i].key] := 100
+        p[lab.fields[i].key] := LLARS_MotionDefault(lab.fields[i])
     LLARS_LabSet(p,lab.pageNames[lab.page] . " reset to LLARS Original.",true)
 }
 
@@ -593,7 +594,7 @@ LLARS_StudioDrawGraphs(dc,lab,w,h,top,active,current,elapsed)
     oldFont := DllCall("gdi32\SelectObject","Ptr",dc,"Ptr",font,"Ptr")
     DllCall("gdi32\SetTextColor","Ptr",dc,"UInt",0xF1DECC)
     range := LLARS_StudioGraphRange(lab)
-    layers := lab.run.layers
+    layers := LLARS_StudioDisplayRun(lab).layers
     ; Shared bounds for every visible comparison, even when durations differ.
     for slot,key in keys
     {
@@ -714,6 +715,21 @@ LLARS_StudioDrawGraphs(dc,lab,w,h,top,active,current,elapsed)
                     DllCall("gdi32\Ellipse","Ptr",dc,"Int",finishX-3,"Int",finishY-3,"Int",finishX+4,"Int",finishY+4)
                     DllCall("gdi32\SelectObject","Ptr",dc,"Ptr",oldBrush)
                 }
+                if (sample.correctionStart && IsObject(lab.exampleRun))
+                {
+                    turn := (sample.correctionStart-1)*fraction/(len-1)
+                    if (turn>=g.low && turn<=g.high)
+                    {
+                        tx := LLARS_StudioGraphX(g,turn)
+                        mark := LLARS_LabPen(dc,0x62DBFF,1)
+                        Loop, % Ceil(g.h/8)
+                        {
+                            ty := g.y+(A_Index-1)*8
+                            LLARS_LabLine(dc,tx,ty,tx,Min(g.y+g.h,ty+4))
+                        }
+                        LLARS_LabOff(dc,mark)
+                    }
+                }
                 marker := g.percent ? Min(1,elapsed/sample.ms) : elapsed/current.ms
                 if (marker>=g.low && marker<=g.high)
                 {
@@ -810,10 +826,11 @@ LLARS_StudioGraphSeek(lab,x,y)
     f := g.low+(g.high-g.low)*(x-g.x)/g.w
     duration := g.percent ? g.source[1].sample.ms : g.duration
     elapsed := Min(g.duration,Max(0,f*duration))
-    if (g.active<lab.run.rows.Length() && elapsed>=g.duration)
+    run := LLARS_StudioDisplayRun(lab)
+    if (g.active<run.rows.Length() && elapsed>=g.duration)
         elapsed := Max(0,g.duration-0.01)
     LLARS_LabTransport("pause")
-    lab.pos := lab.run.rows[g.active].start+elapsed
+    lab.pos := run.rows[g.active].start+elapsed
     LLARS_LabPaint()
     return true
 }

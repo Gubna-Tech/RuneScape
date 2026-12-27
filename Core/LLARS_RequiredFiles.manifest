@@ -69,6 +69,9 @@ required	Assets/UI/header_owl.png
 required	Assets/UI/header_lotus.png
 required	Assets/UI/header_mushrooms.png
 required	Assets/UI/header_forest_naturescape.png
+required	Assets/UI/header_watercolor.png
+required	Assets/UI/header_pointillism.png
+required	Assets/UI/header_artisan_mosaic.png
 required	Assets/UI/panel.png
 required	Assets/UI/panel_516x295.png
 required	Assets/UI/panel_516x43.png
@@ -231,7 +234,6 @@ required	Scripts - Menu Entry Swapper/Wine Maker/Wine Maker.ahk
 required	Core/LLARS_TimerSetup.ahk
 required	Documentation/AI Script Authoring Reference.pdf
 required	Documentation/LLARS - Script Creator & Framework Guide.pdf
-required	Documentation/LLARS - Script Creator Library.pdf
 required	Documentation/LLARS - Setup Guide.pdf
 required	Documentation/Script Instructions/Scripts - Menu Entry Swapper/Amulet Stringer/Amulet Stringer.txt
 required	Documentation/Script Instructions/Scripts - Menu Entry Swapper/Armour Crafter/Armour Crafter.txt

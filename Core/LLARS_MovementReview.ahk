@@ -50,7 +50,7 @@ LLARS_ReviewOpen()
     Gui, StudioReview:Font, % LLARS_ThemeFont("s" . body . " Norm c24324A"), Segoe UI
     Gui, StudioReview:Add, DropDownList, x20 y109 w240 r8 AltSubmit Choose1 vReviewTest gStudioReviewTestChange, %choices%
     Gui, StudioReview:Add, DropDownList, x274 y109 w151 r8 AltSubmit vReviewPath gStudioReviewChange, Path 1
-    Gui, StudioReview:Add, DropDownList, x439 y109 w181 r2 AltSubmit Choose1 vReviewScale gStudioReviewChange, Fit to view|Actual pixels (1:1)
+    Gui, StudioReview:Add, DropDownList, x439 y109 w181 r3 AltSubmit Choose1 vReviewScale gStudioReviewChange, Fit to view|Actual pixels (1:1)|Target detail
     Gui, StudioReview:Add, DropDownList, x640 y109 w260 r3 AltSubmit Choose1 vReviewColor gStudioReviewChange, Test color|Speed|Acceleration / deceleration
     Gui, StudioReview:Add, Picture, % "x20 y148 w600 h" . state.h . " hwndreviewCanvas gStudioReviewPick"
     state.canvas := reviewCanvas
@@ -110,7 +110,7 @@ LLARS_ReviewTestChange(initial := 1)
         return
     choices := "|"
     Loop, % test.count
-        choices .= (A_Index=1 ? "" : "|") . "Path " . A_Index
+        choices .= (A_Index=1 ? "" : "|") . "Path " . A_Index . (test.paths[A_Index].overshoot ? " • return" : "")
     GuiControl, StudioReview:, ReviewPath, %choices%
     GuiControl, StudioReview:Choose, ReviewPath, % Max(1,Min(initial,test.count))
     state.testIndex := 0
@@ -276,7 +276,7 @@ LLARS_ReviewSliderRect(dc,l,t,r,b,rgb)
     DllCall("user32\FillRect","Ptr",dc,"Ptr",&rect,"Ptr",LLARS_ThemeSolidBrush(rgb))
 }
 
-LLARS_ReviewTransform(sample,w,h,actual,zoom,panX,panY)
+LLARS_ReviewTransform(sample,w,h,actual,zoom,panX,panY,targetDetail := false)
 {
     points := sample.pts
     minX := maxX := points[1].x
@@ -289,6 +289,12 @@ LLARS_ReviewTransform(sample,w,h,actual,zoom,panX,panY)
         maxY := Max(maxY,pt.y)
     }
     plotH := h-28
+    if targetDetail
+    {
+        last := points[points.Length()]
+        minX := last.x-40, maxX := last.x+40
+        minY := last.y-30, maxY := last.y+30
+    }
     spanX := Max(1,maxX-minX)
     spanY := Max(1,maxY-minY)
     scale := actual ? 1.0 : Min((w-64)/spanX,(plotH-64)/spanY)*zoom/100.0
@@ -360,11 +366,12 @@ LLARS_ReviewPaint()
     state.actual := actual
     state.panX := panX
     state.panY := panY
-    state.project := LLARS_ReviewTransform(sample,state.w,state.h,actual,zoom,panX,panY)
+    state.targetDetail := scaleMode=3
+    state.project := LLARS_ReviewTransform(sample,state.w,state.h,actual,zoom,panX,panY,state.targetDetail)
     state.paintedSample := index
     point := sample.pts[index]
     readout := "Sample " . index . " / " . sample.pts.Length() . "     Time " . Round(sample.ms*(index-1)/(sample.pts.Length()-1),1) . " ms     (" . point.x . ", " . point.y . ") px"
-    readout .= "`nSpeed " . Round(sample.v[index],1) . " px/s     Acceleration " . Round(sample.a[index],1) . " px/s²"
+    readout .= "`nSpeed " . Round(sample.v[index],1) . " px/s  /  Accel " . Round(sample.a[index],1) . " px/s²" . (sample.overshoot ? "  /  Return +" . Round(sample.extent,1) . " px" : "  /  Direct")
     GuiControl, StudioReview:, ReviewReadout, %readout%
     screen := DllCall("GetDC","Ptr",0,"Ptr")
     dc := DllCall("gdi32\CreateCompatibleDC","Ptr",screen,"Ptr")
@@ -478,6 +485,8 @@ LLARS_ReviewDraw(dc,state,test,sample,index,color,reference,grid,arrows)
     }
     LLARS_StudioPoint(dc,pts[1].x,pts[1].y,6,false)
     LLARS_StudioPoint(dc,pts[n].x,pts[n].y,6,true)
+    if (sample.apex)
+        LLARS_StudioReturnMarker(dc,pts[sample.apex].x,pts[sample.apex].y)
     pt := pts[index]
     marker := LLARS_LabPen(dc,0xFFFFFF,2)
     LLARS_LabLine(dc,pt.x-8,pt.y,pt.x+8,pt.y)
@@ -643,15 +652,15 @@ LLARS_ReviewTick()
         old := state.project
         if (IsObject(old) && IsObject(state.sample))
         {
-            center := LLARS_ReviewTransform(state.sample,state.w,state.h,false,100,1000,1000)
+            center := LLARS_ReviewTransform(state.sample,state.w,state.h,false,100,1000,1000,state.targetDetail)
             initial := state.actual ? old.scale/center.scale*100 : state.zoom
             zoom := Max(5,Min(1600,Round(initial*1.18**(w.delta/120.0))))
-            next := LLARS_ReviewTransform(state.sample,state.w,state.h,false,zoom,1000,1000)
+            next := LLARS_ReviewTransform(state.sample,state.w,state.h,false,zoom,1000,1000,state.targetDetail)
             targetX := w.x-(w.x-old.ox)/old.scale*next.scale
             targetY := w.y-(w.y-old.oy)/old.scale*next.scale
             panX := Max(0,Min(2000,Round(1000+1000*(next.ox-targetX)/next.rangeX)))
             panY := Max(0,Min(2000,Round(1000+1000*(next.oy-targetY)/next.rangeY)))
-            GuiControl, StudioReview:Choose, ReviewScale, 1
+            GuiControl, StudioReview:Choose, ReviewScale, % state.targetDetail ? 3 : 1
             GuiControl, StudioReview:, ReviewZoom, %zoom%
             GuiControl, StudioReview:, ReviewPanX, %panX%
             GuiControl, StudioReview:, ReviewPanY, %panY%
@@ -800,7 +809,7 @@ LLARS_ValidationInspect(sample,test)
     lastLength := 0
     lastX := 0
     lastY := 0
-    for _,pt in pts
+    for index,pt in pts
     {
         if (!IsObject(pt) || !LLARS_ReviewNumber(pt.x) || !LLARS_ReviewNumber(pt.y) || pt.x!=Round(pt.x) || pt.y!=Round(pt.y))
         {
@@ -844,6 +853,30 @@ LLARS_ValidationInspect(sample,test)
         e.Push(outside . " samples outside " . (test.simW ? "simulated viewport" : "preview bounds"))
     if (result.step>result.limit+0.000001)
         e.Push("Maximum cursor step exceeds planner limit")
+    if (sample.overshoot && !bad && distance>=3)
+    {
+        if (!sample.eligible || !sample.selected || sample.correctionStart<2 || sample.apex<=sample.correctionStart || sample.apex>=n)
+            e.Push("Invalid overshoot return metadata")
+        else
+        {
+            peakPoint := pts[sample.apex]
+            forward := ((peakPoint.x-c[3])*(c[3]-c[1])+(peakPoint.y-c[4])*(c[4]-c[2]))/distance
+            farthest := forward
+            for _,point in pts
+                farthest := Max(farthest,((point.x-c[3])*(c[3]-c[1])+(point.y-c[4])*(c[4]-c[2]))/distance)
+            if (forward<2 || Abs(farthest-sample.extent)>0.00001 || Abs(forward-farthest)>0.00001)
+                e.Push("Overshoot extent does not match its samples")
+            Loop, % n-sample.correctionStart+1
+            {
+                i := sample.correctionStart+A_Index-1
+                if (Sqrt((pts[i].x-pts[i-1].x)**2+(pts[i].y-pts[i-1].y)**2)>4.5)
+                {
+                    e.Push("Overshoot return exceeds final step limit")
+                    break
+                }
+            }
+        }
+    }
     if (result.turns)
         w.Push(result.turns . " abrupt turn(s) of 90 degrees or more")
     return result
@@ -1033,7 +1066,7 @@ LLARS_ExportCSVRow(fields)
 
 LLARS_ExportCSV(layers)
 {
-    out := LLARS_ExportCSVRow(["test","direction","seed","viewport_width_px","viewport_height_px","path","start_x_px","start_y_px","end_x_px","end_y_px","duration_ms","direct_distance_px","travel_distance_px","efficiency_percent","average_speed_px_s","peak_speed_px_s","maximum_deviation_px","peak_acceleration_px_s2","turns_30deg","max_step_px","step_limit_px","validation"])
+    out := LLARS_ExportCSVRow(["test","direction","seed","viewport_width_px","viewport_height_px","path","start_x_px","start_y_px","end_x_px","end_y_px","duration_ms","direct_distance_px","travel_distance_px","efficiency_percent","average_speed_px_s","peak_speed_px_s","maximum_deviation_px","peak_acceleration_px_s2","turns_30deg","max_step_px","step_limit_px","validation","overshoot_eligible","overshoot_selected","overshoot_completed","overshoot_forward_px"])
     for _,test in layers
     {
         for i,sample in test.paths
@@ -1043,7 +1076,7 @@ LLARS_ExportCSV(layers)
             out .= LLARS_ExportCSVRow([test.name,test.mode,test.seed,test.simW,test.simH,i,c[1],c[2],c[3],c[4],sample.ms
                 ,Round(sample.distance,4),Round(sample.length,4),Round(Min(100,100*sample.distance/Max(0.00001,sample.length)),4)
                 ,sample.ms>0 ? Round(1000*sample.length/sample.ms,4) : "N/A",Round(sample.maxV,4),Round(sample.peak,4),Round(sample.maxA,4)
-                ,LLARS_AnalysisTurns(sample.pts),Round(check.step,4),Round(check.limit,4),check.errors.Length() ? "Error" : check.warnings.Length() ? "Advisory" : "Pass"])
+                ,LLARS_AnalysisTurns(sample.pts),Round(check.step,4),Round(check.limit,4),check.errors.Length() ? "Error" : check.warnings.Length() ? "Advisory" : "Pass",sample.eligible+0,sample.selected+0,sample.overshoot+0,Round(sample.extent,4)])
         }
     }
     return out
@@ -1078,7 +1111,7 @@ LLARS_ExportJsonArray(values)
 LLARS_ExportJSON(layers)
 {
     q := Chr(34)
-    out := "{" . q . "schema" . q . ":1," . q . "application" . q . ":" . LLARS_ExportJsonString("LLARS Movement Studio " . LLARS_GetVersion())
+    out := "{" . q . "schema" . q . ":2," . q . "application" . q . ":" . LLARS_ExportJsonString("LLARS Movement Studio " . LLARS_GetVersion())
     out .= "," . q . "sample_columns" . q . ":[" . LLARS_ExportJsonString("time_ms") . "," . LLARS_ExportJsonString("x_px") . "," . LLARS_ExportJsonString("y_px") . "," . LLARS_ExportJsonString("speed_px_s") . "," . LLARS_ExportJsonString("acceleration_px_s2") . "]," . q . "tests" . q . ":["
     for k,test in layers
     {
@@ -1089,7 +1122,11 @@ LLARS_ExportJSON(layers)
         out .= "," . q . "simulated_viewport_px" . q . ":" . (test.simW ? LLARS_ExportJsonArray([test.simW,test.simH]) : "null")
         out .= "," . q . "settings_percent" . q . ":{"
         for j,field in LLARS_MotionFields()
-            out .= (j=1 ? "" : ",") . LLARS_ExportJsonString(field.key) . ":" . test.settings[field.key]
+            if (j<=11)
+                out .= (j=1 ? "" : ",") . q . field.key . q . ":" . test.settings[field.key]
+        out .= "}," . q . "overshoot_settings" . q . ":{" . q . "chance_percent" . q . ":" . test.settings.overshootChance
+            . "," . q . "reach_px" . q . ":" . test.settings.overshootReach . "," . q . "turn_width_px" . q . ":" . test.settings.overshootWidth
+            . "," . q . "extra_time_ms" . q . ":" . test.settings.overshootTime
         out .= "}," . q . "paths" . q . ":["
         for i,sample in test.paths
         {
@@ -1099,6 +1136,10 @@ LLARS_ExportJSON(layers)
             out .= "," . q . "travel_distance_px" . q . ":" . LLARS_ExportJsonNumber(sample.length)
             out .= "," . q . "maximum_deviation_px" . q . ":" . LLARS_ExportJsonNumber(sample.peak)
             out .= "," . q . "step_limit_px" . q . ":" . LLARS_ExportJsonNumber(sample.maxJump)
+            out .= "," . q . "overshoot_eligible" . q . ":" . (sample.eligible ? "true" : "false")
+            . "," . q . "overshoot_selected" . q . ":" . (sample.selected ? "true" : "false")
+            . "," . q . "overshoot_completed" . q . ":" . (sample.overshoot ? "true" : "false")
+            . "," . q . "overshoot_forward_px" . q . ":" . LLARS_ExportJsonNumber(sample.extent)
             out .= "," . q . "samples" . q . ":["
             len := sample.pts.Length()
             series := ""
@@ -1135,7 +1176,7 @@ LLARS_ExportMarkdown(layers)
         }
         out .= "`n| Setting | Value |`n|---|---:|`n"
         for _,field in LLARS_MotionFields()
-            out .= "| " . field.title . " | " . test.settings[field.key] . "% |`n"
+            out .= "| " . field.title . " | " . test.settings[field.key] . " " . LLARS_MotionUnit(field) . " |`n"
         out .= "`n"
     }
     return out

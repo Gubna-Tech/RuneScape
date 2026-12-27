@@ -87,11 +87,11 @@ Use scripts with the appropriate game version and understand the risks and respo
 
 ## LLARS Documentation
 
-The searchable, offline **Help Center**, available under **Settings > Help Center** in the Launcher, covers setup, troubleshooting, script guides, Creator API references, Movement Studio, and other LLARS features.
+The searchable, offline **Help Center**, available under **Settings > Help Center** in the Launcher, is the primary reference for setup, troubleshooting, script guides, Creator API references, Movement Studio, and other LLARS features.
 
 ### Setup Guide
 
-Start with the **[LLARS - Setup Guide](Documentation/LLARS%20-%20Setup%20Guide.pdf)**. It covers:
+For a short introduction, read **[LLARS - Setup Guide](Documentation/LLARS%20-%20Setup%20Guide.pdf)**, then continue with Help Center. It covers:
 
 - Installing LLARS and configuring your scripts
 - Hotkeys, coordinates, colors, timers, and Check Setup
@@ -100,10 +100,9 @@ Start with the **[LLARS - Setup Guide](Documentation/LLARS%20-%20Setup%20Guide.p
 
 ### Script Creator Documentation
 
-These guides cover the LLARS v2 framework, Creator API, reusable components, templates, and practical code examples:
+Use Help Center for Creator Studio, the searchable Creator API catalog, and practical script authoring recipes. For an optional framework overview, see:
 
 - **[LLARS - Script Creator & Framework Guide](Documentation/LLARS%20-%20Script%20Creator%20%26%20Framework%20Guide.pdf)**
-- **[LLARS - Script Creator Library](Documentation/LLARS%20-%20Script%20Creator%20Library.pdf)**
 
 Open **Create a Script** in the Launcher to access Creator Studio and build routines using the guided script builder.
 
