@@ -4,8 +4,8 @@ LLARS is an automation framework for RuneScape3 (RS3). Before running any script
 
 ## Before You Run a Script
 
-1. **Read the Setup Guide**  
-   Read the [LLARS - Setup Guide](LLARS%20-%20Setup%20Guide.pdf) before setting up or running LLARS. It explains the framework, GUI, hotkeys, coordinates, colors, timers, RunCount settings, and normal script operation.
+1. **Start with Help Center**  
+   In the Launcher, open **Settings > Help Center** before setting up or running LLARS. Follow the installation and first-run articles, then use the searchable setup and troubleshooting guides. The [LLARS - Setup Guide](LLARS%20-%20Setup%20Guide.pdf) is an optional introduction.
 
 2. **Follow the Script Instructions**  
    Open **Instructions** on the script's idle LLARS window. Read **Before You Start**, follow the numbered actions, and use the available Setup editors. Each script variant can have different requirements. Open a `Config.ini` file only when the guide or an advanced setting specifically requires it.
@@ -40,7 +40,7 @@ LLARS is an automation framework for RuneScape3 (RS3). Before running any script
 
 LLARS does not provide a guarantee against account penalties, detection, game changes, configuration errors, or other consequences of automation. Use the framework responsibly, keep your configuration current, and make informed decisions about when and where you run scripts.
 
-For general setup information, return to the [README](../README.md) or read the [LLARS - Setup Guide](LLARS%20-%20Setup%20Guide.pdf).
+For general setup information, open **Settings > Help Center** in the Launcher. See the [README](../README.md) for an overview or the [LLARS - Setup Guide](LLARS%20-%20Setup%20Guide.pdf) for a brief introduction.
 
 ---
 
