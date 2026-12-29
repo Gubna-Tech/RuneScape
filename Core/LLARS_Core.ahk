@@ -9,15 +9,25 @@ global LLARS_DISABLE_SCRIPT_CONFIG
 ; |     CORE FUNCTIONS     -     CORE FUNCTIONS                  |
 ; ================================================================
 ; Allows LLARS borderless GUI windows to be dragged with the mouse.
-WM_LBUTTONDOWN() {
-	global LLARS_CHECKPOS_DISABLED
-
-	If (A_Gui)
-	{
-		if GetKeyState("Ctrl", "P")
-			LLARS_CHECKPOS_DISABLED := true
-		PostMessage, 0xA1, 2
-	}
+WM_LBUTTONDOWN(wParam := 0, lParam := 0, msg := 0, hwnd := 0) {
+    global LLARS_CHECKPOS_DISABLED
+    if (!A_Gui || !hwnd)
+        return
+    root := DllCall("GetAncestor","Ptr",hwnd,"UInt",2,"Ptr")
+    if (!root || (DllCall("GetWindowLongW","Ptr",root,"Int",-16,"UInt") & 0xC00000)=0xC00000)
+        return
+    if (hwnd!=root)
+    {
+        ; Clickable Static controls have SS_NOTIFY. Leave those, buttons,
+        ; input fields and all other interactive controls to their handlers.
+        VarSetCapacity(className,64,0)
+        DllCall("GetClassNameW","Ptr",hwnd,"Ptr",&className,"Int",32)
+        if (StrGet(&className,"UTF-16")!="Static" || (DllCall("GetWindowLongW","Ptr",hwnd,"Int",-16,"UInt") & 0x100))
+            return
+    }
+    if GetKeyState("Ctrl","P")
+        LLARS_CHECKPOS_DISABLED := true
+    PostMessage, 0xA1, 2,,, ahk_id %root%
 }
 
 ; Restores normal CheckPOS protection after a Ctrl+drag move completes.
@@ -3210,24 +3220,22 @@ LLARS_WindMouseStartWhenQuiet(runeScapeHwnd, runBound := false, prioritizeAction
 ; The observer cannot affect any movement return value or input transport.
 LLARS_DeveloperPathBeginSafe(hwnd, x, y)
 {
-    global LLARS_DeveloperTrailEnabled, DeveloperGuiHwnd
     static callback := ""
-    if (!LLARS_DeveloperTrailEnabled || !DeveloperGuiHwnd)
-        return
     if !IsObject(callback)
     {
         if (!IsFunc("LLARS_DeveloperTrailBegin"))
-            return
+            return ""
         callback := Func("LLARS_DeveloperTrailBegin")
     }
-    try callback.Call(hwnd, x, y)
+    try return callback.Call(hwnd, x, y)
+    catch
+        return ""
 }
 
-LLARS_DeveloperPathPointSafe(x, y, hwnd)
+LLARS_DeveloperPathPointSafe(trace, x, y, hwnd)
 {
-    global LLARS_DeveloperTrailEnabled, DeveloperGuiHwnd
     static callback := ""
-    if (!LLARS_DeveloperTrailEnabled || !DeveloperGuiHwnd)
+    if !IsObject(trace)
         return
     if !IsObject(callback)
     {
@@ -3235,16 +3243,14 @@ LLARS_DeveloperPathPointSafe(x, y, hwnd)
             return
         callback := Func("LLARS_DeveloperTrailPoint")
     }
-    try callback.Call(x, y, hwnd)
+    try callback.Call(trace, x, y, hwnd)
 }
 
-; Draw a read-only mouse path only AFTER a complete, verified movement.
-; The shared Launcher can load Core without Labels, so always call dynamically.
-LLARS_DeveloperPathCommitSafe(hwnd)
+; Commit dispatched movement independently of the subsequent click result.
+LLARS_DeveloperPathCommitSafe(hwnd, trace, partial := false)
 {
-    global LLARS_DeveloperTrailEnabled, DeveloperGuiHwnd
     static callback := ""
-    if (!LLARS_DeveloperTrailEnabled || !DeveloperGuiHwnd)
+    if !IsObject(trace)
         return
     if !IsObject(callback)
     {
@@ -3252,28 +3258,7 @@ LLARS_DeveloperPathCommitSafe(hwnd)
             return
         callback := Func("LLARS_DeveloperTrailCommit")
     }
-    try callback.Call(hwnd)
-}
-
-; Anti-AFK has no click. A movement may have already sent numerous successful
-; transport points before the final progress/focus/settle guard rejects it.
-; Show those points as a PARTIAL path instead of silently discarding them.
-; The optional Labels callback cannot change movement success or retries.
-LLARS_DeveloperPathAntiAFKFinishSafe(hwnd, startX, startY, lastX, lastY, completed)
-{
-    global LLARS_DeveloperTrailEnabled, DeveloperGuiHwnd
-    static callback := ""
-    if (!LLARS_DeveloperTrailEnabled || !DeveloperGuiHwnd)
-        return
-    if !IsObject(callback)
-    {
-        if (!IsFunc("LLARS_DeveloperTrailFinishAntiAFK"))
-            return
-        callback := Func("LLARS_DeveloperTrailFinishAntiAFK")
-    }
-    try callback.Call(hwnd, startX, startY, lastX, lastY, completed)
-    catch e
-        LLARS_DeveloperAction("Mouse path overlay || Anti-AFK trace callback failed || " . e.Message)
+    try callback.Call(hwnd, trace, partial)
 }
 
 ; The main path already arrives at the planned final pixel. Do not send a
@@ -3281,7 +3266,7 @@ LLARS_DeveloperPathAntiAFKFinishSafe(hwnd, startX, startY, lastX, lastY, complet
 ; by a few pixels, approach the real
 ; target with small strictly forward correction steps and decreasing speed.
 ; If the pointer is unexpectedly far away, fail without sending a click.
-LLARS_WindMouseGentleSettle(targetX, targetY, runeScapeHwnd, runBound, duration, deadlineAt, ByRef failureDetail := "", ByRef sentPoints := 0)
+LLARS_WindMouseGentleSettle(targetX, targetY, runeScapeHwnd, runBound, duration, deadlineAt, ByRef failureDetail := "", ByRef sentPoints := 0, trace := "")
 {
     failureDetail := ""
     sentPoints := 0
@@ -3358,13 +3343,13 @@ LLARS_WindMouseGentleSettle(targetX, targetY, runeScapeHwnd, runBound, duration,
             return false
         }
         position := positions[A_Index]
-        if !LLARS_InputMouseMove(position.x, position.y, 0, runeScapeHwnd)
+        if !LLARS_InputMouseMove(position.x, position.y, 0, runeScapeHwnd, false)
         {
             failureDetail := "AHI could not deliver a terminal correction point"
             return false
         }
         sentPoints++
-        LLARS_DeveloperPathPointSafe(position.x, position.y, runeScapeHwnd)
+        LLARS_DeveloperPathPointSafe(trace, position.x, position.y, runeScapeHwnd)
         LLARS_NaturalMovementRefreshEstimate()
     }
     return true
@@ -3530,12 +3515,14 @@ LLARS_VerifiedClickPrepareCapture()
     return result
 }
 
-LLARS_VerifiedClickFinishCapture(wasHidden)
+LLARS_VerifiedClickFinishCapture(ByRef wasHidden)
 {
-    if (wasHidden != 1 || !IsFunc("LLARS_DeveloperTrailResumeAfterCapture"))
+    previous := wasHidden
+    wasHidden := 0
+    if (previous != 1 || !IsFunc("LLARS_DeveloperTrailResumeAfterCapture"))
         return
     callback := Func("LLARS_DeveloperTrailResumeAfterCapture")
-    try callback.Call(wasHidden)
+    try callback.Call(previous)
 }
 
 LLARS_WaitForRedClickConfirmation(centerX, centerY, runeScapeHwnd, baselineMask := 0, timeoutMs := 520)
@@ -3987,18 +3974,21 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
 	dx := x - startX
 	dy := y - startY
 	distance := Sqrt((dx * dx) + (dy * dy))
+	trace := "", pathComplete := false, overlayHidden := 0
+	try
+	{
 	if (distance <= 2)
 	{
 		DllCall("QueryPerformanceFrequency", "Int64*", movementPerformanceFrequency)
 		DllCall("QueryPerformanceCounter", "Int64*", movementStartCounter)
-		if !LLARS_InputMouseMove(x, y, 0, runeScapeHwnd)
+		trace := LLARS_DeveloperPathBeginSafe(runeScapeHwnd, startX, startY)
+		if !LLARS_InputMouseMove(x, y, 0, runeScapeHwnd, false)
 			return -1
+		LLARS_DeveloperPathPointSafe(trace, x, y, runeScapeHwnd)
 		DllCall("QueryPerformanceCounter", "Int64*", movementEndCounter)
 		actualMovementElapsed := Round(((movementEndCounter - movementStartCounter) * 1000.0) / movementPerformanceFrequency)
 		moveTransport := IsFunc("LLARS_AHI_TransportName") ? LLARS_AHI_TransportName("mouse") : "Standard AutoHotkey"
 		LLARS_DeveloperAction("Move || " . actualMovementElapsed . " ms || " . moveTransport . " || Cursor from (" . startX . ", " . startY . ") to (" . x . ", " . y . ")")
-		LLARS_DeveloperPathBeginSafe(runeScapeHwnd, startX, startY)
-		LLARS_DeveloperPathPointSafe(x, y, runeScapeHwnd)
 		pause := LLARS_HumanTiming(42, 126, "NaturalClick.TargetDwell", 0.035, 135, 215)
 		Sleep, %pause%
 		if (!LLARS_NaturalClickRuneScapeGuard("RuneScape lost focus before NaturalClick verification", runeScapeHwnd))
@@ -4008,6 +3998,7 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
             pathFailureReason := "Interference: Cursor moved before the click"
             return -4
         }
+		pathComplete := true
 		if (!LLARS_NaturalClickRuneScapeGuard("RuneScape lost focus immediately before NaturalClick", runeScapeHwnd))
 			return -1
 		if !LLARS_AHI_VerifyCursorClientPoint(runeScapeHwnd, x, y)
@@ -4069,15 +4060,16 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
 					LLARS_DeveloperAction("RedClick Verification Failed || " . coordinateSection . " || (" . x . ", " . y . ") || Retry requested")
 					return 0
 				}
+				LLARS_DeveloperPathCommitSafe(runeScapeHwnd, trace, !pathComplete)
 				LLARS_AbortRunForMisclick(x, y, coordinateSection)
 				Exit
 			}
 		}
 		LLARS_DeveloperNaturalClick(x, y, button, coordinateSection)
-		LLARS_DeveloperPathCommitSafe(runeScapeHwnd)
 		return true
 	}
 
+	planStarted := LLARS_NowMS()
 	tuning := LLARS_ActiveMotion()
 	movementProfile := LLARS_TunedProfile(distance, tuning, targetWidth)
     trajectory := LLARS_WindMousePath(startX, startY, x, y, runeScapeHwnd, pathFailureReason, "point", tuning)
@@ -4093,6 +4085,7 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
         return -2
     }
     playbackPlan := result.plan
+    LLARS_DeveloperAction("Mouse plan || " . (result.overshoot ? "Correction / " . LLARS_OvershootShapeName(result.returnShape) : "Direct") . " || Distance: " . Round(distance) . " px || Positions: " . playbackPlan.slots . " || Planned: " . result.ms . " ms || Planning: " . (LLARS_NowMS()-planStarted) . " ms")
     travelDuration := result.ms
     DllCall("QueryPerformanceFrequency", "Int64*", movementPerformanceFrequency)
     DllCall("QueryPerformanceCounter", "Int64*", movementStartCounter)
@@ -4102,6 +4095,7 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
     previousY := startY
     lastMouseDispatchAt := 0
     deliveredPoints := 0
+    dispatchTotal := 0, dispatchPeak := 0
     ; Allow extra playback time only while physical cursor movement continues.
     ; Keep a firm per-attempt maximum and exact-position click checks.
     reserveMs := 65
@@ -4113,7 +4107,7 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
     extensionAnnounced := false
     movementResult := 1
     LLARS_NaturalMovementTimingBegin()
-    LLARS_DeveloperPathBeginSafe(runeScapeHwnd, startX, startY)
+    trace := LLARS_DeveloperPathBeginSafe(runeScapeHwnd, startX, startY)
     Loop, %steps%
     {
         if (!LLARS_NaturalClickRuneScapeGuard("RuneScape lost focus during NaturalClick movement", runeScapeHwnd))
@@ -4196,7 +4190,8 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
                     Sleep, %dispatchWait%
                 }
             }
-            if !LLARS_InputMouseMove(currentX, currentY, 0, runeScapeHwnd)
+            dispatchStarted := LLARS_NowMS()
+            if !LLARS_InputMouseMove(currentX, currentY, 0, runeScapeHwnd, false)
             {
                 movementResult := -1
                 break
@@ -4204,13 +4199,16 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
             previousX := currentX
             previousY := currentY
             lastMouseDispatchAt := LLARS_NowMS()
+            dispatchElapsed := lastMouseDispatchAt-dispatchStarted
+            dispatchTotal += dispatchElapsed, dispatchPeak := Max(dispatchPeak,dispatchElapsed)
             deliveredPoints++
             ; Developer overlay only; never changes the delivery result.
-            LLARS_DeveloperPathPointSafe(currentX, currentY, runeScapeHwnd)
+            LLARS_DeveloperPathPointSafe(trace, currentX, currentY, runeScapeHwnd)
         }
         LLARS_NaturalMovementRefreshEstimate()
     }
 
+    LLARS_DeveloperAction("Mouse playback cost || Successful dispatch total: " . dispatchTotal . " ms || Peak: " . dispatchPeak . " ms || Updates: " . deliveredPoints)
     if (movementResult = -4 && InStr(pathFailureReason, "Playback:") = 1)
         LLARS_DeveloperAction("Mouse movement needs another try || " . SubStr(pathFailureReason, 11) . " || Sent " . deliveredPoints . " cursor updates along " . steps . " planned positions || Took " . Round((LLARS_NowMS() - startTime) / 1000.0, 2) . " seconds || Maximum while moving: " . Round(playbackMaxDeadline / 1000.0, 2) . " seconds || No click sent")
 	if (movementResult != 1)
@@ -4251,7 +4249,7 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
     ; unconditional absolute move could make a visible end-of-path jolt.
     ; Only correct a measured physical displacement, never snap blindly.
     settleDuration := 65
-    if !LLARS_WindMouseGentleSettle(x, y, runeScapeHwnd, runBound, settleDuration, startTime + 4450, settleFailure, settleSent)
+    if !LLARS_WindMouseGentleSettle(x, y, runeScapeHwnd, runBound, settleDuration, startTime + 4450, settleFailure, settleSent, trace)
     {
         LLARS_NaturalMovementTimingEnd()
         if (settleFailure = "Physical cursor moved too far from the intended destination")
@@ -4283,6 +4281,7 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
         pathFailureReason := "Interference: Cursor moved during the final click check"
         return -4
     }
+	pathComplete := true
 	if (!LLARS_NaturalClickRuneScapeGuard("RuneScape lost focus immediately before NaturalClick", runeScapeHwnd))
 		return -1
 	if !LLARS_AHI_VerifyCursorClientPoint(runeScapeHwnd, x, y)
@@ -4343,13 +4342,19 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
 				LLARS_DeveloperAction("RedClick Verification Failed || " . coordinateSection . " || (" . x . ", " . y . ") || Retry requested")
 				return 0
 			}
+			LLARS_DeveloperPathCommitSafe(runeScapeHwnd, trace, !pathComplete)
 			LLARS_AbortRunForMisclick(x, y, coordinateSection)
 			Exit
 		}
 	}
 	LLARS_DeveloperNaturalClick(x, y, button, coordinateSection)
-	LLARS_DeveloperPathCommitSafe(runeScapeHwnd)
 	return true
+    }
+    finally
+    {
+        LLARS_VerifiedClickFinishCapture(overlayHidden)
+        LLARS_DeveloperPathCommitSafe(runeScapeHwnd, trace, !pathComplete)
+    }
 }
 
 ; Moves the mouse naturally without clicking for anti-AFK activity.
@@ -4413,7 +4418,9 @@ AntiAFKNaturalClick(x, y, movementStream := "AntiAFKNaturalClick", recoveryAttem
     movementResult := true
     recoverablePause := false
     LLARS_NaturalMovementTimingBegin()
-    LLARS_DeveloperPathBeginSafe(runeScapeHwnd, startX, startY)
+    trace := LLARS_DeveloperPathBeginSafe(runeScapeHwnd, startX, startY)
+    try
+    {
     Loop, %steps%
     {
         if (runBound && IsFunc("LLARS_RunActive") && !LLARS_RunActive())
@@ -4495,7 +4502,7 @@ AntiAFKNaturalClick(x, y, movementStream := "AntiAFKNaturalClick", recoveryAttem
                     Sleep, %dispatchWait%
                 }
             }
-            if !LLARS_InputMouseMove(currentX, currentY, 0, runeScapeHwnd)
+            if !LLARS_InputMouseMove(currentX, currentY, 0, runeScapeHwnd, false)
             {
                 movementResult := false
                 break
@@ -4503,14 +4510,14 @@ AntiAFKNaturalClick(x, y, movementStream := "AntiAFKNaturalClick", recoveryAttem
             previousX := currentX
             previousY := currentY
             lastMouseDispatchAt := LLARS_NowMS()
-            LLARS_DeveloperPathPointSafe(currentX, currentY, runeScapeHwnd)
+            LLARS_DeveloperPathPointSafe(trace, currentX, currentY, runeScapeHwnd)
         }
         LLARS_NaturalMovementRefreshEstimate()
     }
 
 	if (!movementResult)
     {
-        LLARS_DeveloperPathAntiAFKFinishSafe(runeScapeHwnd, startX, startY, previousX, previousY, false)
+        LLARS_DeveloperPathCommitSafe(runeScapeHwnd, trace, true)
         LLARS_NaturalMovementTimingEnd()
         if (recoverablePause && recoveryAttempt < 3
             && LLARS_WindMouseWaitForCursorQuiet(runeScapeHwnd, runBound, 900))
@@ -4519,13 +4526,13 @@ AntiAFKNaturalClick(x, y, movementStream := "AntiAFKNaturalClick", recoveryAttem
     }
 	if (runBound && IsFunc("LLARS_RunActive") && !LLARS_RunActive())
 	{
-        LLARS_DeveloperPathAntiAFKFinishSafe(runeScapeHwnd, startX, startY, previousX, previousY, false)
+        LLARS_DeveloperPathCommitSafe(runeScapeHwnd, trace, true)
 		LLARS_NaturalMovementTimingEnd()
 		return false
 	}
 	if (!LLARS_NaturalClickRuneScapeGuard("RuneScape lost focus before AntiAFKNaturalClick final position", runeScapeHwnd))
     {
-        LLARS_DeveloperPathAntiAFKFinishSafe(runeScapeHwnd, startX, startY, previousX, previousY, false)
+        LLARS_DeveloperPathCommitSafe(runeScapeHwnd, trace, true)
         LLARS_NaturalMovementTimingEnd()
         if (runBound && LLARS_RUNNING && recoveryAttempt < 3
             && LLARS_WindMouseWaitForCursorQuiet(runeScapeHwnd, runBound, 900))
@@ -4534,7 +4541,7 @@ AntiAFKNaturalClick(x, y, movementStream := "AntiAFKNaturalClick", recoveryAttem
     }
     if LLARS_WindMouseCursorInterrupted(runeScapeHwnd, x, y, 10)
     {
-        LLARS_DeveloperPathAntiAFKFinishSafe(runeScapeHwnd, startX, startY, previousX, previousY, false)
+        LLARS_DeveloperPathCommitSafe(runeScapeHwnd, trace, true)
         LLARS_NaturalMovementTimingEnd()
         LLARS_DeveloperAction("Anti-AFK mouse movement interrupted || Cursor moved at the end of the path; waiting before rerouting")
         if (recoveryAttempt < 3 && LLARS_WindMouseWaitForCursorQuiet(runeScapeHwnd, runBound, 900))
@@ -4543,22 +4550,29 @@ AntiAFKNaturalClick(x, y, movementStream := "AntiAFKNaturalClick", recoveryAttem
     }
     if ((LLARS_NowMS() - startTime) > playbackMaxDeadline)
     {
-        LLARS_DeveloperPathAntiAFKFinishSafe(runeScapeHwnd, startX, startY, previousX, previousY, false)
+        LLARS_DeveloperPathCommitSafe(runeScapeHwnd, trace, true)
         LLARS_NaturalMovementTimingEnd()
         LLARS_DeveloperAction("Anti-AFK movement retrying || Not enough time remained to finish positioning the cursor safely || No click attempted")
         if (recoveryAttempt < 3 && LLARS_WindMouseWaitForCursorQuiet(runeScapeHwnd, runBound, 900))
             return AntiAFKNaturalClick(x, y, movementStream, recoveryAttempt + 1)
         return false
     }
-    finalMoved := LLARS_WindMouseGentleSettle(x, y, runeScapeHwnd, runBound, 65, startTime + 4450, finalSettleFailure, finalSettleSent)
+    finalMoved := LLARS_WindMouseGentleSettle(x, y, runeScapeHwnd, runBound, 65, startTime + 4450, finalSettleFailure, finalSettleSent, trace)
     if (!finalMoved)
         LLARS_DeveloperAction("Anti-AFK mouse aim check failed || Cursor could not be safely aligned with its target || Reason: " . finalSettleFailure . " || No click attempted")
     LLARS_NaturalMovementTimingEnd()
     ; Finalize exactly once: a verified complete curve, or an explicitly
     ; partial trace of already-dispatched points when the action failed.
-    LLARS_DeveloperPathAntiAFKFinishSafe(runeScapeHwnd, startX, startY, previousX, previousY, finalMoved)
+    LLARS_DeveloperPathCommitSafe(runeScapeHwnd, trace, !finalMoved)
     if (!finalMoved && finalSettleFailure = "Physical cursor moved too far from the intended destination"
         && recoveryAttempt < 3 && LLARS_WindMouseWaitForCursorQuiet(runeScapeHwnd, runBound, 900))
         return AntiAFKNaturalClick(x, y, movementStream, recoveryAttempt + 1)
     return finalMoved
+    }
+    finally
+    {
+        ; Explicit commits above precede recursive retries; this catches
+        ; unexpected exits and is harmless once the trace is finalized.
+        LLARS_DeveloperPathCommitSafe(runeScapeHwnd, trace, true)
+    }
 }

@@ -382,7 +382,7 @@ LLARS_HelpClose()
     restoreGui := LLARS_HelpReturnGui
     LLARS_HelpReturnGui := ""
     if (IsObject(LLARS_HelpSearchTimer))
-        SetTimer, % LLARS_HelpSearchTimer, Off
+        SetTimer, % LLARS_HelpSearchTimer, Delete
     LLARS_HelpSearchTimer := ""
     LLARS_HelpLastSearchText := ""
     OnMessage(0x004E, "LLARS_HelpNotify", 0)

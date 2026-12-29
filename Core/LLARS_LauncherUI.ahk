@@ -123,7 +123,7 @@ LLARS_HubBuild()
     Gui, Add, Text, % LLARS_ThemeOptions("x11 y151 w160 h42 Hidden Disabled +0x04000000 BackgroundA5D98A vHubNavBorderLibrary hwndllarsThemeFillHwnd")
     railDecorations.Push(llarsThemeFillHwnd)
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"A5D98A")
-    Gui, Add, Button, x13 y153 w156 h38 gHubGoLibrary vHubNavLibrary hwndhubRailItem, Script Library
+    Gui, Add, Button, x13 y153 w156 h38 gHubGoLibrary +0xB vHubNavLibrary hwndhubRailItem, Script Library
     LLARS_HubRailControls.Push(hubRailItem)
     Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
     Gui, Add, Text, % LLARS_ThemeOptions("x6 y195 w4 h38 Hidden Disabled +0x04000000 Background3A9966 vHubRailFavorites hwndllarsThemeFillHwnd")
@@ -133,7 +133,7 @@ LLARS_HubBuild()
     Gui, Add, Text, % LLARS_ThemeOptions("x11 y193 w160 h42 Hidden Disabled +0x04000000 BackgroundA5D98A vHubNavBorderFavorites hwndllarsThemeFillHwnd")
     railDecorations.Push(llarsThemeFillHwnd)
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"A5D98A")
-    Gui, Add, Button, x13 y195 w156 h38 gHubGoFavorites vHubNavFavorites hwndhubRailItem, Favorites
+    Gui, Add, Button, x13 y195 w156 h38 gHubGoFavorites +0xB vHubNavFavorites hwndhubRailItem, Favorites
     LLARS_HubRailControls.Push(hubRailItem)
     Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
     Gui, Add, Text, % LLARS_ThemeOptions("x6 y237 w4 h38 Hidden Disabled +0x04000000 Background3A9966 vHubRailMyScripts hwndllarsThemeFillHwnd")
@@ -143,7 +143,7 @@ LLARS_HubBuild()
     Gui, Add, Text, % LLARS_ThemeOptions("x11 y235 w160 h42 Hidden Disabled +0x04000000 BackgroundA5D98A vHubNavBorderMyScripts hwndllarsThemeFillHwnd")
     railDecorations.Push(llarsThemeFillHwnd)
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"A5D98A")
-    Gui, Add, Button, x13 y237 w156 h38 gHubGoMyScripts vHubNavMyScripts hwndhubRailItem, My Scripts
+    Gui, Add, Button, x13 y237 w156 h38 gHubGoMyScripts +0xB vHubNavMyScripts hwndhubRailItem, My Scripts
     LLARS_HubRailControls.Push(hubRailItem)
     Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
     Gui, Add, Text, % LLARS_ThemeOptions("x13 y290 w156 h1 Disabled BackgroundD7E0EB hwndllarsThemeFillHwnd")
@@ -182,7 +182,7 @@ LLARS_HubBuild()
     railDecorations.Push(llarsThemeFillHwnd)
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"A5D98A")
     Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
-    Gui, Add, Button, x13 y620 w156 h38 gHubMyTools vHubNavMyTools hwndhubRailItem, My Tools
+    Gui, Add, Button, x13 y620 w156 h38 gHubMyTools +0xB vHubNavMyTools hwndhubRailItem, My Tools
     LLARS_HubRailControls.Push(hubRailItem)
     Gui, Add, Text, % LLARS_ThemeOptions("x13 y674 w156 h1 Disabled BackgroundD7E0EB hwndllarsThemeFillHwnd")
     LLARS_HubRailControls.Push(llarsThemeFillHwnd)
@@ -199,7 +199,7 @@ LLARS_HubBuild()
     railDecorations.Push(llarsThemeFillHwnd)
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"A5D98A")
     Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
-    Gui, Add, Button, x13 y707 w156 h38 gHubGoSettings vHubNavSettings hwndLLARSSelectorHeaderButtonHwnd, Settings
+    Gui, Add, Button, x13 y707 w156 h38 gHubGoSettings +0xB vHubNavSettings hwndLLARSSelectorHeaderButtonHwnd, Settings
     LLARS_HubRailControls.Push(LLARSSelectorHeaderButtonHwnd)
     Gui, Add, Button, x13 y774 w156 h38 +0xB gExit hwndLLARSSelectorCloseHwnd, Exit LLARS
     LLARS_HubRailControls.Push(LLARSSelectorCloseHwnd)
@@ -453,7 +453,8 @@ LLARS_HubBuild()
     Gui, Add, Button, x230 y676 w184 h42 gHubSettingsDiscord vHubSettingsDiscordButton, Discord Support
     Gui, Add, Button, x424 y676 w184 h42 gHubSettingsLicense vHubSettingsLicenseButton, MIT License
     Gui, Add, Button, x618 y676 w184 h42 gHubSettingsHistory vHubSettingsHistoryButton, History of LLARS
-    Gui, Add, Button, x812 y676 w184 h42 gHubSettingsHelpCenter vHubSettingsHelpCenterButton, Help Center
+    Gui, Add, Button, x812 y676 w184 h42 gHubSettingsHelpCenter +0xB hwndhelpCenterHwnd vHubSettingsHelpCenterButton, Help Center
+    LLARS_VisualRegisterButton(helpCenterHwnd, "Help Center", true)
     ; Leave clearance below the Community card shadow and above the client edge.
     Gui, Add, Text, % LLARS_ThemeOptions("x214 y741 w795 h77 Disabled BackgroundEFF8F4 vHubSettingsAboutPanel hwndllarsThemeFillHwnd")
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"EFF8F4")
@@ -690,21 +691,19 @@ LLARS_HubPage(page)
 LLARS_HubPaintActionButtons()
 {
     global LLARSSelectorCloseHwnd
-    ; Repaint the native danger action on page changes just like the primary
-    ; open/setup buttons. The registry is HWND-scoped: no other rail buttons
-    ; inherit this style.
+    ; Repaint the danger action and explicitly styled page actions.
     if (LLARSSelectorCloseHwnd && DllCall("user32\IsWindow", "Ptr", LLARSSelectorCloseHwnd))
     {
         LLARS_VisualRegisterButton(LLARSSelectorCloseHwnd, "Exit LLARS", true)
         if (DllCall("user32\IsWindowVisible", "Ptr", LLARSSelectorCloseHwnd))
             DllCall("user32\RedrawWindow", "Ptr", LLARSSelectorCloseHwnd, "Ptr", 0, "Ptr", 0, "UInt", 0x105)
     }
-    for _, control in ["HubNavHome", "HubPreviewLaunch", "HubHomeRecentOpen", "HubHomeFavoriteOpen"]
+    for _, control in ["HubSettingsHelpCenterButton", "HubPreviewLaunch", "HubHomeRecentOpen", "HubHomeFavoriteOpen"]
     {
         GuiControlGet, target, 1:Hwnd, %control%
         if (!target || !DllCall("user32\IsWindow", "Ptr", target))
             continue
-        caption := (control = "HubNavHome") ? "Home" : "Open Script / Setup"
+        caption := (control = "HubSettingsHelpCenterButton") ? "Help Center" : "Open Script / Setup"
         LLARS_VisualRegisterButton(target, caption, true)
         if (DllCall("user32\IsWindowVisible", "Ptr", target))
             DllCall("user32\RedrawWindow", "Ptr", target, "Ptr", 0, "Ptr", 0, "UInt", 0x105)
@@ -995,7 +994,9 @@ LLARS_HubNavigationUpdate()
         accent := "HubRail" . name
         border := "HubNavBorder" . name
         GuiControl, 1:, %control%, %label%
-        LLARS_VisualSetLauncherActive(control, name = activeNav)
+        GuiControlGet, navHwnd, 1:Hwnd, %control%
+        LLARS_VisualRegisterButton(navHwnd, label, true)
+        LLARS_VisualSetButtonActive(navHwnd, name = activeNav)
         ; Classic uses the separate navigation indicator. Other themes use
         ; the owner-drawn active fill and its integrated focus outline.
         if (name = activeNav && !LLARS_ThemeEnabled())
@@ -1009,6 +1010,7 @@ LLARS_HubNavigationUpdate()
             GuiControl, 1:Hide, %border%
         }
     }
+    LLARS_HubPaintRail()
 }
 
 LLARS_HubRecentRefresh()
@@ -1999,30 +2001,8 @@ LLARS_HubPersonalNotesSave(text)
             return false
         }
     }
-    ; Write a neighboring temporary file before replacing the previous note.
-    temp := path . ".pending"
-    file := FileOpen(temp, "w", "UTF-8-RAW")
-    if !IsObject(file)
+    if !LLARS_WriteTextAtomic(path,text,"UTF-8-RAW",true)
     {
-        MsgBox, 0x40010, Personal Notes, Could not save the notes file. The previous notes remain unchanged.
-        return false
-    }
-    file.Write(text)
-    file.Close()
-    checkFile := FileOpen(temp, "r", "UTF-8")
-    verified := IsObject(checkFile) ? checkFile.Read() : ""
-    if IsObject(checkFile)
-        checkFile.Close()
-    if (verified != text)
-    {
-        FileDelete, %temp%
-        MsgBox, 0x40010, Personal Notes, The notes were not completely written. Previous notes were preserved.
-        return false
-    }
-    FileMove, %temp%, %path%, 1
-    if (ErrorLevel)
-    {
-        FileDelete, %temp%
         MsgBox, 0x40010, Personal Notes, The notes could not be saved. Previous notes were preserved.
         return false
     }

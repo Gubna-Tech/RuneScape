@@ -629,14 +629,11 @@ else
     {
         ; Avoid touching source code: create only a missing setup guide.
         content := LLARS_CustomInstructionsTemplate(record.Name)
-        file := FileOpen(guide, "w", "UTF-8")
-        if !IsObject(file)
+        if !LLARS_WriteTextAtomic(guide,content,"UTF-8")
         {
-            MsgBox, 0x40030, Edit Instructions, Could not create the setup instructions file.
+            MsgBox, 0x40030, Edit Instructions, Could not create the setup instructions file. Existing files were preserved.
             return
         }
-        file.Write(content)
-        file.Close()
     }
 }
 Run, % "notepad.exe """ . guide . """",, UseErrorLevel
@@ -2846,15 +2843,12 @@ LLARS_CustomInstructionsWrite(record, content, ByRef error)
         error := "The copied instructions path is unsafe or not a file."
         return false
     }
-    file := FileOpen(guide, "w", "UTF-8")
-    if !IsObject(file)
+    if !LLARS_WriteTextAtomic(guide,content,"UTF-8",true)
     {
-        error := "Could not save setup instructions to the imported script."
+        error := "Could not save setup instructions to the imported script. Existing files were preserved."
         return false
     }
-    file.Write(content)
-    file.Close()
-    return FileExist(guide) ? true : false
+    return true
 }
 
 ; Create a guide only for a managed import. Keep an existing guide exactly as-is.
@@ -2889,15 +2883,12 @@ LLARS_CustomInstructionsEnsure(record, ByRef error)
         return true
     }
     content := LLARS_CustomInstructionsTemplate(record.Name)
-    file := FileOpen(guide, "w", "UTF-8")
-    if !IsObject(file)
+    if !LLARS_WriteTextAtomic(guide,content,"UTF-8",false)
     {
-        error := "Could not create Instructions.txt in the imported script folder."
+        error := "Could not create Instructions.txt in the imported script folder. Existing files were preserved."
         return false
     }
-    file.Write(content)
-    file.Close()
-    return FileExist(guide) ? true : false
+    return true
 }
 
 CustomClose:

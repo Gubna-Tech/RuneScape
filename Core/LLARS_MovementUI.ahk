@@ -370,7 +370,7 @@ LLARS_LabOpen()
     lab.pageHelp := ["100% matches Original. Type values for wider ranges."
         ,"Shape the path. Type values for wider ranges."
         ,"Adjust the pace. Type values for wider ranges."
-        ,"Four matched close-ups. Type values for wider ranges."]
+        ,"All eight correction shapes. Click any tile to inspect."]
     lab.anchors := {5:"65%  Slower       /       135%  Faster",8:"0%  Straight       /       150%  More curved",10:"0%  Less rounding       /       160%  Softer turns"}
     lab.tips := ["Adds an arc to nearby moves. Try 150 px."
         ,"Adds small variations along the path."
@@ -385,7 +385,7 @@ LLARS_LabOpen()
         ,"Controls travel-time variation."
         ,"Chance of a return on eligible paths."
         ,"Forward distance beyond the target."
-        ,"Lateral radius of the rounded turn."
+        ,"Lateral scale for the different return shapes."
         ,"Requested correction time."]
 
     ; Keep the profile commands together in a single accessible menu.
@@ -839,8 +839,8 @@ LLARS_LabProfile(action)
             dest .= ".llmotion"
         if FileExist(dest)
             return LLARS_LabNote("Choose a new filename. Existing files are kept.")
-        FileAppend, % "LLARS-MOTION-2:" . raw, %dest%, UTF-8-RAW
-        LLARS_LabNote(ErrorLevel ? "Could not export this file." : "Preview exported.")
+        ok := LLARS_WriteTextAtomic(dest,"LLARS-MOTION-2:" . raw)
+        LLARS_LabNote(ok ? "Preview exported." : "Could not export this file. Existing files were preserved.")
         return
     }
     if (action="LabApply")
@@ -1053,7 +1053,7 @@ LLARS_StudioBuild(settings,s,ByRef why)
         }
         else if (mode="Horizontal")
             coords := [40,100,40+pixels,100]
-        a := LLARS_LabSamplePath(coords,settings,seed,why,s.simW,s.simH)
+        a := LLARS_LabSamplePath(coords,settings,seed,why,s.simW,s.simH,s.returnExamples ? i : 0)
         if !IsObject(a)
         {
             why := "Path " . i . ". " . why
@@ -1081,7 +1081,7 @@ LLARS_StudioBuild(settings,s,ByRef why)
         , drift:drift, layout:layout, settings:settings, returnCount:returnCount, eligibleCount:eligibleCount, selectedCount:selectedCount}
 }
 
-LLARS_LabSamplePath(c,p,seed,ByRef why,simW := 0,simH := 0)
+LLARS_LabSamplePath(c,p,seed,ByRef why,simW := 0,simH := 0,exampleShape:=0)
 {
     global LLARS_LabSample
     why := ""
@@ -1099,7 +1099,7 @@ LLARS_LabSamplePath(c,p,seed,ByRef why,simW := 0,simH := 0)
         path := LLARS_BoundedPath(c[1],c[2],c[3],c[4],0,0,boundX,boundY,false,p,why)
         if !IsObject(path)
             return ""
-        result := LLARS_ClickMovementPlan(path,distance,profile,p,true,why)
+        result := LLARS_ClickMovementPlan(path,distance,profile,p,true,why,exampleShape)
         if !IsObject(result)
             return ""
         ms := result.ms, plan := result.plan
@@ -1137,7 +1137,7 @@ LLARS_LabSamplePath(c,p,seed,ByRef why,simW := 0,simH := 0)
     }
     return {pts:points,ms:ms,peak:peak,length:length,distance:distance,coords:c,v:speed,a:accel,maxV:maxV,maxA:maxA
         , boundX:boundX,boundY:boundY,maxJump:plan.maxJump,terminalRefined:plan.terminalRefined
-        , overshoot:result.overshoot, extent:result.extent, apex:result.apex, correctionStart:result.correctionStart, eligible:result.eligible, selected:result.selected}
+        , overshoot:result.overshoot, extent:result.extent, apex:result.apex, correctionStart:result.correctionStart, eligible:result.eligible, selected:result.selected, returnShape:result.returnShape}
 }
 
 LLARS_LabTransport(action)
@@ -1176,7 +1176,7 @@ LLARS_LabTransport(action)
             GuiControl, Motion:ChooseString, LabView, % lab.overviewView
             lab.bendIndex := 0
             LLARS_StudioView(true)
-            LLARS_LabNote("Showing all paths in " . lab.overviewView . ". Choose Target detail for a sampled path or Return examples for a magnified correction.")
+            LLARS_LabNote("Showing all paths in " . lab.overviewView . ". Choose Target detail for a sampled path, or Return examples for all eight corrections.")
         }
     }
     LLARS_LabPaint()
@@ -1248,7 +1248,7 @@ LLARS_LabExpand()
         inspectY := Max(inspectY,LLARS_StudioWideControlBottom(lab,["WideMode","WideReach","WideCount","WideView"])+8)
         GuiControl, LabWide:Move, %inspectLabel%, % "y" . inspectY
     }
-    Gui, LabWide:Add, DropDownList, % "x" . inspectX . " y" . (inspectY+21) . " w145 r10 vStudioFocus gStudioDetail", All paths
+    Gui, LabWide:Add, DropDownList, % "x" . inspectX . " y" . (inspectY+21) . " w145 r10 AltSubmit vStudioFocus gStudioDetail", All paths
     compareX := inspectX+157
     Gui, LabWide:Add, Checkbox, % "x" . compareX . " y" . (inspectY+23) . " w190 h25 vWideCompare gWideEdit", Compare to original
     Gui, LabWide:Add, Button, % "x" . (compareX+198) . " y" . (inspectY+19) . " w104 h33 vStudioWideAnalysis gStudioTools", Tools...
@@ -1387,7 +1387,7 @@ LLARS_StudioWideFocus(lab)
     lab.focus := run.bend ? lab.bendIndex : Min(lab.focus,count)
     choices := run.bend ? "|Follow playback" : "|All paths"
     Loop, %count%
-        choices .= "|Path " . A_Index
+        choices .= run.example ? "|" . A_Index . ". " . LLARS_OvershootShapeName(A_Index) : "|Path " . A_Index
     GuiControl, LabWide:, StudioFocus, %choices%
     GuiControl, LabWide:Choose, StudioFocus, % lab.focus+1
     GuiControl, LabWide:Enable, StudioFocus
@@ -1572,7 +1572,7 @@ LLARS_LabDraw(dc,lab,w,h)
     {
         LLARS_StudioDrawExamples(dc,lab,run,w,titleH,gridH,active,elapsed)
         DllCall("gdi32\SelectObject","Ptr",dc,"Ptr",oldFont)
-        DllCall("gdi32\DeleteObject","Ptr",dc,"Ptr",font)
+        DllCall("gdi32\DeleteObject","Ptr",font)
         if (charts)
             LLARS_StudioDrawGraphs(dc,lab,w,h,titleH+gridH,active,current,elapsed)
         return
@@ -1728,47 +1728,80 @@ LLARS_StudioCorrectionExtents(layers,solo)
     return {reach:reachFit,side:sideFit}
 }
 
+LLARS_StudioExampleLayout(w,h,families,profiles,reach,side)
+{
+    ; Pick the layout that provides the largest common pixel scale without hiding tiles.
+    best := "", bestScale := -1
+    for _,cols in [4,2]
+    {
+        rows := Ceil(families/cols)
+        cellW := Floor(w/cols), cellH := Floor(h/rows)
+        plotW := Floor(cellW/profiles)-10, plotH := cellH-37
+        if (plotW<24 || plotH<24)
+            continue
+        scale := Min((plotW-12)/(2*(reach+2)),(plotH-10)/(2*(side+2)))
+        if (scale>bestScale)
+            best := {cols:cols,rows:rows,scale:scale}, bestScale := scale
+    }
+    return IsObject(best) ? best : {cols:4,rows:Ceil(families/4),scale:0.1}
+}
+
 LLARS_StudioDrawExamples(dc,lab,run,w,top,h,active,elapsed)
 {
     layers := run.layers
-    count := lab.solo ? 1 : layers.Length()
-    panel := Floor(w/count)
-    cols := 2, rows := 2
-    minW := Floor(panel/cols), minH := Floor(h/rows)
+    profiles := lab.solo ? 1 : layers.Length()
+    families := run.rows.Length()
     extents := LLARS_StudioCorrectionExtents(layers,lab.solo)
-    scale := Max(0.1,Min((minW-24)/(2*(extents.reach+3)),(minH-54)/(2*(extents.side+2))))
-    smallFont := DllCall("gdi32\CreateFontW","Int",-14,"Int",0,"Int",0,"Int",0,"Int",500
+    layout := LLARS_StudioExampleLayout(w,h,families,profiles,extents.reach,extents.side)
+    cols := layout.cols, rows := layout.rows, scale := layout.scale
+    smallFont := DllCall("gdi32\CreateFontW","Int",-13,"Int",0,"Int",0,"Int",0,"Int",500
         ,"UInt",0,"UInt",0,"UInt",0,"UInt",1,"UInt",0,"UInt",0,"UInt",5,"UInt",0,"WStr","Segoe UI","Ptr")
     oldFont := DllCall("gdi32\SelectObject","Ptr",dc,"Ptr",smallFont,"Ptr")
-    for k,test in layers
+    Loop, %families%
     {
-        if (lab.solo && k!=lab.solo)
-            continue
-        offset := lab.solo ? 0 : (k-1)*panel
-        for i,sample in test.paths
+        i := A_Index
+        col := Mod(i-1,cols), row := Floor((i-1)/cols)
+        x := Floor(col*w/cols), y := top+Floor(row*h/rows)
+        cellW := Floor((col+1)*w/cols)-x
+        cellH := Floor((row+1)*h/rows)-Floor(row*h/rows)
+        lab.exampleRects.Push({x:x,y:y,w:cellW,h:cellH,path:i})
+        border := LLARS_LabPen(dc,i=active ? layers[1].color : 0x503424,i=active ? 2 : 1)
+        LLARS_LabLine(dc,x+1,y+1,x+cellW-1,y+1)
+        LLARS_LabLine(dc,x+cellW-1,y+1,x+cellW-1,y+cellH-1)
+        LLARS_LabLine(dc,x+cellW-1,y+cellH-1,x+1,y+cellH-1)
+        LLARS_LabLine(dc,x+1,y+cellH-1,x+1,y+1)
+        LLARS_LabOff(dc,border)
+        DllCall("gdi32\SetTextColor","Ptr",dc,"UInt",i=active ? layers[1].color : 0xF7E9DF)
+        caption := "#" . i . "  " . LLARS_OvershootShapeName(i)
+        LLARS_LabText(dc,x+7,y+4,caption)
+        panel := 0
+        for k,test in layers
         {
-            col := Mod(i-1,cols), row := Floor((i-1)/cols)
-            x := offset+Floor(col*panel/cols), y := top+Floor(row*h/rows)
-            cellW := Floor((col+1)*panel/cols)-Floor(col*panel/cols)
-            cellH := Floor((row+1)*h/rows)-Floor(row*h/rows)
-            lab.exampleRects.Push({x:x,y:y,w:cellW,h:cellH,path:i})
-            border := LLARS_LabPen(dc,i=active ? test.color : 0x503424,i=active ? 2 : 1)
-            LLARS_LabLine(dc,x+1,y+1,x+cellW-1,y+1)
-            LLARS_LabLine(dc,x+cellW-1,y+1,x+cellW-1,y+cellH-1)
-            LLARS_LabLine(dc,x+cellW-1,y+cellH-1,x+1,y+cellH-1)
-            LLARS_LabLine(dc,x+1,y+cellH-1,x+1,y+1)
-            LLARS_LabOff(dc,border)
-            DllCall("gdi32\SetTextColor","Ptr",dc,"UInt",i=active ? test.color : 0xF7E9DF)
+            if (lab.solo && k!=lab.solo)
+                continue
+            panel++
+            sample := test.paths[i]
+            left := x+Floor((panel-1)*cellW/profiles)
+            right := x+Floor(panel*cellW/profiles)
+            if (panel>1)
+            {
+                divider := LLARS_LabPen(dc,0x503424,1)
+                LLARS_LabLine(dc,left,y+21,left,y+cellH-2)
+                LLARS_LabOff(dc,divider)
+            }
             status := sample.overshoot ? "+" . Round(sample.extent,1) . " px" : (test.exampleChance=0 ? "Off" : "Skipped")
-            caption := "#" . i . "   " . sample.ms . " ms   " . status
-            LLARS_LabText(dc,x+7,y+5,caption)
-            pw := cellW-12, ph := cellH-26
+            summary := (k=1 ? "C  " : "O  ") . status
+            if (LLARS_StudioTextWidth(dc,summary . "  " . sample.ms . "ms")<=right-left-10)
+                summary .= "  " . sample.ms . "ms"
+            DllCall("gdi32\SetTextColor","Ptr",dc,"UInt",test.color)
+            LLARS_LabText(dc,left+5,y+cellH-16,summary)
+            pw := right-left-10, ph := cellH-37
             if (pw<24 || ph<24)
                 continue
             saved := DllCall("gdi32\SaveDC","Ptr",dc,"Int")
             if !saved
                 continue
-            DllCall("gdi32\SetViewportOrgEx","Ptr",dc,"Int",x+6,"Int",y+23,"Ptr",0)
+            DllCall("gdi32\SetViewportOrgEx","Ptr",dc,"Int",left+5,"Int",y+20,"Ptr",0)
             DllCall("gdi32\IntersectClipRect","Ptr",dc,"Int",0,"Int",0,"Int",pw,"Int",ph)
             cx := Round(pw/2), cy := Round(ph/2)
             guide := LLARS_LabPen(dc,0x503424,1)
@@ -1802,15 +1835,18 @@ LLARS_StudioDrawExamples(dc,lab,run,w,top,h,active,elapsed)
                 LLARS_LabLine(dc,px,py-3,px,py+4)
                 LLARS_LabOff(dc,cursorPen)
             }
-            ruler := LLARS_LabPen(dc,0xC6AB96,1)
-            rulerX := 5+Round(10*scale)
-            LLARS_LabLine(dc,5,ph-5,rulerX,ph-5)
-            LLARS_LabLine(dc,5,ph-8,5,ph-3)
-            LLARS_LabLine(dc,rulerX,ph-8,rulerX,ph-3)
-            LLARS_LabOff(dc,ruler)
-            DllCall("gdi32\SetTextColor","Ptr",dc,"UInt",0xF7E9DF)
-            if (rulerX+45<pw)
-                LLARS_LabText(dc,rulerX+5,ph-16,"10 px")
+            if (ph>=48)
+            {
+                ruler := LLARS_LabPen(dc,0xC6AB96,1)
+                rulerX := 5+Round(10*scale)
+                LLARS_LabLine(dc,5,ph-5,rulerX,ph-5)
+                LLARS_LabLine(dc,5,ph-8,5,ph-3)
+                LLARS_LabLine(dc,rulerX,ph-8,rulerX,ph-3)
+                LLARS_LabOff(dc,ruler)
+                DllCall("gdi32\SetTextColor","Ptr",dc,"UInt",0xF7E9DF)
+                if (rulerX+45<pw)
+                    LLARS_LabText(dc,rulerX+5,ph-16,"10 px")
+            }
             DllCall("gdi32\RestoreDC","Ptr",dc,"Int",saved)
         }
     }
@@ -2190,7 +2226,7 @@ LLARS_StudioDetail()
     GuiControlGet, choice, LabWide:, StudioFocus
     SetTimer, LabTick, Off
     lab.playing := false
-    lab.focus := (choice="All paths" || choice="Follow playback") ? 0 : Max(0,Min(run.rows.Length(),SubStr(choice,6)+0))
+    lab.focus := Max(0,Min(run.rows.Length(),choice-1))
     lab.bendIndex := run.bend ? lab.focus : 0
     lab.pos := lab.bendIndex ? run.rows[lab.bendIndex].start+run.rows[lab.bendIndex].ms : run.total
     LLARS_LabPaint()
@@ -2210,15 +2246,16 @@ LLARS_StudioReturnExample(lab)
     original := LLARS_MotionDecode(LLARS_MotionOriginal(),ignored)
     original.overshootChance := 100
     compare := IsObject(lab.original)
-    best := "", bestScore := -1, exampleCount := 4
+    families := LLARS_OvershootShapeNames(), exampleCount := families.Length()
+    best := "", bestScore := -1
     ; Reuse the chosen seed during slider edits. Search only for a fresh example.
-    locked := lab.exampleSourceSeed=lab.spec.seed && lab.exampleSeed>0
+    locked := lab.exampleSeed!="" && lab.exampleSourceSeed=lab.spec.seed
     attempts := locked ? 1 : 12
     Loop, %attempts%
     {
         seed := locked ? lab.exampleSeed : Mod(lab.spec.seed+A_Index*701,1000000000)+1
         spec := {mode:"Horizontal",count:exampleCount,reach:"300 px",pixels:300,seed:seed
-            ,coords:[40,100,340,100],simW:0,simH:0}
+            ,coords:[40,100,340,100],simW:0,simH:0,returnExamples:true}
         left := LLARS_StudioBuild(current,spec,why)
         right := compare ? LLARS_StudioBuild(original,spec,why) : ""
         if (!IsObject(left) || (compare && !IsObject(right)))
@@ -2325,7 +2362,7 @@ LLARS_StudioView(silent := false)
     }
     details := lab.sampleStats
     if (run.example)
-        details := lab.sampleSummary . "`nFour matched 300 px examples. Above 0% a return is requested here; saved tests use actual chance."
+        details := lab.sampleSummary . "`nEight matched 300 px examples. Above 0% a return is requested; saved tests use actual chance."
     GuiControl, Motion:, LabStats, %details%
     if (lab.wide)
     {
@@ -2336,7 +2373,7 @@ LLARS_StudioView(silent := false)
     if (silent)
         return
     if (run.example)
-        LLARS_LabNote("Click a close-up for its graphs. Play or scrub to compare corrections; Show all restores the sampled test.")
+        LLARS_LabNote("All eight families are shown. Click a tile for graphs; Expand preview for larger examples.")
     else if (run.mixed)
         LLARS_LabNote("Different path layouts use Side by side. Match the direction, distance and line count to overlay.")
     else if (run.targetDetail)
@@ -2533,7 +2570,7 @@ LLARS_StudioKey(dc,lab,w,focus)
         DllCall("gdi32\SetTextColor","Ptr",dc,"UInt",dim ? 0xAA9990 : test.color)
         title := test.name
         if (cell>=320)
-            title .= "   /   " . (run.example ? "Return examples" : test.mode)
+            title .= "   /   " . (run.example ? "All 8 returns" : test.mode)
         if (cell<205 && title="LLARS Original")
             title := "Original"
         textX := left+(cell<185 ? 45 : 66)
@@ -2559,11 +2596,11 @@ LLARS_StudioKey(dc,lab,w,focus)
             else if (tall)
             {
                 LLARS_LabText(dc,left+9,29,duration)
-                LLARS_LabText(dc,left+9,50,focus ? (test.paths[focus].overshoot ? "Return +" . Round(test.paths[focus].extent,1) . " px" : offset) : "Returns " . test.returnCount . "/" . test.eligibleCount)
+                LLARS_LabText(dc,left+9,50,focus ? (test.paths[focus].overshoot ? LLARS_OvershootShapeName(test.paths[focus].returnShape) . " +" . Round(test.paths[focus].extent,1) . " px" : offset) : "Returns " . test.returnCount . "/" . test.eligibleCount)
             }
             else
             {
-                report := focus ? (test.paths[focus].overshoot ? "Return +" . Round(test.paths[focus].extent,1) . " px" : "Direct") : "Returns " . test.returnCount . "/" . test.eligibleCount
+                report := focus ? (test.paths[focus].overshoot ? LLARS_OvershootShapeName(test.paths[focus].returnShape) . " +" . Round(test.paths[focus].extent,1) . " px" : "Direct") : "Returns " . test.returnCount . "/" . test.eligibleCount
                 LLARS_LabText(dc,left+10,32,duration . "   " . report . (cell>=390 ? "   " . offset : ""))
             }
         }
@@ -2574,7 +2611,7 @@ LLARS_StudioKey(dc,lab,w,focus)
     DllCall("gdi32\SetTextColor","Ptr",dc,"UInt",0xF7E9DF)
     if (run.example)
     {
-        LLARS_LabText(dc,12,y+5,"Click a path for graphs   /   Amber = correction   /   Red = target   /   1/4 speed playback")
+        LLARS_LabText(dc,12,y+5,"C = Current  /  O = Original  /  Amber = return  /  Click tile for graphs")
         return
     }
     if (run.bend)

@@ -211,19 +211,8 @@ LLARS_CreatorRegistryWrite(root, records, ByRef error)
 		error := "Normal Scripts folder is missing; cannot save Creator registry."
 		return false
 	}
-	staging := path . "." . DllCall("GetCurrentProcessId", "UInt") . "." . A_TickCount . ".new"
-	file := FileOpen(staging, "w", "UTF-16")
-	if !IsObject(file)
+	if !LLARS_WriteTextAtomic(path,data,"UTF-16",true)
 	{
-		error := "Cannot stage Creator registry."
-		return false
-	}
-	file.Write(data)
-	file.Close()
-	FileMove, %staging%, %path%, 1
-	if (ErrorLevel)
-	{
-		FileDelete, %staging%
 		error := "Cannot commit Creator registry; existing entries are unchanged."
 		return false
 	}

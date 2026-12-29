@@ -14,8 +14,8 @@ LLARS_MotionFields()
         , {key:"variation", title:"Timing spread", low:0, high:150, manualLow:0, manualHigh:300, hint:"Varies duration and pace around a distance-based center."}
         , {key:"overshootChance", title:"Chance", low:0, high:100, manualLow:0, manualHigh:100, standard:18, unit:"%", hint:"Chance of a correction on eligible reaches of at least 65 px. Zero turns corrections off."}
         , {key:"overshootReach", title:"Reach", low:4, high:14, manualLow:1, manualHigh:40, standard:8, unit:"px", hint:"Nominal forward distance beyond the target. Limited by safe bounds and pixel rounding."}
-        , {key:"overshootWidth", title:"Turn width", low:3, high:12, manualLow:1, manualHigh:30, standard:6, unit:"px", hint:"Approximate lateral radius of the rounded correction. Larger values make a wider oval."}
-        , {key:"overshootTime", title:"Extra time", low:60, high:240, manualLow:0, manualHigh:600, standard:120, unit:"ms", hint:"Requested time for the rounded turn. Wider turns may require more time for safe steps."}]
+        , {key:"overshootWidth", title:"Turn width", low:3, high:12, manualLow:1, manualHigh:30, standard:6, unit:"px", hint:"Lateral scale of the correction. The actual width depends on its shape and the available space."}
+        , {key:"overshootTime", title:"Extra time", low:60, high:240, manualLow:0, manualHigh:600, standard:120, unit:"ms", hint:"Requested time for the correction. Longer turns may require more time for safe steps."}]
 }
 
 LLARS_MotionValueOK(field,value)
@@ -675,7 +675,45 @@ LLARS_OvershootAppend(points,lengths,ByRef length,point)
     }
 }
 
-LLARS_OvershootCorrection(path,distance,tuning)
+LLARS_OvershootShapeNames()
+{
+    return ["C-turn","Outward hook","Cross-axis","Narrow return","Double reach","S-sweep","Late hook","Cross-back"]
+}
+
+LLARS_OvershootShapeName(shape)
+{
+    names := LLARS_OvershootShapeNames()
+    return names.HasKey(shape) ? names[shape] : "Direct"
+}
+
+; Target-local geometry starts with a forward tangent and ends at the target.
+LLARS_OvershootShapePoint(shape,theta)
+{
+    c := Cos(theta), s := Sin(theta)
+    u := (1+c)/2
+    if (shape=2)
+        return {forward:s,lateral:u+s*s}
+    if (shape=3)
+        return {forward:s,lateral:u-1.25*s*s}
+    if (shape=4)
+        return {forward:s,lateral:u*u*u}
+    if (shape=5)
+        return {forward:s*(1-0.68*s*s)/(2/(3*Sqrt(3*0.68))),lateral:u}
+    if (shape=6)
+        return {forward:s,lateral:u+1.25*s*s*c}
+    if (shape=7)
+        return {forward:s,lateral:u+2.6*s*s*(1-u)**2}
+    if (shape=8)
+        return {forward:s,lateral:u-1.2*s*s*(1+c)+1.2*s*s*(1-u)**2}
+    return {forward:s,lateral:u}
+}
+
+LLARS_OvershootEntrySpan(shape,span)
+{
+    return shape=4 ? Min(span,Max(3.8,span*0.42)) : span
+}
+
+LLARS_OvershootCorrection(path,distance,tuning,exampleShape:=0)
 {
     points := path.points
     n := points.Length()
@@ -685,13 +723,18 @@ LLARS_OvershootCorrection(path,distance,tuning)
     reach := tuning.overshootReach*(0.80+0.40*LLARS_RandomUnit())
     side := LLARS_RandomUnit()<0.5 ? -1 : 1
     span := tuning.overshootWidth*(1.65+0.30*LLARS_RandomUnit())
+    shapeNames := LLARS_OvershootShapeNames(), shapeCount := shapeNames.Length()
+    shape := Min(shapeCount,1+Floor(LLARS_RandomUnit()*shapeCount))
+    if (exampleShape>=1 && exampleShape<=shapeCount)
+        shape := exampleShape
+    span := LLARS_OvershootEntrySpan(shape,span)
     lateral := side*span
     blend := Min(distance*0.72,Max(36,3*reach+2*span+12))
     begin := Max(0,path.totalLength-blend)
     blend := path.totalLength-begin
     bounds := IsObject(path.returnBounds) ? path.returnBounds : path.bounds
     out := [start], lengths := [0.0], length := 0.0
-    ; Blend into the forward tangent of a half ellipse. Preserve the
+    ; Blend into the forward tangent of the correction. Preserve the
     ; rest of the wind path; sample the join densely before resampling for playback.
     Loop, % n-1
     {
@@ -729,13 +772,14 @@ LLARS_OvershootCorrection(path,distance,tuning)
     if (out.Length()<2)
         return ""
     entryIndex := out.Length(), entryLength := length
-    ; A continuous turn crosses the target plane, reaches its maximum
-    ; forward extent with a sideways tangent, then settles back at the target.
+    ; Each return travels beyond the target plane and then settles back.
+    ; Sample the continuous curve before converting to actual cursor points.
     Loop, 64
     {
         theta := A_Index*3.141592653589793/64
-        forward := reach*Sin(theta)
-        offset := lateral*(1+Cos(theta))/2
+        curve := LLARS_OvershootShapePoint(shape,theta)
+        forward := reach*curve.forward
+        offset := lateral*curve.lateral
         point := A_Index=64 ? target : {x:target.x+ux*forward+sx*offset,y:target.y+uy*forward+sy*offset}
         if !LLARS_OvershootPointInBounds(point,bounds)
             return ""
@@ -746,10 +790,10 @@ LLARS_OvershootCorrection(path,distance,tuning)
     arcLength := length-entryLength
     arcSlots := Max(8,Ceil(arcLength*2.05/2.4)+2)
     return {points:out,arcLengths:lengths,totalLength:length,tuning:tuning,bounds:path.bounds
-        ,returnIndex:entryIndex,returnLength:entryLength,returnDuration:Max(tuning.overshootTime,6*arcSlots),returnMinSlots:arcSlots}
+        ,returnIndex:entryIndex,returnLength:entryLength,returnDuration:Max(tuning.overshootTime,6*arcSlots),returnMinSlots:arcSlots,returnShape:shape}
 }
 
-LLARS_ReturnExtent(plan,start,end,distance)
+LLARS_ReturnExtent(plan,start,end,distance,shape:=0)
 {
     ux := (end.x-start.x)/distance, uy := (end.y-start.y)/distance
     index := plan.returnSlot
@@ -764,6 +808,9 @@ LLARS_ReturnExtent(plan,start,end,distance)
         return ""
     prior := entry
     changes := 0, farthest := 0, apex := 0
+    side := lateral<0 ? -1 : 1
+    outside := Abs(lateral), opposite := 0.0, outsideIndex := index
+    phase := 0, peak := 0.0, trough := 0.0, crossed := false, crossedBack := false
     Loop, % plan.points.Length()-index
     {
         i := index+A_Index
@@ -774,11 +821,37 @@ LLARS_ReturnExtent(plan,start,end,distance)
         if (jump>0)
             changes++
         forward := (pt.x-end.x)*ux+(pt.y-end.y)*uy
+        offset := side*((pt.y-end.y)*ux-(pt.x-end.x)*uy)
+        if (offset>outside)
+            outside := offset, outsideIndex := i
+        opposite := Max(opposite,-offset)
+        if (offset<=-1)
+            crossed := true
+        else if (crossed && offset>=1 && forward>=1)
+            crossedBack := true
+        if (phase=0)
+        {
+            peak := Max(peak,forward)
+            if (peak>=2 && forward<=peak-1)
+                phase := 1, trough := forward
+        }
+        else if (phase=1)
+        {
+            trough := Min(trough,forward)
+            if (forward>=trough+1 && forward>=2)
+                phase := 2
+        }
         if (forward>farthest)
             farthest := forward, apex := i
         prior := pt
     }
     if (changes<6 || farthest<2 || apex<=index || apex>=plan.points.Length())
+        return ""
+    ; Reject a correction if pixel rounding destroys its distinguishing geometry.
+    if ((shape=2 && outside<Abs(lateral)+1) || (shape=3 && opposite<1))
+        return ""
+    if ((shape=5 && phase!=2) || (shape=6 && (outside<Abs(lateral)+1 || opposite<1))
+        || (shape=7 && (outside<Abs(lateral)+1 || outsideIndex<=apex)) || (shape=8 && !crossedBack))
         return ""
     Loop, % index
     {
@@ -791,13 +864,13 @@ LLARS_ReturnExtent(plan,start,end,distance)
 
 ; A complete plan is validated before either stroke is sent. If it does not
 ; fit the bounds or point budget, retain the ordinary exact approach.
-LLARS_ClickMovementPlan(path,distance,profile,tuning,allowReturn,ByRef why)
+LLARS_ClickMovementPlan(path,distance,profile,tuning,allowReturn,ByRef why,exampleShape:=0)
 {
     eligible := allowReturn && distance>=65
     selected := eligible && tuning.overshootChance>0 && LLARS_RandomUnit()<tuning.overshootChance/100.0
     if (selected)
     {
-        curved := LLARS_OvershootCorrection(path,distance,tuning)
+        curved := LLARS_OvershootCorrection(path,distance,tuning,exampleShape)
         if IsObject(curved)
         {
             baseMs := LLARS_WindMouseFeasibleDuration(path,distance,profile.duration)
@@ -805,9 +878,9 @@ LLARS_ClickMovementPlan(path,distance,profile,tuning,allowReturn,ByRef why)
             plan := LLARS_WindMouseSafePlaybackPlan(curved,distance,ms,profile.timingExponent,profile.paceBlend,why)
             if IsObject(plan)
             {
-                extent := LLARS_ReturnExtent(plan,path.points[1],path.points[path.points.Length()],distance)
+                extent := LLARS_ReturnExtent(plan,path.points[1],path.points[path.points.Length()],distance,curved.returnShape)
                 if IsObject(extent)
-                    return {plan:plan,ms:ms,eligible:eligible,selected:true,overshoot:true,extent:extent.px,apex:extent.index,correctionStart:extent.start}
+                    return {plan:plan,ms:ms,eligible:eligible,selected:true,overshoot:true,extent:extent.px,apex:extent.index,correctionStart:extent.start,returnShape:curved.returnShape}
             }
         }
     }
@@ -815,7 +888,7 @@ LLARS_ClickMovementPlan(path,distance,profile,tuning,allowReturn,ByRef why)
     plan := LLARS_WindMouseSafePlaybackPlan(path,distance,ms,profile.timingExponent,profile.paceBlend,why)
     if !IsObject(plan)
         return ""
-    return {plan:plan,ms:ms,eligible:eligible,selected:selected,overshoot:false,extent:0,apex:0,correctionStart:0}
+    return {plan:plan,ms:ms,eligible:eligible,selected:selected,overshoot:false,extent:0,apex:0,correctionStart:0,returnShape:0}
 }
 
 ; Blend minimum-jerk timing with a small amount of cubic ease for short
@@ -940,7 +1013,9 @@ LLARS_WindMouseSafePlaybackPlan(trajectory, distance, duration, exponent, paceBl
     ; subdivide the final ~34px if the duration permits extra updates.
     maxJump := Min(28.0, 12.0 + (distance / 180.0))
     maxSlots := Min(340, Max(6, Floor(duration / 6.0)))
-    slots := trajectory.returnIndex ? maxSlots : Max(6, Ceil(trajectory.totalLength / (maxJump * 0.72)))
+    slots := Max(6, Ceil(trajectory.totalLength / (maxJump * 0.72)))
+    if (trajectory.returnIndex)
+        slots := Min(maxSlots, Max(6,Ceil(trajectory.returnLength/(maxJump*0.72)))+trajectory.returnMinSlots)
     if (slots > maxSlots)
     {
         failureDetail := "The requested duration is too short for safe cursor steps"
@@ -950,6 +1025,8 @@ LLARS_WindMouseSafePlaybackPlan(trajectory, distance, duration, exponent, paceBl
 
     Loop, 9
     {
+        if (trajectory.returnIndex && A_Index=9)
+            slots := maxSlots
         basePoints := []
         previousX := trajectory.points[1].x
         previousY := trajectory.points[1].y
@@ -980,9 +1057,20 @@ LLARS_WindMouseSafePlaybackPlan(trajectory, distance, duration, exponent, paceBl
         }
         if (largestJump <= maxJump)
         {
-            if (duration < 240 || returnSlot)
-                return {points:basePoints, slots:basePoints.Length(), maxJump:maxJump, largestJump:largestJump
+            if (returnSlot)
+            {
+                candidate := {points:basePoints, slots:basePoints.Length(), maxJump:maxJump, largestJump:largestJump
                     ,terminalRefined:false,returnSlot:returnSlot}
+                if IsObject(LLARS_ReturnExtent(candidate,trajectory.points[1],finalPoint,distance,trajectory.returnShape))
+                    return candidate
+                if (slots>=maxSlots)
+                    break
+                slots := Min(maxSlots,Max(slots+1,Ceil(slots*1.25)))
+                continue
+            }
+            if (duration < 240)
+                return {points:basePoints, slots:basePoints.Length(), maxJump:maxJump, largestJump:largestJump
+                    ,terminalRefined:false,returnSlot:0}
             refined := []
             previousX := trajectory.points[1].x
             previousY := trajectory.points[1].y
@@ -1025,7 +1113,11 @@ LLARS_WindMouseSafePlaybackPlan(trajectory, distance, duration, exponent, paceBl
             ; duration had insufficient room for additional terminal points.
             return {points:basePoints, slots:basePoints.Length(), maxJump:maxJump, largestJump:largestJump, terminalRefined:false}
         }
+        if (trajectory.returnIndex && slots>=maxSlots)
+            break
         slots := Max(slots + 1, Ceil(slots * (largestJump / maxJump) * 1.10))
+        if (trajectory.returnIndex)
+            slots := Min(maxSlots,slots)
         if (slots > maxSlots)
             break
     }

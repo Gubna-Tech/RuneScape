@@ -9,12 +9,12 @@
     plotH := Max(98,Min(140,winH-430))
     plotY := winH-59-plotH
     actionY := winH-46
-    LLARS_HistoryState := {root:root,visible:[],compact:winH<570}
+    LLARS_HistoryState := {root:root,visible:[],compact:winH<570,actionY:actionY}
     Gui, InsightsHistory:New, +Owner1 +OwnDialogs +AlwaysOnTop +HwndLLARS_HistoryHwnd, LLARS - Script Insights
     Gui, InsightsHistory:Margin, 0, 0
     LLARS_VisualPrepare("InsightsHistory")
     LLARS_VisualModalHeader("InsightsHistory",880,"Script Insights")
-    global IHOpen, IHMode, IHNote, IHFolder, IHGuide, IHSteps, IHFilter, IHCompare, IHRefresh, IHCSV, IHJSON, IHRemove, IHClear, IHSave, IHExample
+    global IHOpen, IHMode, IHNote, IHFolder, IHGuide, IHSteps, IHFilter, IHCompare, IHRefresh, IHCSV, IHJSON, IHRemove, IHClear, IHSave, IHExample, IHTiming
     Gui, InsightsHistory:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
     Gui, InsightsHistory:Add, Text, x16 y94 w132 h26 vIHMode BackgroundTrans
     Gui, InsightsHistory:Add, Button, x150 y87 w146 h32 gIHToggle vLLARS_HistoryEnabled, Turn history off
@@ -41,7 +41,8 @@
     Gui, InsightsHistory:Add, Button, x570 y164 w108 h28 vIHRefresh gLLARS_HistoryReload, Refresh
     Gui, InsightsHistory:Add, Button, x688 y164 w180 h28 vIHCompare gIHCompareNow, Compare with older
     Gui, InsightsHistory:Add, ListView, x12 y203 w856 h%listH% vLLARS_HistoryList gLLARS_HistorySelect AltSubmit -SortHdr, Script|Finished (local)|Outcome|Elapsed (s)|Loops
-    Gui, InsightsHistory:Add, Text, x14 y%statusY% w852 h22 +0x4000 vLLARS_HistoryStatus BackgroundTrans
+    Gui, InsightsHistory:Add, Text, x14 y%statusY% w645 h22 +0x4000 vLLARS_HistoryStatus BackgroundTrans
+    Gui, InsightsHistory:Add, DropDownList, x669 y%statusY% w199 r3 vIHTiming gIHTimingChanged, Uninterrupted only||Active time|Elapsed time
     Gui, InsightsHistory:Add, Picture, x12 y%plotY% w487 h%plotH% hwndLLARS_HistoryChartHwnd
     Gui, InsightsHistory:Add, Edit, x510 y%plotY% w358 h%plotH% vLLARS_HistoryReadout ReadOnly +Wrap +VScroll
     Gui, InsightsHistory:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
@@ -84,8 +85,16 @@ LLARS_HistoryPage()
         GuiControl, InsightsHistory:, IHSteps, % (cfg.enabled ? "Run a script and let it finish." : "Turn history on, then finish a run.") . "`nReturn here and double-click the saved run."
     for _,ctrl in ["IHGuide","IHSteps","IHExample"]
         GuiControl, % "InsightsHistory:" . (empty ? "Show" : "Hide"), %ctrl%
-    for _,ctrl in ["IHOpen","IHFilter","IHCompare","IHRefresh","LLARS_HistorySearch","LLARS_HistoryOutcome","LLARS_HistoryList","IHCSV","IHJSON","IHRemove","IHClear"]
+    for _,ctrl in ["IHOpen","IHFilter","IHCompare","IHTiming","LLARS_HistorySearch","LLARS_HistoryOutcome","LLARS_HistoryList","IHCSV","IHJSON","IHRemove"]
         GuiControl, % "InsightsHistory:" . (empty ? "Hide" : "Show"), %ctrl%
+    ; An empty list can mean corrupt records or a run saved by another process.
+    ; Recovery controls remain available even when no records decode.
+    if (empty)
+        GuiControl, InsightsHistory:Move, IHRefresh, % "x12 y" . LLARS_HistoryState.actionY . " w138 h32"
+    else
+        GuiControl, InsightsHistory:Move, IHRefresh, x570 y164 w108 h28
+    GuiControl, InsightsHistory:Show, IHRefresh
+    GuiControl, % "InsightsHistory:" . ((empty && !LLARS_HistoryState.rejected) ? "Hide" : "Show"), IHClear
     GuiControl, % "InsightsHistory:" . (FileExist(cfg.folder) ? "Enable" : "Disable"), IHFolder
     GuiControl, InsightsHistory:ChooseString, LLARS_HistoryRetention, % cfg.limit
     GuiControl, InsightsHistory:Disable, IHSave
@@ -157,10 +166,12 @@ LLARS_HistoryDetail(s)
             continue
         text .= LLARS_HistoryMetricName(key) . ": " . (StrLen(s[key] . "")=0 ? "N/A" : s[key]) . "`r`n"
     }
+    if (s.family="RunCount")
+        text := "Timing: " . s.timingMode . "`r`nAnalyzed loops: " . LLARS_TimedLoops(s) . " of " . (s.cycles-s.HasKey("primeMS")) . "`r`n" . text
     if s.HasKey("primeMS")
-        text .= "Prime #1: " . LLARS_InsightsCycleDuration(s.primeMS) . "`r`n"
+        text .= "Prime #1: " . (StrLen(s.primeMS . "") ? LLARS_InsightsCycleDuration(s.primeMS) : "Excluded") . "`r`n"
     if (s.family="RunCount" && LLARS_TimedLoops(s))
-        text .= LLARS_TimingBasis(s) . " loop average: " . LLARS_InsightsCycleDuration(s.cycleMS/LLARS_TimedLoops(s)) . "`r`n"
+        text .= LLARS_TimingBasis(s) . " loop average (" . (s.timingMode!="" ? s.timingMode : "Elapsed time") . "): " . LLARS_InsightsCycleDuration(s.cycleMS/LLARS_TimedLoops(s)) . "`r`n"
     for _,item in s.custom
         text .= item[1] . ": " . item[2] . "`r`n"
     return text
@@ -172,6 +183,9 @@ LLARS_HistorySelection()
     if !IsObject(LLARS_HistoryState)
         return
     selected := LLARS_HistorySelected(), n := selected.Length()
+    GuiControlGet, requestedTiming, InsightsHistory:, IHTiming
+    if (requestedTiming="")
+        requestedTiming := "Uninterrupted only"
     if !LLARS_HistoryState.records.Length()
     {
         GuiControl, InsightsHistory:, LLARS_HistoryStatus, % LLARS_HistoryState.rejected ? "Some records could not be read. Open the folder to review them." : ""
@@ -183,12 +197,13 @@ LLARS_HistorySelection()
     GuiControl, % "InsightsHistory:" . (n=1 ? "Enable" : "Disable"), IHCompare
     for _,ctrl in ["IHCSV","IHJSON","IHRemove"]
         GuiControl, % "InsightsHistory:" . (n ? "Enable" : "Disable"), %ctrl%
-    status := LLARS_HistoryState.visible.Length() . " shown | " . n . " selected. Ctrl-click two matching sessions to compare."
+    status := LLARS_HistoryState.visible.Length() . " shown | " . n . " selected. Ctrl-click two matching runs."
     if !LLARS_HistoryState.visible.Length()
         status := "No results match. Clear the search and choose All outcomes."
     if (n=1 && LLARS_HistoryState.visible.Length())
     {
-        current := selected[1], completed := 0, total := 0, cycles := 0, ms := 0
+        current := selected[1], completed := 0, total := 0, cycles := 0, ms := 0, skipped := 0
+        groupMode := LLARS_InsightsCanAdjust(current) ? requestedTiming : "Elapsed time"
         for _,run in LLARS_HistoryState.visible
         {
             if !LLARS_HistoryComparisonOK(current,run)
@@ -197,26 +212,36 @@ LLARS_HistorySelection()
             if (run.outcome="Completed")
             {
                 completed++
-                cycles += LLARS_TimedLoops(run)
-                ms += run.cycleMS
+                if (groupMode!="Elapsed time" && !LLARS_InsightsCanAdjust(run))
+                {
+                    skipped++
+                    continue
+                }
+                view := LLARS_InsightsTimingView(run,groupMode)
+                cycles += LLARS_TimedLoops(view)
+                ms += view.cycleMS
             }
         }
-        status := "Matching runs in view   " . completed . " of " . total . " completed"
+        status := completed . "/" . total . " completed"
         if cycles
-            status .= "   /   " . cycles . (current.HasKey("primeMS") ? " Main loops averaging " : " loops averaging ") . Format("{:.2f}",ms/cycles/1000) . " s"
-        status .= "   /   Double-click to open."
+            status .= "  |  " . cycles . " loops, avg " . Format("{:.2f}",ms/cycles/1000) . " s"
+        if skipped
+            status .= "  |  " . skipped . " older omitted"
+        if (groupMode!=requestedTiming)
+            status .= "  |  Elapsed only"
     }
     if LLARS_HistoryState.rejected
         status .= " Skipped " . LLARS_HistoryState.rejected . " invalid."
     GuiControl, InsightsHistory:, LLARS_HistoryStatus, %status%
     if (n=1)
     {
-        s := selected[1], text := LLARS_HistoryDetail(s)
-        LLARS_InsightsChart("InsightsHistory",LLARS_HistoryChartHwnd,s.samples,"",1+s.HasKey("primeMS"))
+        s := LLARS_InsightsTimingView(selected[1],requestedTiming), text := LLARS_HistoryDetail(s)
+        LLARS_InsightsChart("InsightsHistory",LLARS_HistoryChartHwnd,s.samples,"",1+s.HasKey("primeMS"),0,s.loopNumbers,"",s.cycles)
     }
     else if (n=2 && LLARS_HistoryComparisonOK(selected[1],selected[2]))
     {
-        a := selected[2], b := selected[1]
+        timingMode := LLARS_InsightsCommonTiming(selected[1],selected[2],requestedTiming)
+        a := LLARS_InsightsTimingView(selected[2],timingMode), b := LLARS_InsightsTimingView(selected[1],timingMode)
         FormatTime, older, % a.ended, MM/dd/yyyy HH:mm:ss
         FormatTime, newer, % b.ended, MM/dd/yyyy HH:mm:ss
         text := "A: " . older . " (" . a.outcome . ")`r`nB: " . newer . " (" . b.outcome . ")`r`nOlder / newer (change from older)`r`n"
@@ -224,20 +249,21 @@ LLARS_HistorySelection()
             text .= LLARS_HistoryMetricName(key) . ": " . a[key] . " / " . b[key] . " (Δ " . Round(b[key]-a[key],2) . ")" . "`r`n"
         if (a.family="RunCount")
         {
+            text := "Timing: " . timingMode . (timingMode!=requestedTiming ? " (older data)" : "") . "`r`n" . "Analyzed loops: " . LLARS_TimedLoops(a) . " / " . LLARS_TimedLoops(b) . "`r`n" . text
             text .= "Completed loops: " . a.cycles . " / " . b.cycles . " (Δ " . (b.cycles-a.cycles) . ")" . "`r`n"
             if a.HasKey("primeMS")
-                text .= "Prime: " . LLARS_InsightsCycleDuration(a.primeMS) . " / " . LLARS_InsightsCycleDuration(b.primeMS) . "`r`n"
+                text .= "Prime: " . (StrLen(a.primeMS . "") ? LLARS_InsightsCycleDuration(a.primeMS) : "Excluded") . " / " . (StrLen(b.primeMS . "") ? LLARS_InsightsCycleDuration(b.primeMS) : "Excluded") . "`r`n"
             if (LLARS_TimedLoops(a) && LLARS_TimedLoops(b))
             {
                 av := a.cycleMS/LLARS_TimedLoops(a), bv := b.cycleMS/LLARS_TimedLoops(b)
-                text .= LLARS_TimingBasis(a) . " loop average: " . LLARS_InsightsCycleDuration(av) . " / " . LLARS_InsightsCycleDuration(bv) . " (Δ " . LLARS_InsightsCycleDuration(bv-av) . ")`r`n"
+                text .= LLARS_TimingBasis(a) . " loop average (" . timingMode . "): " . LLARS_InsightsCycleDuration(av) . " / " . LLARS_InsightsCycleDuration(bv) . " (Δ " . LLARS_InsightsCycleDuration(bv-av) . ")`r`n"
             }
         }
         for _,itemA in a.custom
             for _,itemB in b.custom
                 if (itemA[1]=itemB[1])
                     text .= itemA[1] . ": " . itemA[2] . " / " . itemB[2] . " (Δ " . (itemB[2]-itemA[2]) . ")" . "`r`n"
-        LLARS_InsightsChart("InsightsHistory",LLARS_HistoryChartHwnd,a.samples,b.samples,1+a.HasKey("primeMS"))
+        LLARS_InsightsChart("InsightsHistory",LLARS_HistoryChartHwnd,a.samples,b.samples,1+a.HasKey("primeMS"),0,a.loopNumbers,b.loopNumbers,Max(a.cycles,b.cycles))
     }
     else
     {
@@ -359,8 +385,7 @@ LLARS_HistoryExport(kind)
         return
     }
     data := ext="csv" ? LLARS_HistoryCSV(selected) : LLARS_HistoryJSON(selected)
-    FileAppend, %data%, %dest%, UTF-8
-    if ErrorLevel
+    if !LLARS_WriteTextAtomic(dest,data,"UTF-8")
         MsgBox, 0x40030, Script Insights, Could not write the export.
     else
         MsgBox, 0x40040, Script Insights, Selected session records exported locally.
@@ -417,11 +442,16 @@ LLARS_HistoryOpenRun(review := "")
             }
     s.baseline := LLARS_InsightsProfile(s.previous)
     LLARS_InsightsLatest := s
-    LLARS_InsightsOpen("InsightsHistory")
+    GuiControlGet, timingMode, InsightsHistory:, IHTiming
+    LLARS_InsightsOpen("InsightsHistory",timingMode)
 }
 
+IHTimingChanged:
+LLARS_HistorySelection()
+return
+
 LLARS_HistorySelect:
-if (A_GuiEvent="DoubleClick" && A_EventInfo>0 && !LLARS_HistoryState.populating)
+if (IsObject(LLARS_HistoryState) && A_GuiEvent="DoubleClick" && A_EventInfo>0 && !LLARS_HistoryState.populating)
 {
     LLARS_HistoryOpenRun()
     return

@@ -1324,39 +1324,84 @@ LLARS_MakeCoordinateOverlayLayered(hWnd)
 		, "UInt", 0x2)
 }
 
-; Developer Mode mouse path display. Observe only movement points that LLARS
-; successfully dispatched. Render ONE finished path after verified movement ends.
-; The previous overlay remains visible until the next completed path is drawn,
-; Developer Mode closes, or the game client changes geometry. Never sample the
-; physical desktop pointer, send input, or alter a movement decision.
+; Developer Mode records successful transport commands, not measured cursor motion.
 LLARS_DeveloperTrailInit()
 {
     global LLARS_DeveloperTrailInitialized, LLARS_DeveloperTrailEnabled
     global LLARS_DeveloperTrailStyle, LLARS_DeveloperTrailHistory
+    global LLARS_DeveloperTrailSession, LLARS_DeveloperTrailDirty
     if (!LLARS_DeveloperTrailInitialized)
     {
-        LLARS_DeveloperTrailInitialized := true
-        ; Each newly opened Developer Mode shows completed paths by default.
-        ; Color and size choices are personal preferences, not project config.
-        LLARS_DeveloperTrailEnabled := true
-        LLARS_DeveloperTrailStyle := LLARS_DeveloperTrailLoadStyle()
-        LLARS_DeveloperTrailHistory := []
+        wasCritical := A_IsCritical
+        Critical, On
+        try
+        {
+            if (!LLARS_DeveloperTrailInitialized)
+            {
+                LLARS_DeveloperTrailStyle := LLARS_DeveloperTrailLoadStyle()
+                LLARS_DeveloperTrailEnabled := true
+                LLARS_DeveloperTrailHistory := []
+                LLARS_DeveloperTrailSession += 1
+                LLARS_DeveloperTrailDirty := false
+                LLARS_DeveloperTrailInitialized := true
+            }
+        }
+        finally
+            Critical, % wasCritical ? wasCritical : "Off"
+    }
+}
+
+LLARS_DeveloperTrailCanRecord()
+{
+    global LLARS_DeveloperTrailStyle
+    LLARS_DeveloperTrailInit()
+    return IsObject(LLARS_DeveloperTrailStyle) && LLARS_DeveloperTrailStyle.CaptureEnabled
+}
+
+LLARS_DeveloperTrailCanShow()
+{
+    global LLARS_DeveloperTrailEnabled, LLARS_DeveloperTrailDisplayAttached, DeveloperGuiHwnd, LLARS_DeveloperTrailStyle
+    return LLARS_DeveloperTrailDisplayAttached && LLARS_DeveloperTrailEnabled && IsObject(LLARS_DeveloperTrailStyle)
+        && LLARS_DeveloperTrailStyle.CaptureEnabled && DeveloperGuiHwnd && DllCall("IsWindow","Ptr",DeveloperGuiHwnd)
+}
+
+LLARS_DeveloperTrailHistoryCaption()
+{
+    global LLARS_DeveloperTrailHistory, LLARS_DeveloperTrailStyle
+    count := IsObject(LLARS_DeveloperTrailHistory) ? LLARS_DeveloperTrailHistory.Length() : 0
+    return count . "/" . LLARS_DeveloperTrailHistoryLimit()
+}
+
+LLARS_DeveloperTrailUpdateButton(force := false)
+{
+    global DeveloperGuiHwnd, LLARS_DeveloperTrailStyle
+    static lastHwnd := 0, lastText := ""
+    if (!DeveloperGuiHwnd || !DllCall("IsWindow","Ptr",DeveloperGuiHwnd))
+        return
+    title := "Mouse Paths (" . (LLARS_DeveloperTrailStyle.CaptureEnabled ? LLARS_DeveloperTrailHistoryCaption() : "Off") . ")"
+    if (force || DeveloperGuiHwnd!=lastHwnd || title!=lastText)
+    {
+        GuiControl, Dev:, LLARS_DevPathButton, %title%
+        lastHwnd := DeveloperGuiHwnd, lastText := title
     }
 }
 
 LLARS_DeveloperTrailEnable(enabled)
 {
-    global LLARS_DeveloperTrailEnabled, LLARS_DeveloperTrailMonitor
+    global LLARS_DeveloperTrailEnabled, LLARS_DeveloperTrailMonitor, LLARS_DeveloperTrailDisplayAttached
+    LLARS_DeveloperTrailDisplayAttached := true
     LLARS_DeveloperTrailEnabled := !!enabled
-    if (!LLARS_DeveloperTrailEnabled)
+    if !LLARS_DeveloperTrailCanShow()
     {
         LLARS_DeveloperTrailStop()
+        LLARS_DeveloperTrailUpdateButton(true)
         return
     }
     if !IsObject(LLARS_DeveloperTrailMonitor)
         LLARS_DeveloperTrailMonitor := Func("LLARS_DeveloperTrailCheckOverlay")
-    ; This timer checks geometry only; it never paints or samples cursor motion.
     SetTimer, % LLARS_DeveloperTrailMonitor, 250
+    LLARS_DeveloperTrailRedrawLast()
+    LLARS_DeveloperTrailUpdateButton(true)
 }
 
 LLARS_DeveloperTrailGeometry(hwnd, ByRef sx, ByRef sy, ByRef w, ByRef h)
@@ -1373,189 +1418,118 @@ LLARS_DeveloperTrailGeometry(hwnd, ByRef sx, ByRef sy, ByRef w, ByRef h)
     return (w >= 2 && h >= 2 && w <= 6000 && h <= 4000)
 }
 
-; Save only the in-client portion of the successfully commanded path. LLARS
-; allows off-client starting positions, so an off-client start must NOT reject
-; the entire path. The validated RuneScape HWND comes from Core's run guard.
+; A trace is owned by one movement attempt, not by the shared input backend.
 LLARS_DeveloperTrailBegin(hwnd, startX, startY)
 {
-    global LLARS_DeveloperTrailPending, LLARS_DeveloperTrailEnabled, DeveloperGuiHwnd
-    LLARS_DeveloperTrailPending := ""
-    if (!LLARS_DeveloperTrailEnabled || !DeveloperGuiHwnd
-        || !DllCall("IsWindow", "Ptr", DeveloperGuiHwnd))
-        return false
+    global LLARS_DeveloperTrailSession
+    if !LLARS_DeveloperTrailCanRecord()
+        return ""
     if !LLARS_DeveloperTrailGeometry(hwnd, sx, sy, w, h)
-        return false
-    LLARS_DeveloperTrailPending := {Hwnd:hwnd, Geometry:sx . "," . sy . "," . w . "," . h, Points:[]}
-    if (startX >= 0 && startY >= 0 && startX < w && startY < h)
-        LLARS_DeveloperTrailPending.Points.Push({x:startX, y:startY})
+        return ""
+    return {Hwnd:hwnd, Geometry:sx . "," . sy . "," . w . "," . h
+        , W:w, H:h, Session:LLARS_DeveloperTrailSession, Finished:false
+        , Visible:false, Points:[{x:Round(startX), y:Round(startY)}]}
+}
+
+; Test whether a segment intersects the client; GDI clips the actual
+; commanded polyline to that rectangle, including off-client approaches.
+LLARS_DeveloperTrailSegmentVisible(ax, ay, bx, by, w, h)
+{
+    if ((ax>=0 && ax<w && ay>=0 && ay<h) || (bx>=0 && bx<w && by>=0 && by<h))
+        return true
+    lo := 0.0, hi := 1.0
+    for _, axis in [[ax,bx,w-1],[ay,by,h-1]]
+    {
+        delta := axis[2]-axis[1]
+        if (!delta)
+        {
+            if (axis[1]<0 || axis[1]>axis[3])
+                return false
+            continue
+        }
+        t1 := -axis[1]/delta, t2 := (axis[3]-axis[1])/delta
+        lo := Max(lo,Min(t1,t2)), hi := Min(hi,Max(t1,t2))
+        if (lo>hi)
+            return false
+    }
     return true
 }
 
-LLARS_DeveloperTrailPoint(x, y, hwnd)
+LLARS_DeveloperTrailPoint(trace, x, y, hwnd)
 {
-    global LLARS_DeveloperTrailPending, LLARS_DeveloperTrailEnabled
-    if (!LLARS_DeveloperTrailEnabled || !IsObject(LLARS_DeveloperTrailPending)
-        || LLARS_DeveloperTrailPending.Hwnd != hwnd)
+    global LLARS_DeveloperTrailStyle, LLARS_DeveloperTrailSession
+    if (!LLARS_DeveloperTrailStyle.CaptureEnabled || !IsObject(trace) || trace.Finished
+        || trace.Session != LLARS_DeveloperTrailSession || trace.Hwnd != hwnd)
         return false
-    coords := StrSplit(LLARS_DeveloperTrailPending.Geometry, ",")
-    if (x < 0 || y < 0 || x >= coords[3] || y >= coords[4])
-        return false
-    points := LLARS_DeveloperTrailPending.Points
+    points := trace.Points
     count := points.Length()
-    if (count && points[count].x = x && points[count].y = y)
+    x := Round(x), y := Round(y)
+    last := points[count]
+    if (last.x=x && last.y=y)
         return true
+    if (!trace.Visible && LLARS_DeveloperTrailSegmentVisible(last.x,last.y,x,y,trace.W,trace.H))
+        trace.Visible := true
     points.Push({x:x, y:y})
-    ; Bound memory without discarding the start or the final destination.
-    if (points.Length() > 240)
+    ; All normal playback points fit within this limit. Bound exceptional traces.
+    if (points.Length()>1024)
     {
         reduced := []
         for idx, point in points
-            if (idx = 1 || idx = points.Length() || Mod(idx, 2) = 0)
+            if (idx=1 || idx=points.Length() || Mod(idx,2)=0)
                 reduced.Push(point)
-        LLARS_DeveloperTrailPending.Points := reduced
+        trace.Points := reduced
     }
     return true
 }
 
-; Standalone input transport paths have no surrounding NaturalClick
-; begin/commit scope (for example Anti-AFK's <=2-pixel shortcut, script
-; direct LLARS_InputMouseMove, or smooth-move helper endpoints). Record only
-; successful input commands, as a separate completed line. This callback is
-; invoked dynamically by AHI, so it is absent and harmless in Launcher.
-LLARS_DeveloperTrailTransportMove(hwnd, startX, startY, endX, endY, partial := false)
+; Retain data before asking Windows to paint. A renderer failure is not a
+; recording failure, and a trace can be finalized only once.
+LLARS_DeveloperTrailCommit(hwnd, trace, partial := false)
 {
-    global LLARS_DeveloperTrailPending
-    if IsObject(LLARS_DeveloperTrailPending)
+    global LLARS_DeveloperTrailStyle, DeveloperGuiHwnd, LLARS_DeveloperTrailSession
+    global LLARS_DeveloperTrailHistory, LLARS_DeveloperTrailLastHwnd
+    global LLARS_DeveloperTrailLastGeometry, LLARS_DeveloperTrailDirty, LLARS_DeveloperTrailRevision
+    if (!IsObject(trace) || trace.Finished)
         return false
-    if (startX = endX && startY = endY)
+    trace.Finished := true
+    if (!LLARS_DeveloperTrailStyle.CaptureEnabled
+        || trace.Session!=LLARS_DeveloperTrailSession || trace.Hwnd!=hwnd
+        || !trace.Visible || trace.Points.Length()<2)
         return false
-    if !LLARS_DeveloperTrailGeometry(hwnd, sx, sy, w, h)
+    if !LLARS_DeveloperTrailGeometry(hwnd,sx,sy,w,h)
         return false
-    if (endX < 0 || endY < 0 || endX >= w || endY >= h)
+    if (trace.Geometry!=sx . "," . sy . "," . w . "," . h)
         return false
-
-    ; Clip an off-client starting coordinate to the first visible point.
-    ; Paths are rendered only over the validated game client.
-    if (startX < 0 || startY < 0 || startX >= w || startY >= h)
+    wasCritical := A_IsCritical
+    Critical, On
+    if (!LLARS_DeveloperTrailStyle.CaptureEnabled || trace.Session!=LLARS_DeveloperTrailSession)
     {
-        dx := endX - startX, dy := endY - startY, t := 0
-        if (startX < 0 && dx > 0)
-            t := Max(t, (0 - startX) / dx)
-        else if (startX >= w && dx < 0)
-            t := Max(t, ((w - 1) - startX) / dx)
-        if (startY < 0 && dy > 0)
-            t := Max(t, (0 - startY) / dy)
-        else if (startY >= h && dy < 0)
-            t := Max(t, ((h - 1) - startY) / dy)
-        startX := Max(0, Min(w - 1, Round(startX + t * dx)))
-        startY := Max(0, Min(h - 1, Round(startY + t * dy)))
-    }
-    if (startX = endX && startY = endY)
-        return false
-    if !LLARS_DeveloperTrailBegin(hwnd, startX, startY)
-        return false
-    if !LLARS_DeveloperTrailPoint(endX, endY, hwnd)
-    {
-        LLARS_DeveloperTrailPending := ""
+        Critical, % wasCritical ? wasCritical : "Off"
         return false
     }
-    return LLARS_DeveloperTrailCommit(hwnd, partial)
-}
-
-; Anti-AFK's input and safety checks own success/failure. The overlay
-; is read-only: a failed final check does not erase the successful mouse
-; transport points already issued. Keep the completed/partial distinction
-; explicit, and recover a minimal endpoint trace if an earlier recorder was
-; interrupted by an unrelated Developer Mode UI event.
-LLARS_DeveloperTrailFinishAntiAFK(hwnd, startX, startY, lastX, lastY, completed)
-{
-    global LLARS_DeveloperTrailPending, LLARS_DeveloperTrailEnabled, DeveloperGuiHwnd
-    if (!LLARS_DeveloperTrailEnabled || !DeveloperGuiHwnd
-        || !DllCall("IsWindow", "Ptr", DeveloperGuiHwnd))
-        return false
-
-    if (IsObject(LLARS_DeveloperTrailPending)
-        && LLARS_DeveloperTrailPending.Hwnd = hwnd
-        && LLARS_DeveloperTrailPending.Points.Length() >= 2)
-    {
-        ; This is the original curved recorder, not one small line per point.
-        shown := LLARS_DeveloperTrailCommit(hwnd, !completed)
-        if (shown)
-            return true
-        LLARS_DeveloperAction("Mouse path overlay || Anti-AFK full curve commit failed; trying a single endpoint segment")
-    }
-
-    ; Never fabricate a path for a no-op or an action with no dispatched
-    ; displacement. The caller supplies the LAST successful dispatched point.
-    if (startX = lastX && startY = lastY)
-    {
-        LLARS_DeveloperTrailPending := ""
-        return false
-    }
-    ; The original full path was lost or had insufficient in-client points.
-    ; Fall back to exactly one clipped endpoint segment (not a fake curve).
-    ; A failed drawing attempt cannot change the Anti-AFK return or send input.
-    LLARS_DeveloperTrailPending := ""
-    shown := LLARS_DeveloperTrailTransportMove(hwnd, startX, startY, lastX, lastY, !completed)
-    if (shown)
-        LLARS_DeveloperAction("Mouse path overlay || Anti-AFK endpoint fallback displayed; original curve unavailable")
-    else
-        LLARS_DeveloperAction("Mouse path overlay || Anti-AFK path unavailable (no drawable in-client movement or renderer failed)")
-    return shown
-}
-
-; Commit records a completed movement, or a clearly labeled partial Anti-AFK movement.
-; Only completed paths are stored; drawing failures never affect mouse input.
-LLARS_DeveloperTrailCommit(hwnd, partial := false)
-{
-    global LLARS_DeveloperTrailPending, LLARS_DeveloperTrailEnabled
-    global LLARS_DeveloperTrailShownHwnd, LLARS_DeveloperTrailShownGeometry
-    global LLARS_DeveloperTrailLastPoints, LLARS_DeveloperTrailLastHwnd
-    global LLARS_DeveloperTrailLastGeometry, LLARS_DeveloperTrailHistory, DeveloperGuiHwnd
-    if (!LLARS_DeveloperTrailEnabled || !DeveloperGuiHwnd
-        || !DllCall("IsWindow", "Ptr", DeveloperGuiHwnd)
-        || !IsObject(LLARS_DeveloperTrailPending)
-        || LLARS_DeveloperTrailPending.Hwnd != hwnd)
-        return false
-    pending := LLARS_DeveloperTrailPending
-    LLARS_DeveloperTrailPending := ""
-    if (pending.Points.Length() < 2)
-        return false
-    if !LLARS_DeveloperTrailGeometry(hwnd, sx, sy, w, h)
-        return false
-    if (pending.Geometry != sx . "," . sy . "," . w . "," . h)
-        return false
-    ; Keep only paths belonging to the current client and geometry. Never
-    ; combine positions from different game windows or resized layouts.
     history := []
     if IsObject(LLARS_DeveloperTrailHistory)
-    {
         for _, entry in LLARS_DeveloperTrailHistory
-        {
-            if (entry.Hwnd = hwnd && entry.Geometry = pending.Geometry)
+            if (entry.Hwnd=hwnd && entry.W=trace.W && entry.H=trace.H)
                 history.Push(entry)
-        }
-    }
-    history.Push({Hwnd:hwnd, Geometry:pending.Geometry, Points:pending.Points})
+    trace.Partial := !!partial
+    history.Push(trace)
     limit := LLARS_DeveloperTrailHistoryLimit()
-    while (history.Length() > limit)
+    while (history.Length()>limit)
         history.RemoveAt(1)
-    drawError := 0
-    if !LLARS_DeveloperTrailDraw(history, sx, sy, w, h, drawError)
-    {
-        LLARS_DeveloperAction("Mouse path overlay || Could not display completed path || Windows error: " . drawError)
-        return false
-    }
     LLARS_DeveloperTrailHistory := history
-    LLARS_DeveloperTrailShownHwnd := hwnd
-    LLARS_DeveloperTrailShownGeometry := pending.Geometry
-    LLARS_DeveloperTrailLastPoints := pending.Points
     LLARS_DeveloperTrailLastHwnd := hwnd
-    LLARS_DeveloperTrailLastGeometry := pending.Geometry
-    if (partial)
-        LLARS_DeveloperAction("Mouse path overlay || Partial Anti-AFK movement displayed (action was not completed) || " . history.Length() . " path(s) || " . pending.Points.Length() . " latest positions")
-    else
-        LLARS_DeveloperAction("Mouse path overlay || Completed movement displayed || " . history.Length() . " path(s) || " . pending.Points.Length() . " latest positions")
+    LLARS_DeveloperTrailLastGeometry := trace.Geometry
+    LLARS_DeveloperTrailRevision += 1
+    LLARS_DeveloperTrailDirty := true
+    Critical, % wasCritical ? wasCritical : "Off"
+    if (DeveloperGuiHwnd && DllCall("IsWindow","Ptr",DeveloperGuiHwnd))
+    {
+        LLARS_DeveloperAction("Mouse path overlay || " . (partial ? "Partial movement recorded (attempt not completed)" : "Completed movement recorded") . " || " . history.Length() . " path(s) || " . trace.Points.Length() . " latest positions")
+        LLARS_DeveloperTrailUpdateButton()
+        if LLARS_DeveloperTrailCanShow()
+            LLARS_DeveloperTrailRedrawLast()
+    }
     return true
 }
 
@@ -1565,22 +1539,32 @@ LLARS_DeveloperTrailHistoryLimit()
     if (!IsObject(LLARS_DeveloperTrailStyle) || !LLARS_DeveloperTrailStyle.HistoryEnabled)
         return 1
     limit := LLARS_DeveloperTrailStyle.HistoryLimit
-    return (RegExMatch(limit, "^\d{1,3}$") && limit >= 1 && limit <= 250) ? (limit + 0) : 10
+    return (RegExMatch(limit, "^\d{1,3}$") && limit >= 1 && limit <= 250) ? (limit + 0) : 50
 }
 
-LLARS_DeveloperTrailDraw(history, sx, sy, w, h, ByRef drawError)
+LLARS_DeveloperTrailDraw(history, sx, sy, w, h, ByRef drawError, revision)
 {
     global LLARS_DeveloperTrailOverlayHwnd, LLARS_DeveloperTrailStyle
+    global LLARS_DeveloperTrailRevision, LLARS_DeveloperTrailCaptureDepth, LLARS_DeveloperTrailEnabled
+    global LLARS_DeveloperTrailLastHwnd
     drawError := 0
     if !IsObject(history)
         return false
     if !IsObject(LLARS_DeveloperTrailStyle)
         LLARS_DeveloperTrailStyle := LLARS_DeveloperTrailDefaultStyle()
-    lineRef := LLARS_DeveloperTrailColorRef(LLARS_DeveloperTrailStyle.LineColor)
+    refs := [], used := {}
+    for _,rgb in LLARS_DeveloperTrailPalette(LLARS_DeveloperTrailStyle,history.Length())
+    {
+        ref := LLARS_DeveloperTrailColorRef(rgb)
+        refs.Push(ref), used[ref] := true
+    }
+    if !refs.Length()
+        return false
+    lineRef := refs[1]
     lineWidth := LLARS_DeveloperTrailStyle.LineWidth
     ; The offscreen bitmap is color-keyed, leaving only drawn paths visible.
     key := 0x00030201
-    while (key = lineRef)
+    while used.HasKey(key)
         key++
     screenDC := DllCall("user32\GetDC", "Ptr", 0, "Ptr")
     if (!screenDC)
@@ -1601,26 +1585,37 @@ LLARS_DeveloperTrailDraw(history, sx, sy, w, h, ByRef drawError)
         return false
     }
     oldBitmap := DllCall("gdi32\SelectObject", "Ptr", paintDC, "Ptr", bitmap, "Ptr")
+    valid := oldBitmap && oldBitmap!=-1
     VarSetCapacity(bounds, 16, 0)
     NumPut(w, bounds, 8, "Int"), NumPut(h, bounds, 12, "Int")
-    brush := DllCall("gdi32\CreateSolidBrush", "UInt", key, "Ptr")
+    brush := valid ? DllCall("gdi32\CreateSolidBrush", "UInt", key, "Ptr") : 0
+    filled := brush && DllCall("user32\FillRect", "Ptr", paintDC, "Ptr", &bounds, "Ptr", brush)
     if (brush)
-    {
-        DllCall("user32\FillRect", "Ptr", paintDC, "Ptr", &bounds, "Ptr", brush)
         DllCall("gdi32\DeleteObject", "Ptr", brush)
-    }
-    pen := DllCall("gdi32\CreatePen", "Int", 0, "Int", lineWidth, "UInt", lineRef, "Ptr")
-    if (pen)
+    pen := filled ? DllCall("gdi32\CreatePen", "Int", 0, "Int", lineWidth, "UInt", lineRef, "Ptr") : 0
+    oldPen := pen ? DllCall("gdi32\SelectObject", "Ptr", paintDC, "Ptr", pen, "Ptr") : 0
+    painted := filled && oldPen && oldPen!=-1
+    if (painted)
     {
-        oldPen := DllCall("gdi32\SelectObject", "Ptr", paintDC, "Ptr", pen, "Ptr")
-        ; One GDI Polyline call per finished path, including rolling history.
-        ; This avoids thousands of cross-language GDI calls for 100 paths.
-        for _, entry in history
+        for index, entry in history
         {
+            if (refs[index]!=lineRef)
+            {
+                nextRef := refs[index]
+                nextPen := DllCall("gdi32\CreatePen","Int",0,"Int",lineWidth,"UInt",nextRef,"Ptr")
+                priorPen := nextPen ? DllCall("gdi32\SelectObject","Ptr",paintDC,"Ptr",nextPen,"Ptr") : 0
+                if (!priorPen || priorPen=-1)
+                {
+                    if nextPen
+                        DllCall("gdi32\DeleteObject","Ptr",nextPen)
+                    painted := false
+                    break
+                }
+                DllCall("gdi32\DeleteObject","Ptr",pen)
+                pen := nextPen, lineRef := nextRef
+            }
             points := entry.Points
-            count := IsObject(points) ? points.Length() : 0
-            if (count < 2)
-                continue
+            count := points.Length()
             VarSetCapacity(vertices, count * 8, 0)
             for index, point in points
             {
@@ -1628,27 +1623,63 @@ LLARS_DeveloperTrailDraw(history, sx, sy, w, h, ByRef drawError)
                 NumPut(point.x, vertices, offset, "Int")
                 NumPut(point.y, vertices, offset + 4, "Int")
             }
-            DllCall("gdi32\Polyline", "Ptr", paintDC, "Ptr", &vertices, "Int", count)
+            if !DllCall("gdi32\Polyline", "Ptr", paintDC, "Ptr", &vertices, "Int", count)
+            {
+                painted := false
+                break
+            }
+            last := points[count]
+            if (last.x>=0 && last.x<w && last.y>=0 && last.y<h)
+                if !DllCall("gdi32\SetPixelV","Ptr",paintDC,"Int",last.x,"Int",last.y,"UInt",lineRef)
+                {
+                    painted := false
+                    break
+                }
         }
-        DllCall("gdi32\SelectObject", "Ptr", paintDC, "Ptr", oldPen)
-        DllCall("gdi32\DeleteObject", "Ptr", pen)
     }
+    if (oldPen && oldPen!=-1)
+        DllCall("gdi32\SelectObject", "Ptr", paintDC, "Ptr", oldPen)
+    if (pen)
+        DllCall("gdi32\DeleteObject", "Ptr", pen)
     VarSetCapacity(dst, 8, 0), VarSetCapacity(size, 8, 0), VarSetCapacity(src, 8, 0)
     NumPut(sx, dst, 0, "Int"), NumPut(sy, dst, 4, "Int")
     NumPut(w, size, 0, "Int"), NumPut(h, size, 4, "Int")
-    if (!LLARS_DeveloperTrailOverlayHwnd || !DllCall("IsWindow", "Ptr", LLARS_DeveloperTrailOverlayHwnd))
+    rendered := false
+    ; Finish offscreen first. Guard only the presentation step against a
+    ; capture, settings change, close, or newer committed trace.
+    wasCritical := A_IsCritical
+    Critical, On
+    if (painted && LLARS_DeveloperTrailCanShow() && !LLARS_DeveloperTrailCaptureDepth
+        && revision=LLARS_DeveloperTrailRevision
+        && LLARS_DeveloperTrailGeometry(LLARS_DeveloperTrailLastHwnd,cx,cy,cw,ch)
+        && sx=cx && sy=cy && w=cw && h=ch
+        && !DllCall("user32\IsIconic","Ptr",LLARS_DeveloperTrailLastHwnd))
     {
-        Gui, LLARSPath:New, +AlwaysOnTop -Caption -Border +ToolWindow +E0x8080020 +HwndLLARS_DeveloperTrailOverlayHwnd
-        Gui, LLARSPath:-DPIScale
-        Gui, LLARSPath:Show, % "NoActivate x" . sx . " y" . sy . " w" . w . " h" . h
+        if (!LLARS_DeveloperTrailOverlayHwnd || !DllCall("IsWindow", "Ptr", LLARS_DeveloperTrailOverlayHwnd))
+        {
+            Gui, LLARSPath:New, +AlwaysOnTop -Caption -Border +ToolWindow +E0x8080020 +HwndLLARS_DeveloperTrailOverlayHwnd
+            Gui, LLARSPath:-DPIScale
+            Gui, LLARSPath:Show, % "Hide NoActivate x" . sx . " y" . sy . " w" . w . " h" . h
+        }
+        rendered := LLARS_DeveloperTrailOverlayHwnd && DllCall("user32\UpdateLayeredWindow"
+            , "Ptr", LLARS_DeveloperTrailOverlayHwnd, "Ptr", screenDC, "Ptr", &dst
+            , "Ptr", &size, "Ptr", paintDC, "Ptr", &src, "UInt", key, "Ptr", 0
+            , "UInt", 1, "Int")
+        if (rendered)
+        {
+            DllCall("user32\ShowWindow", "Ptr", LLARS_DeveloperTrailOverlayHwnd, "Int", 8)
+            rendered := DllCall("user32\IsWindowVisible","Ptr",LLARS_DeveloperTrailOverlayHwnd)
+            if (!rendered)
+                drawError := A_LastError ? A_LastError : -1
+        }
+        else
+            drawError := A_LastError ? A_LastError : -1
     }
-    rendered := LLARS_DeveloperTrailOverlayHwnd && DllCall("user32\UpdateLayeredWindow"
-        , "Ptr", LLARS_DeveloperTrailOverlayHwnd, "Ptr", screenDC, "Ptr", &dst
-        , "Ptr", &size, "Ptr", paintDC, "Ptr", &src, "UInt", key, "Ptr", 0
-        , "UInt", 1, "Int")
-    if (!rendered)
-        drawError := A_LastError
-    DllCall("gdi32\SelectObject", "Ptr", paintDC, "Ptr", oldBitmap)
+    else if (!painted)
+        drawError := A_LastError ? A_LastError : -1
+    Critical, % wasCritical ? wasCritical : "Off"
+    if (oldBitmap && oldBitmap!=-1)
+        DllCall("gdi32\SelectObject", "Ptr", paintDC, "Ptr", oldBitmap)
     DllCall("gdi32\DeleteObject", "Ptr", bitmap)
     DllCall("gdi32\DeleteDC", "Ptr", paintDC)
     DllCall("user32\ReleaseDC", "Ptr", 0, "Ptr", screenDC)
@@ -1658,96 +1689,130 @@ LLARS_DeveloperTrailDraw(history, sx, sy, w, h, ByRef drawError)
 ; RedClick/ContextMenu verification uses visible-screen pixel captures. Even
 ; click-through paths can be seen by PixelSearch, so hide them for the complete
 ; pre-click baseline and post-click confirmation interval. No input is sent.
-; Returns 1 when an overlay was hidden, 0 when none was shown, -1 on failure.
+; Returns 1 when rendering is suspended, 0 when inactive, -1 on failure.
 LLARS_DeveloperTrailSuspendForCapture()
 {
-    global LLARS_DeveloperTrailOverlayHwnd
+    global LLARS_DeveloperTrailOverlayHwnd, LLARS_DeveloperTrailCaptureDepth, LLARS_DeveloperTrailEnabled
+    LLARS_DeveloperTrailCaptureDepth += 1
     hwnd := LLARS_DeveloperTrailOverlayHwnd
-    if (!hwnd || !DllCall("user32\IsWindow", "Ptr", hwnd)
-        || !DllCall("user32\IsWindowVisible", "Ptr", hwnd))
-        return 0
-    DllCall("user32\ShowWindow", "Ptr", hwnd, "Int", 0)
-    if DllCall("user32\IsWindowVisible", "Ptr", hwnd)
+    if (hwnd && DllCall("user32\IsWindow", "Ptr", hwnd)
+        && DllCall("user32\IsWindowVisible", "Ptr", hwnd))
     {
-        ; Never allow a visual overlay to contaminate a safety verifier.
-        LLARS_DeveloperTrailClearOverlay()
-        if (DllCall("user32\IsWindow", "Ptr", hwnd)
-            && DllCall("user32\IsWindowVisible", "Ptr", hwnd))
-            return -1
-        return 0
+        DllCall("user32\ShowWindow", "Ptr", hwnd, "Int", 0)
+        if DllCall("user32\IsWindowVisible", "Ptr", hwnd)
+        {
+            LLARS_DeveloperTrailClearOverlay()
+            if (DllCall("user32\IsWindow", "Ptr", hwnd)
+                && DllCall("user32\IsWindowVisible", "Ptr", hwnd))
+            {
+                LLARS_DeveloperTrailCaptureDepth -= 1
+                return -1
+            }
+        }
     }
     return 1
 }
 
 LLARS_DeveloperTrailResumeAfterCapture(wasHidden)
 {
+    global LLARS_DeveloperTrailCaptureDepth, LLARS_DeveloperTrailDirty
     global LLARS_DeveloperTrailOverlayHwnd, LLARS_DeveloperTrailEnabled
-    global LLARS_DeveloperTrailShownHwnd, DeveloperGuiHwnd
-    if (!wasHidden || !LLARS_DeveloperTrailEnabled || !DeveloperGuiHwnd
-        || !DllCall("user32\IsWindow", "Ptr", DeveloperGuiHwnd))
+    global LLARS_DeveloperTrailLastHwnd, LLARS_DeveloperTrailLastGeometry
+    if (wasHidden!=1)
         return
+    wasCritical := A_IsCritical
+    Critical, On
+    LLARS_DeveloperTrailCaptureDepth := Max(0,LLARS_DeveloperTrailCaptureDepth-1)
+    if (LLARS_DeveloperTrailCaptureDepth || !LLARS_DeveloperTrailCanShow())
+    {
+        Critical, % wasCritical ? wasCritical : "Off"
+        return
+    }
+    ; Restore the existing surface without allocating another bitmap when
+    ; no new path or settings change arrived during verification.
     hwnd := LLARS_DeveloperTrailOverlayHwnd
-    if (hwnd && DllCall("user32\IsWindow", "Ptr", hwnd)
-        && DllCall("user32\IsWindow", "Ptr", LLARS_DeveloperTrailShownHwnd))
-        DllCall("user32\ShowWindow", "Ptr", hwnd, "Int", 8) ; SW_SHOWNA, never steal focus
+    if (!LLARS_DeveloperTrailDirty && hwnd && DllCall("user32\IsWindow","Ptr",hwnd)
+        && LLARS_DeveloperTrailGeometry(LLARS_DeveloperTrailLastHwnd,sx,sy,w,h)
+        && LLARS_DeveloperTrailLastGeometry=sx . "," . sy . "," . w . "," . h
+        && !DllCall("user32\IsIconic","Ptr",LLARS_DeveloperTrailLastHwnd))
+    {
+        DllCall("user32\ShowWindow","Ptr",hwnd,"Int",8)
+        LLARS_DeveloperTrailDirty := !DllCall("user32\IsWindowVisible","Ptr",hwnd)
+    }
+    else
+        LLARS_DeveloperTrailDirty := true
+    Critical, % wasCritical ? wasCritical : "Off"
+    if (LLARS_DeveloperTrailDirty)
+        LLARS_DeveloperTrailRedrawLast()
 }
 
 LLARS_DeveloperTrailCheckOverlay()
 {
-    global LLARS_DeveloperTrailOverlayHwnd, LLARS_DeveloperTrailShownHwnd
-    global LLARS_DeveloperTrailShownGeometry, LLARS_DeveloperTrailEnabled
-    global DeveloperGuiHwnd
-    if (!LLARS_DeveloperTrailEnabled || !DeveloperGuiHwnd
-        || !DllCall("IsWindow", "Ptr", DeveloperGuiHwnd))
+    global LLARS_DeveloperTrailOverlayHwnd, LLARS_DeveloperTrailLastHwnd, LLARS_DeveloperTrailLastGeometry
+    global LLARS_DeveloperTrailDirty, LLARS_DeveloperTrailCaptureDepth
+    if !LLARS_DeveloperTrailCanShow()
     {
         LLARS_DeveloperTrailStop()
         return
     }
-    if (!LLARS_DeveloperTrailOverlayHwnd)
+    if (!LLARS_DeveloperTrailLastHwnd)
         return
-    if !LLARS_DeveloperTrailGeometry(LLARS_DeveloperTrailShownHwnd, sx, sy, w, h)
+    if (!LLARS_DeveloperTrailGeometry(LLARS_DeveloperTrailLastHwnd,sx,sy,w,h)
+        || DllCall("user32\IsIconic","Ptr",LLARS_DeveloperTrailLastHwnd))
     {
         LLARS_DeveloperTrailClearOverlay()
+        LLARS_DeveloperTrailDirty := true
         return
     }
-    if (LLARS_DeveloperTrailShownGeometry != sx . "," . sy . "," . w . "," . h)
+    if (LLARS_DeveloperTrailLastGeometry!=sx . "," . sy . "," . w . "," . h)
+    {
         LLARS_DeveloperTrailClearOverlay()
+        LLARS_DeveloperTrailDirty := true
+    }
+    if (LLARS_DeveloperTrailCaptureDepth)
+        return
+    if (LLARS_DeveloperTrailDirty || !LLARS_DeveloperTrailOverlayHwnd
+        || !DllCall("user32\IsWindowVisible","Ptr",LLARS_DeveloperTrailOverlayHwnd))
+        LLARS_DeveloperTrailRedrawLast()
 }
 
 LLARS_DeveloperTrailClearOverlay()
 {
-    global LLARS_DeveloperTrailOverlayHwnd, LLARS_DeveloperTrailShownGeometry
-    global LLARS_DeveloperTrailShownHwnd
+    global LLARS_DeveloperTrailOverlayHwnd
     if (LLARS_DeveloperTrailOverlayHwnd)
         Gui, LLARSPath:Destroy
     LLARS_DeveloperTrailOverlayHwnd := 0
-    LLARS_DeveloperTrailShownHwnd := 0
-    LLARS_DeveloperTrailShownGeometry := ""
 }
 
 LLARS_DeveloperTrailStop(clearHistory := false)
 {
-    global LLARS_DeveloperTrailMonitor, LLARS_DeveloperTrailPending
-    global LLARS_DeveloperTrailLastPoints, LLARS_DeveloperTrailLastHwnd
-    global LLARS_DeveloperTrailLastGeometry, LLARS_DeveloperTrailHistory
+    global LLARS_DeveloperTrailMonitor, LLARS_DeveloperTrailSession, LLARS_DeveloperTrailRevision
+    global LLARS_DeveloperTrailLastHwnd, LLARS_DeveloperTrailLastGeometry
+    global LLARS_DeveloperTrailHistory, LLARS_DeveloperTrailDirty, LLARS_DeveloperTrailDisplayAttached
+    wasCritical := A_IsCritical
+    Critical, On
+    LLARS_DeveloperTrailDisplayAttached := false
     if IsObject(LLARS_DeveloperTrailMonitor)
         SetTimer, % LLARS_DeveloperTrailMonitor, Off
-    LLARS_DeveloperTrailPending := ""
+    LLARS_DeveloperTrailRevision += 1
+    LLARS_DeveloperTrailDirty := true
     LLARS_DeveloperTrailClearOverlay()
     if (clearHistory)
     {
-        LLARS_DeveloperTrailLastPoints := ""
+        LLARS_DeveloperTrailSession += 1
+        LLARS_DeveloperTrailDirty := false
         LLARS_DeveloperTrailLastHwnd := 0
         LLARS_DeveloperTrailLastGeometry := ""
         LLARS_DeveloperTrailHistory := []
     }
+    Critical, % wasCritical ? wasCritical : "Off"
 }
 
 ; Mouse-path appearance settings are private per-user preferences. No changes to
 ; LLARS Config.ini, the mouse backend or any gameplay timing are involved.
 LLARS_DeveloperTrailDefaultStyle()
 {
-    return {LineColor:"54E0FF", LineWidth:4, HistoryEnabled:0, HistoryLimit:10}
+    return {ColorMode:"Heat gradient", LineColor:"54E0FF", EndColor:"FF7448", LineWidth:4, CaptureEnabled:1, HistoryEnabled:1, HistoryLimit:50}
 }
 
 LLARS_DeveloperTrailSettingsFile()
@@ -1791,18 +1856,60 @@ LLARS_DeveloperTrailHexByte(hexPair)
     return (first * 16) + second
 }
 
+LLARS_DeveloperTrailColorMode(value)
+{
+    for _,mode in ["Heat gradient","Cool gradient","Purple to gold","Custom gradient","Solid color"]
+        if (value=mode)
+            return mode
+    return "Heat gradient"
+}
+
+LLARS_DeveloperTrailPalette(style,count)
+{
+    colors := []
+    mode := LLARS_DeveloperTrailColorMode(style.ColorMode)
+    start := LLARS_DeveloperTrailNormalizeColor(style.LineColor)
+    finish := LLARS_DeveloperTrailNormalizeColor(style.EndColor,"FF7448")
+    stops := mode="Heat gradient" ? ["4674FF","38D9F4","76E859","FFD44D","FF5438"]
+        : mode="Cool gradient" ? ["695BFF","4B9BFF","4DE1F5","73FFD1"]
+        : mode="Purple to gold" ? ["8B57E8","DC70EA","FF8EA0","FFE26B"]
+        : mode="Custom gradient" ? [start,finish] : [start,start]
+    Loop, %count%
+    {
+        t := count=1 ? 1.0 : (A_Index-1)/(count-1)
+        pos := t*(stops.Length()-1)
+        i := Min(stops.Length()-1,1+Floor(pos)), f := pos-(i-1)
+        rgb := ""
+        Loop, 3
+        {
+            at := 2*A_Index-1
+            lo := LLARS_DeveloperTrailHexByte(SubStr(stops[i],at,2))
+            hi := LLARS_DeveloperTrailHexByte(SubStr(stops[i+1],at,2))
+            rgb .= Format("{:02X}",Round(lo+(hi-lo)*f))
+        }
+        colors.Push(rgb)
+    }
+    return colors
+}
+
 LLARS_DeveloperTrailLoadStyle()
 {
     style := LLARS_DeveloperTrailDefaultStyle()
     file := LLARS_DeveloperTrailSettingsFile()
+    IniRead, value, %file%, Appearance, ColorMode, Heat gradient
+    style.ColorMode := LLARS_DeveloperTrailColorMode(value)
+    IniRead, value, %file%, Appearance, EndColor, % style.EndColor
+    style.EndColor := LLARS_DeveloperTrailNormalizeColor(value,style.EndColor)
     IniRead, value, %file%, Appearance, LineColor, % style.LineColor
     style.LineColor := LLARS_DeveloperTrailNormalizeColor(value, style.LineColor)
     IniRead, value, %file%, Appearance, LineWidth, % style.LineWidth
     if (RegExMatch(value, "^\d{1,2}$") && value >= 1 && value <= 16)
         style.LineWidth := value + 0
-    IniRead, value, %file%, Appearance, HistoryEnabled, 0
+    IniRead, value, %file%, Appearance, CaptureEnabled, 1
+    style.CaptureEnabled := (value != "0") ? 1 : 0
+    IniRead, value, %file%, Appearance, HistoryEnabled, % style.HistoryEnabled
     style.HistoryEnabled := (value = "1") ? 1 : 0
-    IniRead, value, %file%, Appearance, HistoryLimit, 10
+    IniRead, value, %file%, Appearance, HistoryLimit, % style.HistoryLimit
     if (RegExMatch(value, "^\d{1,3}$") && value >= 1 && value <= 250)
         style.HistoryLimit := value + 0
     return style
@@ -1811,63 +1918,101 @@ LLARS_DeveloperTrailLoadStyle()
 LLARS_DeveloperTrailSaveStyle(style)
 {
     file := LLARS_DeveloperTrailSettingsFile()
+    data := "[Appearance]`r`n"
     for key, value in style
-        IniWrite, %value%, %file%, Appearance, %key%
-    ; Retire the old destination-ring settings when the simplified path is saved.
-    IniDelete, %file%, Appearance, CircleColor
-    IniDelete, %file%, Appearance, CircleDiameter
-    IniDelete, %file%, Appearance, CircleStroke
+        data .= key . "=" . value . "`r`n"
+    return LLARS_WriteTextAtomic(file,data,"UTF-16",true)
 }
 
 ; Changing appearance or history preferences re-renders completed paths,
 ; without initiating mouse movement or replaying any actions.
 LLARS_DeveloperTrailRedrawLast()
 {
-    global LLARS_DeveloperTrailEnabled, LLARS_DeveloperTrailLastPoints
-    global LLARS_DeveloperTrailLastHwnd, LLARS_DeveloperTrailLastGeometry
-    global LLARS_DeveloperTrailShownHwnd, LLARS_DeveloperTrailShownGeometry
-    global LLARS_DeveloperTrailHistory
-    if (!LLARS_DeveloperTrailEnabled || !LLARS_DeveloperTrailLastHwnd)
+    global LLARS_DeveloperTrailEnabled, LLARS_DeveloperTrailLastHwnd, LLARS_DeveloperTrailLastGeometry
+    global LLARS_DeveloperTrailHistory, LLARS_DeveloperTrailDirty, LLARS_DeveloperTrailRevision
+    global LLARS_DeveloperTrailCaptureDepth, LLARS_DeveloperTrailRendering
+    global LLARS_DeveloperTrailLastDrawError
+    if (!LLARS_DeveloperTrailCanShow() || !LLARS_DeveloperTrailLastHwnd
+        || LLARS_DeveloperTrailCaptureDepth || LLARS_DeveloperTrailRendering)
         return false
-    if !LLARS_DeveloperTrailGeometry(LLARS_DeveloperTrailLastHwnd, sx, sy, w, h)
+    hwnd := LLARS_DeveloperTrailLastHwnd
+    requestedRevision := LLARS_DeveloperTrailRevision
+    if (!LLARS_DeveloperTrailGeometry(hwnd,sx,sy,w,h)
+        || DllCall("user32\IsIconic","Ptr",hwnd))
         return false
-    if (LLARS_DeveloperTrailLastGeometry != sx . "," . sy . "," . w . "," . h)
+    wasCritical := A_IsCritical
+    Critical, On
+    if (!LLARS_DeveloperTrailCanShow() || LLARS_DeveloperTrailCaptureDepth || LLARS_DeveloperTrailRendering
+        || requestedRevision!=LLARS_DeveloperTrailRevision || hwnd!=LLARS_DeveloperTrailLastHwnd)
     {
-        LLARS_DeveloperTrailClearOverlay()
+        Critical, % wasCritical ? wasCritical : "Off"
         return false
     }
     history := []
-    if IsObject(LLARS_DeveloperTrailHistory)
-    {
-        for _, entry in LLARS_DeveloperTrailHistory
-        {
-            if (entry.Hwnd = LLARS_DeveloperTrailLastHwnd
-                && entry.Geometry = LLARS_DeveloperTrailLastGeometry)
-                history.Push(entry)
-        }
-    }
-    if (!history.Length() && IsObject(LLARS_DeveloperTrailLastPoints))
-        history.Push({Hwnd:LLARS_DeveloperTrailLastHwnd, Geometry:LLARS_DeveloperTrailLastGeometry, Points:LLARS_DeveloperTrailLastPoints})
+    for _, entry in LLARS_DeveloperTrailHistory
+        if (entry.Hwnd=hwnd && entry.W=w && entry.H=h)
+            history.Push(entry)
     limit := LLARS_DeveloperTrailHistoryLimit()
-    while (history.Length() > limit)
+    while (history.Length()>limit)
         history.RemoveAt(1)
     if (!history.Length())
+    {
+        Critical, % wasCritical ? wasCritical : "Off"
         return false
+    }
+    LLARS_DeveloperTrailLastGeometry := sx . "," . sy . "," . w . "," . h
+    revision := LLARS_DeveloperTrailRevision
+    LLARS_DeveloperTrailRendering := true
+    Critical, % wasCritical ? wasCritical : "Off"
     drawError := 0
-    if !LLARS_DeveloperTrailDraw(history, sx, sy, w, h, drawError)
-        return false
-    LLARS_DeveloperTrailHistory := history
-    LLARS_DeveloperTrailShownHwnd := LLARS_DeveloperTrailLastHwnd
-    LLARS_DeveloperTrailShownGeometry := LLARS_DeveloperTrailLastGeometry
-    return true
+    try shown := LLARS_DeveloperTrailDraw(history,sx,sy,w,h,drawError,revision)
+    catch
+        shown := false, drawError := -1
+    finally
+        LLARS_DeveloperTrailRendering := false
+    Critical, On
+    if (revision=LLARS_DeveloperTrailRevision)
+        LLARS_DeveloperTrailDirty := !shown
+    Critical, % wasCritical ? wasCritical : "Off"
+    if (shown)
+        LLARS_DeveloperTrailLastDrawError := ""
+    else if (drawError && LLARS_DeveloperTrailLastDrawError!=drawError)
+    {
+        LLARS_DeveloperTrailLastDrawError := drawError
+        LLARS_DeveloperAction("Mouse path overlay || Recorded path retained; display retry pending || Windows error: " . drawError)
+    }
+    return shown
+}
+
+LLARS_DeveloperTrailTrim()
+{
+    global LLARS_DeveloperTrailHistory, LLARS_DeveloperTrailRevision, LLARS_DeveloperTrailDirty
+    wasCritical := A_IsCritical
+    Critical, On
+    limit := LLARS_DeveloperTrailHistoryLimit()
+    while (IsObject(LLARS_DeveloperTrailHistory) && LLARS_DeveloperTrailHistory.Length()>limit)
+        LLARS_DeveloperTrailHistory.RemoveAt(1)
+    LLARS_DeveloperTrailRevision += 1
+    LLARS_DeveloperTrailDirty := true
+    Critical, % wasCritical ? wasCritical : "Off"
+}
+
+LLARS_DeveloperTrailClearNow()
+{
+    global LLARS_DeveloperTrailEnabled
+    LLARS_DeveloperTrailStop(true)
+    LLARS_DeveloperTrailEnable(LLARS_DeveloperTrailEnabled)
+    LLARS_DeveloperTrailUpdateButton()
+    GuiControl, PathCfg:, LLARSPathSettingsStatus, Path history cleared. New movements will be recorded if enabled.
 }
 
 LLARS_DeveloperTrailSettingsOpen()
 {
     global LLARS_DeveloperTrailSettingsHwnd, LLARS_DeveloperTrailStyle, LLARS_DeveloperTrailEnabled
-    global LLARSPathEnabled, LLARSPathLineColor, LLARSPathLineWidth
+    global LLARSPathEnabled, LLARSPathCaptureEnabled, LLARSPathLineColor, LLARSPathLineWidth
     global LLARSPathHistoryEnabled, LLARSPathHistoryLimit
-    global LLARSPathLineSwatch, LLARSPathSettingsStatus, DeveloperGuiHwnd
+    global LLARSPathColorMode, LLARSPathEndColor, LLARSPathSettingsStatus, DeveloperGuiHwnd
+    global LLARSPathAgePreview, LLARSPathStartPicker, LLARSPathEndPicker
     if (!DeveloperGuiHwnd || !DllCall("IsWindow", "Ptr", DeveloperGuiHwnd))
         return
     if (LLARS_DeveloperTrailSettingsHwnd && DllCall("IsWindow", "Ptr", LLARS_DeveloperTrailSettingsHwnd))
@@ -1879,7 +2024,6 @@ LLARS_DeveloperTrailSettingsOpen()
     if !IsObject(LLARS_DeveloperTrailStyle)
         LLARS_DeveloperTrailStyle := LLARS_DeveloperTrailLoadStyle()
     style := LLARS_DeveloperTrailStyle
-    lineColor := style.LineColor
     Gui, PathCfg:New, +HwndLLARS_DeveloperTrailSettingsHwnd +AlwaysOnTop +OwnDialogs
     Gui, PathCfg:Margin, 0, 0
     Gui, PathCfg:Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true)
@@ -1888,42 +2032,59 @@ LLARS_DeveloperTrailSettingsOpen()
     Gui, PathCfg:Add, Text, x12 y7 w536 h26 Center BackgroundTrans, LLARS
     Gui, PathCfg:Font, % LLARS_ThemeFont("s10 Bold cDCE7F4"), Segoe UI
     Gui, PathCfg:Add, Text, x12 y36 w536 h22 Center BackgroundTrans, Mouse Path Settings
-    LLARS_VisualCard("PathCfg", 18, 90, 524, 313)
+    LLARS_VisualCard("PathCfg", 18, 90, 524, 419)
     Gui, PathCfg:Font, % LLARS_ThemeFont("s10 Bold c173A61"), Segoe UI
     checked := LLARS_DeveloperTrailEnabled ? "Checked" : ""
-    Gui, PathCfg:Add, Checkbox, x34 y106 w485 h24 BackgroundTrans vLLARSPathEnabled %checked%, Show completed mouse paths in Developer Mode
+    Gui, PathCfg:Add, Checkbox, x34 y106 w485 h24 BackgroundTrans vLLARSPathEnabled %checked%, Show recorded mouse paths in Developer Mode
     Gui, PathCfg:Font, % LLARS_ThemeFont("s9 Norm c51677E"), Segoe UI
-    Gui, PathCfg:Add, Text, x35 y132 w480 h19 BackgroundTrans, One path at a time by default; optional rolling history below.
+    recordingChecked := style.CaptureEnabled ? "Checked" : ""
+    Gui, PathCfg:Add, Checkbox, x35 y132 w485 h22 BackgroundTrans vLLARSPathCaptureEnabled %recordingChecked%, Record paths even when Developer Mode is closed
     Gui, PathCfg:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
-    Gui, PathCfg:Add, GroupBox, x31 y158 w498 h96, Movement line
+    Gui, PathCfg:Add, GroupBox, x31 y158 w498 h194, Path appearance
     Gui, PathCfg:Font, % LLARS_ThemeFont("s9 Norm c24324A"), Segoe UI
-    Gui, PathCfg:Add, Text, x46 y185 w80 h21 BackgroundTrans, Hex color
-    Gui, PathCfg:Add, Edit, x130 y182 w100 h25 vLLARSPathLineColor gDeveloperTrailColorEdited, % "#" . style.LineColor
-    Gui, PathCfg:Add, Button, x240 y182 w86 h25 gDeveloperTrailChooseLineColor, Pick Color
-    Gui, PathCfg:Add, Progress, x335 y183 w32 h23 +Border -Theme c%lineColor% BackgroundFFFFFF vLLARSPathLineSwatch Range0-100, 100
+    Gui, PathCfg:Add, Text, x46 y185 w70 h21 BackgroundTrans, Colors
+    Gui, PathCfg:Add, DropDownList, x130 y182 w220 r5 vLLARSPathColorMode gDeveloperTrailColorEdited, Heat gradient|Cool gradient|Purple to gold|Custom gradient|Solid color
+    GuiControl, PathCfg:ChooseString, LLARSPathColorMode, % style.ColorMode
     Gui, PathCfg:Add, Text, x390 y185 w55 h21 BackgroundTrans, Width
     Gui, PathCfg:Add, Edit, x457 y182 w56 h25 Number vLLARSPathLineWidth, % style.LineWidth
     Gui, PathCfg:Add, UpDown, Range1-16, % style.LineWidth
-    Gui, PathCfg:Font, % LLARS_ThemeFont("s9 Norm c51677E"), Segoe UI
-    Gui, PathCfg:Add, Text, x45 y221 w467 h20 BackgroundTrans, Set any #RRGGBB line color and width from 1 to 16 pixels.
+    Gui, PathCfg:Add, Text, x46 y219 w80 h21 BackgroundTrans, Start / solid
+    Gui, PathCfg:Add, Edit, x130 y216 w100 h25 vLLARSPathLineColor gDeveloperTrailColorEdited, % "#" . style.LineColor
+    Gui, PathCfg:Add, Button, x240 y216 w86 h25 gDeveloperTrailChooseLineColor hwndstartPicker, Pick color
+    Gui, PathCfg:Add, Text, x46 y253 w80 h21 BackgroundTrans, End color
+    Gui, PathCfg:Add, Edit, x130 y250 w100 h25 vLLARSPathEndColor gDeveloperTrailColorEdited, % "#" . style.EndColor
+    Gui, PathCfg:Add, Button, x240 y250 w86 h25 gDeveloperTrailChooseEndColor hwndendPicker, Pick color
+    Gui, PathCfg:Add, Text, x344 y216 w170 h58 Wrap BackgroundTrans, Custom colors apply to Custom gradient or Solid color.
+    LLARSPathStartPicker := startPicker, LLARSPathEndPicker := endPicker
+    LLARSPathAgePreview := []
+    for i,rgb in LLARS_DeveloperTrailPalette(style,12)
+    {
+        x := 46+(i-1)*39
+        Gui, PathCfg:Add, Progress, % "x" . x . " y293 w39 h18 -Theme c" . rgb . " Background" . rgb . " hwndageSwatch Range0-100", 100
+        LLARSPathAgePreview.Push(ageSwatch)
+    }
+    Gui, PathCfg:Add, Text, x46 y317 w150 h22 BackgroundTrans, Oldest retained path
+    Gui, PathCfg:Add, Text, x362 y317 w152 h22 Right BackgroundTrans, Newest path
     Gui, PathCfg:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
-    Gui, PathCfg:Add, GroupBox, x31 y263 w498 h101, Rolling history
+    Gui, PathCfg:Add, GroupBox, x31 y360 w498 h101, Rolling history
     Gui, PathCfg:Font, % LLARS_ThemeFont("s9 Norm c24324A"), Segoe UI
     rollingChecked := style.HistoryEnabled ? "Checked" : ""
-    Gui, PathCfg:Add, Checkbox, x46 y286 w255 h23 BackgroundTrans vLLARSPathHistoryEnabled gDeveloperTrailHistoryToggle %rollingChecked%, Keep previous movement paths
-    Gui, PathCfg:Add, Edit, x362 y285 w120 h25 Number vLLARSPathHistoryLimit, % style.HistoryLimit
+    Gui, PathCfg:Add, Checkbox, x46 y383 w255 h23 BackgroundTrans vLLARSPathHistoryEnabled gDeveloperTrailHistoryToggle %rollingChecked%, Keep previous movement paths
+    Gui, PathCfg:Add, Edit, x362 y382 w120 h25 Number vLLARSPathHistoryLimit, % style.HistoryLimit
     Gui, PathCfg:Add, UpDown, Range1-250, % style.HistoryLimit
     if (!style.HistoryEnabled)
         GuiControl, PathCfg:Disable, LLARSPathHistoryLimit
     Gui, PathCfg:Font, % LLARS_ThemeFont("s9 Norm c51677E"), Segoe UI
-    Gui, PathCfg:Add, Text, x46 y324 w465 h32 BackgroundTrans, Choose any number from 1 to 250. Only in-memory lines are retained.
+    Gui, PathCfg:Add, Text, x46 y418 w331 h37 Wrap BackgroundTrans, Keep 1–250 paths in memory until the script closes.
+    Gui, PathCfg:Add, Button, x386 y420 w127 h28 gDeveloperTrailClearNow, Clear paths
     Gui, PathCfg:Font, % LLARS_ThemeFont("s11 Bold c173A61"), Segoe UI
-    Gui, PathCfg:Add, Text, x36 y370 w492 h32 Center BackgroundTrans vLLARSPathSettingsStatus, Choose settings and click Apply to save.
+    Gui, PathCfg:Add, Text, x36 y469 w492 h32 Center BackgroundTrans vLLARSPathSettingsStatus, % "Retained: " . LLARS_DeveloperTrailHistoryCaption() . ". Apply to save preferences."
     Gui, PathCfg:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
-    Gui, PathCfg:Add, Button, x32 y420 w146 h32 gDeveloperTrailSettingsReset, Reset Defaults
-    Gui, PathCfg:Add, Button, x207 y420 w146 h32 gDeveloperTrailSettingsApply, Apply
-    Gui, PathCfg:Add, Button, x382 y420 w146 h32 gDeveloperTrailSettingsClose, Close
-    Gui, PathCfg:Show, w560 h469, LLARS Mouse Path Settings
+    Gui, PathCfg:Add, Button, x32 y526 w146 h32 gDeveloperTrailSettingsReset, Reset Defaults
+    Gui, PathCfg:Add, Button, x207 y526 w146 h32 gDeveloperTrailSettingsApply, Apply
+    Gui, PathCfg:Add, Button, x382 y526 w146 h32 gDeveloperTrailSettingsClose, Close
+    LLARS_DeveloperTrailSettingsPreviewHex()
+    Gui, PathCfg:Show, w560 h575, LLARS Mouse Path Settings
 }
 
 LLARS_DeveloperTrailSettingsClose()
@@ -1937,14 +2098,21 @@ LLARS_DeveloperTrailSettingsClose()
 LLARS_DeveloperTrailSettingsApply()
 {
     global LLARS_DeveloperTrailStyle, LLARS_DeveloperTrailEnabled
-    global LLARSPathEnabled, LLARSPathLineColor, LLARSPathLineWidth
-    global LLARSPathHistoryEnabled, LLARSPathHistoryLimit
+    global LLARS_DeveloperTrailRevision, LLARS_DeveloperTrailDirty
+    global LLARSPathEnabled, LLARSPathCaptureEnabled, LLARSPathLineColor, LLARSPathLineWidth
+    global LLARSPathHistoryEnabled, LLARSPathHistoryLimit, LLARSPathColorMode, LLARSPathEndColor
     Gui, PathCfg:Submit, NoHide
     if (LLARSPathHistoryLimit = "")
-        LLARSPathHistoryLimit := IsObject(LLARS_DeveloperTrailStyle) ? LLARS_DeveloperTrailStyle.HistoryLimit : 10
-    if !RegExMatch(Trim(LLARSPathLineColor), "i)^(?:#|0x)?[0-9a-f]{6}$")
+        LLARSPathHistoryLimit := IsObject(LLARS_DeveloperTrailStyle) ? LLARS_DeveloperTrailStyle.HistoryLimit : 50
+    mode := LLARS_DeveloperTrailColorMode(LLARSPathColorMode)
+    if ((mode="Custom gradient" || mode="Solid color") && !RegExMatch(Trim(LLARSPathLineColor), "i)^(?:#|0x)?[0-9a-f]{6}$"))
     {
         MsgBox, 0x40030, Mouse Path Settings, Line color must be a six-digit RGB hex value such as #54E0FF.
+        return false
+    }
+    if (mode="Custom gradient" && !RegExMatch(Trim(LLARSPathEndColor),"i)^(?:#|0x)?[0-9a-f]{6}$"))
+    {
+        MsgBox, 0x40030, Mouse Path Settings, End color must be a six-digit RGB hex value.
         return false
     }
     if (!RegExMatch(LLARSPathLineWidth, "^\d{1,2}$") || LLARSPathLineWidth < 1 || LLARSPathLineWidth > 16)
@@ -1957,21 +2125,30 @@ LLARS_DeveloperTrailSettingsApply()
         MsgBox, 0x40030, Mouse Path Settings, Enter a whole-number history limit from 1 to 250.
         return false
     }
-    style := {LineColor:LLARS_DeveloperTrailNormalizeColor(LLARSPathLineColor)
+    style := {ColorMode:mode,LineColor:LLARS_DeveloperTrailNormalizeColor(LLARSPathLineColor,LLARS_DeveloperTrailStyle.LineColor)
+        , EndColor:LLARS_DeveloperTrailNormalizeColor(LLARSPathEndColor,LLARS_DeveloperTrailStyle.EndColor)
         , LineWidth:LLARSPathLineWidth + 0
+        , CaptureEnabled:(LLARSPathCaptureEnabled=1 ? 1 : 0)
         , HistoryEnabled:(LLARSPathHistoryEnabled = 1) ? 1 : 0
         , HistoryLimit:LLARSPathHistoryLimit + 0}
+    if !LLARS_DeveloperTrailSaveStyle(style)
+    {
+        GuiControl, PathCfg:, LLARSPathSettingsStatus, Could not save preferences. No changes applied.
+        return false
+    }
     LLARS_DeveloperTrailStyle := style
-    LLARS_DeveloperTrailSaveStyle(style)
+    if (!style.CaptureEnabled)
+        LLARS_DeveloperTrailStop(true)
+    else
+        LLARS_DeveloperTrailTrim()
+    LLARS_DeveloperTrailRevision += 1
+    LLARS_DeveloperTrailDirty := true
     GuiControl, PathCfg:, LLARSPathLineColor, % "#" . style.LineColor
-    lineColor := style.LineColor
-    GuiControl, PathCfg:+c%lineColor%, LLARSPathLineSwatch
+    GuiControl, PathCfg:, LLARSPathEndColor, % "#" . style.EndColor
+    LLARS_DeveloperTrailSettingsPreviewHex()
     LLARS_DeveloperTrailEnable(LLARSPathEnabled = 1)
-    if (LLARS_DeveloperTrailEnabled)
-        LLARS_DeveloperTrailRedrawLast()
-    message := LLARS_DeveloperTrailEnabled
-        ? (style.HistoryEnabled ? "Rolling history enabled: " . style.HistoryLimit . " paths maximum." : "Showing only the latest completed path.")
-        : "Mouse path overlay is hidden for this Developer Mode session."
+    LLARS_DeveloperTrailUpdateButton()
+    message := !style.CaptureEnabled ? "Recording off; history cleared." : ("Retained: " . LLARS_DeveloperTrailHistoryCaption() . (LLARS_DeveloperTrailEnabled ? " paths; overlay on." : " paths; overlay hidden."))
     GuiControl,  % "PathCfg:+" . LLARS_ThemeFont("c166B3B"), LLARSPathSettingsStatus
     GuiControl, PathCfg:, LLARSPathSettingsStatus, % "SAVED  -  " . message
     return true
@@ -1981,13 +2158,15 @@ LLARS_DeveloperTrailSettingsReset()
 {
     style := LLARS_DeveloperTrailDefaultStyle()
     GuiControl, PathCfg:, LLARSPathEnabled, 1
+    GuiControl, PathCfg:, LLARSPathCaptureEnabled, 1
     GuiControl, PathCfg:, LLARSPathLineColor, % "#" . style.LineColor
     GuiControl, PathCfg:, LLARSPathLineWidth, % style.LineWidth
-    GuiControl, PathCfg:, LLARSPathHistoryEnabled, 0
+    GuiControl, PathCfg:, LLARSPathHistoryEnabled, % style.HistoryEnabled
     GuiControl, PathCfg:, LLARSPathHistoryLimit, % style.HistoryLimit
-    GuiControl, PathCfg:Disable, LLARSPathHistoryLimit
-    lineColor := style.LineColor
-    GuiControl, PathCfg:+c%lineColor%, LLARSPathLineSwatch
+    LLARS_DeveloperTrailSettingsHistoryToggle()
+    GuiControl, PathCfg:, LLARSPathEndColor, % "#" . style.EndColor
+    GuiControl, PathCfg:ChooseString, LLARSPathColorMode, % style.ColorMode
+    LLARS_DeveloperTrailSettingsPreviewHex()
     GuiControl,  % "PathCfg:+" . LLARS_ThemeFont("c173A61"), LLARSPathSettingsStatus
     GuiControl, PathCfg:, LLARSPathSettingsStatus, Defaults selected. Click Apply to save.
 }
@@ -2005,11 +2184,24 @@ LLARS_DeveloperTrailSettingsHistoryToggle()
 ; updated by Apply, never while the user is typing or opening the picker.
 LLARS_DeveloperTrailSettingsPreviewHex()
 {
+    global LLARSPathAgePreview, LLARSPathStartPicker, LLARSPathEndPicker
+    GuiControlGet, mode, PathCfg:, LLARSPathColorMode
     GuiControlGet, typed, PathCfg:, LLARSPathLineColor
-    if !RegExMatch(Trim(typed), "i)^#?[0-9a-f]{6}$")
-        return
-    hex := LLARS_DeveloperTrailNormalizeColor(typed)
-    GuiControl, PathCfg:+c%hex%, LLARSPathLineSwatch
+    GuiControlGet, ending, PathCfg:, LLARSPathEndColor
+    mode := LLARS_DeveloperTrailColorMode(mode)
+    GuiControl, % "PathCfg:" . (mode="Custom gradient" || mode="Solid color" ? "Enable" : "Disable"), LLARSPathLineColor
+    GuiControl, % "PathCfg:" . (mode="Custom gradient" ? "Enable" : "Disable"), LLARSPathEndColor
+    GuiControl, % "PathCfg:" . (mode="Custom gradient" || mode="Solid color" ? "Enable" : "Disable"), %LLARSPathStartPicker%
+    GuiControl, % "PathCfg:" . (mode="Custom gradient" ? "Enable" : "Disable"), %LLARSPathEndPicker%
+    style := {ColorMode:mode,LineColor:LLARS_DeveloperTrailNormalizeColor(typed),EndColor:LLARS_DeveloperTrailNormalizeColor(ending,"FF7448")}
+    if IsObject(LLARSPathAgePreview)
+        for i,rgb in LLARS_DeveloperTrailPalette(style,LLARSPathAgePreview.Length())
+        {
+            handle := LLARSPathAgePreview[i]
+            ref := LLARS_DeveloperTrailColorRef(rgb)
+            DllCall("SendMessageW","Ptr",handle,"UInt",0x409,"Ptr",0,"Ptr",ref)
+            DllCall("SendMessageW","Ptr",handle,"UInt",0x2001,"Ptr",0,"Ptr",ref)
+        }
 }
 
 ; ChooseColorW is the native Windows picker; selecting a color fills the
@@ -2017,8 +2209,7 @@ LLARS_DeveloperTrailSettingsPreviewHex()
 LLARS_DeveloperTrailSettingsPickColor(which)
 {
     global LLARS_DeveloperTrailSettingsHwnd
-    control := "LLARSPathLineColor"
-    swatch := "LLARSPathLineSwatch"
+    control := which="End" ? "LLARSPathEndColor" : "LLARSPathLineColor"
     GuiControlGet, current, PathCfg:, %control%
     fallback := "54E0FF"
     rgb := LLARS_DeveloperTrailNormalizeColor(current, fallback)
@@ -2036,7 +2227,7 @@ LLARS_DeveloperTrailSettingsPickColor(which)
     colorRef := NumGet(choose, offset, "UInt")
     selected := Format("{:02X}{:02X}{:02X}", colorRef & 255, (colorRef >> 8) & 255, (colorRef >> 16) & 255)
     GuiControl, PathCfg:, %control%, % "#" . selected
-    GuiControl, PathCfg:+c%selected%, %swatch%
+    LLARS_DeveloperTrailSettingsPreviewHex()
     GuiControl, PathCfg:, LLARSPathSettingsStatus, % "Selected #" . selected . ". Click Apply to redraw the completed path."
 }
 
@@ -3261,7 +3452,7 @@ Gui Dev: Add, Text, x115 y347 w95 h20 BackgroundTrans vDeveloperActualRGBText, %
 LLARS_DeveloperLastActualRGB := developerActualRGB
 developerSwatchColor := LLARS_DeveloperSwatchColor(developerInspectorStatus, developerPixelColor)
 Gui Dev: Add, Progress, x216 y343 w24 h24 +Border -Theme c%developerSwatchColor% BackgroundE1E7EF vDeveloperColorSwatch Range0-100, 100
-Gui Dev: Add, Button, x300 y343 w230 h27 gDeveloperTrailSettings, Mouse Path Settings
+Gui Dev: Add, Button, x300 y343 w230 h27 gDeveloperTrailSettings vLLARS_DevPathButton, Mouse Paths
 LLARS_DeveloperLastSwatchColor := developerSwatchColor
 Gui Dev: Add, Edit, x300 y179 w230 h154 ReadOnly -TabStop +VScroll vDeveloperHotkeysSummaryText, %developerHotkeys%
 LLARS_DeveloperLastInspectorText := initialInspectorText
@@ -3307,6 +3498,7 @@ else
 }
 LLARS_VisualFinish("Dev")
 LLARS_DeveloperTrailEnable(LLARS_DeveloperTrailEnabled)
+LLARS_DeveloperTrailUpdateButton()
 
 ; Populate the console only after the final Show and mark a snapshot current
 ; only after the read-only Edit control verifies the complete ordered text.
@@ -3402,7 +3594,7 @@ Gui Dev: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui Dev: Add, Text, x130 y166 w98 h20 BackgroundTrans vDeveloperLWMouseRGBText, %developerLWMouseRGB%
 Gui Dev: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui Dev: Add, Progress, x236 y162 w24 h24 +Border -Theme c%developerLWSwatch% BackgroundE1E7EF vDeveloperLWColorSwatch Range0-100, 100
-Gui Dev: Add, Button, x357 y163 w177 h28 gDeveloperTrailSettings, Mouse Path Settings
+Gui Dev: Add, Button, x357 y163 w177 h28 gDeveloperTrailSettings vLLARS_DevPathButton, Mouse Paths
 LLARS_DeveloperLastActualRGB := developerLWMouseRGB
 LLARS_DeveloperLastSwatchColor := developerLWSwatch
 
@@ -3797,6 +3989,10 @@ DeveloperTrailSettings:
 LLARS_DeveloperTrailSettingsOpen()
 return
 
+DeveloperTrailClearNow:
+LLARS_DeveloperTrailClearNow()
+return
+
 DeveloperTrailSettingsApply:
 LLARS_DeveloperTrailSettingsApply()
 return
@@ -3815,6 +4011,10 @@ return
 
 DeveloperTrailColorEdited:
 LLARS_DeveloperTrailSettingsPreviewHex()
+return
+
+DeveloperTrailChooseEndColor:
+LLARS_DeveloperTrailSettingsPickColor("End")
 return
 
 DeveloperTrailChooseLineColor:
@@ -3836,6 +4036,7 @@ return
 
 ; Toggles Developer Mode without changing any normal LLARS runtime behavior.
 LLARS_DeveloperAutoRefresh:
+LLARS_DeveloperTrailUpdateButton()
 if !WinExist("Developer Mode ahk_class AutoHotkeyGUI")
 {
 	SetTimer, LLARS_DeveloperAutoRefresh, Off
@@ -4087,9 +4288,7 @@ LLARS_DeveloperLightweightDebugData()
 ; Closes only the developer diagnostics window.
 CloseDeveloperMode:
 LLARS_DeveloperTrailSettingsClose()
-LLARS_DeveloperTrailStop(true)
-LLARS_DeveloperTrailEnabled := false
-LLARS_DeveloperTrailInitialized := false
+LLARS_DeveloperTrailStop()
 SetTimer, LLARS_DeveloperAutoRefresh, Off
 SetTimer, LLARS_DeveloperTimingAuditAutoRefresh, Off
 Gui Audit: Destroy

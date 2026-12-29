@@ -112,7 +112,8 @@ if not "%failed%"=="0" (
 
 rem The staging snapshot is complete. Rotate at most two previous successful snapshots.
 if exist "%backup2%" rmdir /S /Q "%backup2%" >nul 2>&1
-if exist "%backup1%" (
+if exist "%backup2%\." set "failed=1"
+if "%failed%"=="0" if exist "%backup1%" (
     move /Y "%backup1%" "%backup2%" >nul
     if errorlevel 1 set "failed=1"
 )

@@ -33,12 +33,19 @@ function Check-PlainPath([string]$Base, [string]$Path) {
     }
 }
 function Relative([string]$Base,[string]$Path) { return (Full $Path).Substring((Full $Base).Length + 1) }
-function Copy-SafeFile([string]$Source,[string]$Destination) {
+function Copy-SafeFile([string]$Source,[string]$Destination,[string]$ExpectedHash = "") {
     $parent = Split-Path -Parent $Destination
     if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
-    Copy-Item -LiteralPath $Source -Destination $Destination -ErrorAction Stop
-    if ((Get-FileHash -LiteralPath $Source -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $Destination -Algorithm SHA256).Hash) {
-        throw 'Copied user file failed checksum validation.'
+    if (-not $ExpectedHash) { $ExpectedHash = (Get-FileHash -LiteralPath $Source -Algorithm SHA256).Hash }
+    $temporary = Join-Path $parent ('.llars-copy-' + [Guid]::NewGuid().ToString('N') + '.tmp')
+    try {
+        [IO.File]::Copy($Source,$temporary,$false)
+        if ((Get-FileHash -LiteralPath $temporary -Algorithm SHA256).Hash -ine $ExpectedHash) {
+            throw 'Copied user file failed checksum validation.'
+        }
+        [IO.File]::Move($temporary,$Destination)
+    } finally {
+        if (Test-Path -LiteralPath $temporary) { Remove-Item -LiteralPath $temporary -Force -ErrorAction SilentlyContinue }
     }
 }
 function Add-Tree([string]$Path, [string]$Base, [Collections.Generic.HashSet[string]]$Files) {
@@ -96,7 +103,7 @@ try {
     # A valid checksum alone does not authorize an arbitrary installation path.
     # Only explicitly user-owned content may be restored from a snapshot.
     function Assert-UserOwned([string]$RelativePath, [string[]]$CreatorRoots) {
-        if ($RelativePath -ieq 'Scripts\LLARS Creator Registry.ini') { return }
+        if ($RelativePath -ieq 'Scripts\LLARS Creator Registry.ini' -or $RelativePath -ieq 'User Files\Tools & Apps.ini') { return }
         if ($RelativePath -match '^(?i:Scripts\\Custom\\).+') { return }
         if ($RelativePath -match '^(?i:Assets\\UI\\header_)([A-Za-z0-9_-]+)\.png$') {
             $id = $Matches[1].ToLowerInvariant()
@@ -115,6 +122,7 @@ try {
         $files = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
         $registry = Join-Path $Root 'Scripts\LLARS Creator Registry.ini'
         Add-Tree $registry $Root $files
+        Add-Tree (Join-Path $Root 'User Files\Tools & Apps.ini') $Root $files
         Add-Tree (Join-Path $Root 'Scripts\Custom') $Root $files
         foreach ($path in @(Creator-Directories $Root)) { Add-Tree $path $Root $files }
         $assetRoot = Join-Path $Root 'Assets\UI'
@@ -165,16 +173,22 @@ try {
             if (Test-Path -LiteralPath $target) {
                 if ((Get-Item -LiteralPath $target -Force).PSIsContainer) { throw 'File conflicts with an existing directory.' }
                 if ((Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash -ine $hash) { throw ('User file conflict: ' + $relative + '. Resolve manually; no overwrite performed.') }
-            } else { $pending.Add(@($source,$target)) }
+            } else { $pending.Add(@($source,$target,$hash)) }
         }
-        $created = [Collections.Generic.List[string]]::new()
+        $created = [Collections.Generic.List[object]]::new()
         try {
             foreach ($pair in $pending) {
-                Copy-SafeFile $pair[0] $pair[1]
-                $created.Add($pair[1])
+                Copy-SafeFile $pair[0] $pair[1] $pair[2]
+                $created.Add(@($pair[1],$pair[2]))
             }
         } catch {
-            foreach ($path in $created) { Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue }
+            foreach ($entry in $created) {
+                try {
+                    if ((Get-FileHash -LiteralPath $entry[0] -Algorithm SHA256).Hash -ieq $entry[1]) {
+                        Remove-Item -LiteralPath $entry[0] -Force -ErrorAction SilentlyContinue
+                    }
+                } catch { }
+            }
             throw
         }
         Write-Output ('Restored {0} missing user-owned file(s); existing files preserved.' -f $created.Count)

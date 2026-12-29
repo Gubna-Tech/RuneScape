@@ -27,7 +27,7 @@ LLARS_InsightsBegin(family, requestedRuns := "", requestedMS := "", startTick :=
     LLARS_InsightsActive := {id:serial, version:LLARS_GetVersion(LLARS_ROOT)
         , title:LLARS_DisplayScriptName(), variant:LLARS_HistoryVariant(LLARS_ROOT,A_ScriptFullPath), family:family, scriptType:LLARS_SCRIPT_TYPE, requestedRuns:requestedRuns, requestedMS:requestedMS
         , started:startWall, startTick:startTick, pauseAt:"", pausedMS:0, cycles:0
-        , cycleMS:0, minCycle:"", maxCycle:"", samples:[], loopOpen:false
+        , cycleMS:0, minCycle:"", maxCycle:"", samples:[], pauseSamples:[], loopOpen:false
         , minutes:{}, counting:true, clicks:0, sends:0, pauses:0
         , sleepOff:(family="RunCount" && !sleepEnabled), chance:chance, sleeps:0, scheduledSleepMS:0
         , warningBase:LLARS_DiagnosticWarnings+0, errorBase:LLARS_DiagnosticErrors+0}
@@ -40,11 +40,20 @@ LLARS_InsightsStopCounting()
         LLARS_InsightsActive.counting := false
 }
 
-LLARS_InsightsLoopBegin()
+LLARS_InsightsPausedAt(s,now)
+{
+    return s.pausedMS + (StrLen(s.pauseAt . "") ? Max(0,now-s.pauseAt) : 0)
+}
+
+LLARS_InsightsLoopBegin(now)
 {
     global LLARS_InsightsActive
-    if IsObject(LLARS_InsightsActive)
-        LLARS_InsightsActive.loopOpen := true
+    s := LLARS_InsightsActive
+    if IsObject(s)
+    {
+        s.loopPauseBase := LLARS_InsightsPausedAt(s,now)
+        s.loopOpen := true
+    }
 }
 
 LLARS_InsightsMarkPrime(section,scope)
@@ -58,7 +67,7 @@ LLARS_InsightsMarkPrime(section,scope)
         s.pendingPrime := true
 }
 
-LLARS_InsightsLoopEnd(duration)
+LLARS_InsightsLoopEnd(duration,now)
 {
     global LLARS_InsightsActive
     s := LLARS_InsightsActive
@@ -66,11 +75,13 @@ LLARS_InsightsLoopEnd(duration)
         return
     s.loopOpen := false
     duration := Max(0, duration+0)
+    pause := Min(duration,Max(0,LLARS_InsightsPausedAt(s,now)-s.loopPauseBase))
     s.cycles += 1
     LLARS_InsightsActivity(s,"loops")
     if (s.cycles=1 && s.pendingPrime)
     {
         s.primeMS := duration
+        s.primePauseMS := pause
         return
     }
     s.cycleMS += duration
@@ -79,7 +90,10 @@ LLARS_InsightsLoopEnd(duration)
     ; Normal RunCount accepts at most 1,000 cycles. Keep hostile/custom
     ; calls bounded as well without changing the aggregate measurements.
     if (s.samples.Length() < 1000)
+    {
         s.samples.Push(duration)
+        s.pauseSamples.Push(pause)
+    }
 }
 
 LLARS_InsightsPause(paused)
@@ -88,17 +102,20 @@ LLARS_InsightsPause(paused)
     s := LLARS_InsightsActive
     if !IsObject(s)
         return
+    previousCritical := A_IsCritical
+    Critical, On
     now := LLARS_NowMS()
-    if (paused && s.pauseAt = "")
+    if (paused && !StrLen(s.pauseAt . ""))
     {
         s.pauses++
         s.pauseAt := now
     }
-    else if (!paused && s.pauseAt != "")
+    else if (!paused && StrLen(s.pauseAt . ""))
     {
         s.pausedMS += Max(0, now-s.pauseAt)
         s.pauseAt := ""
     }
+    Critical, % previousCritical ? previousCritical : "Off"
 }
 
 LLARS_InsightsRandomSleep(duration)
@@ -135,7 +152,7 @@ LLARS_InsightsFinalize(outcome, reason := "", custom := "", endTick := "", endWa
     LLARS_InsightsActive := ""
     s.ended := StrLen(endWall . "") ? endWall : A_Now
     s.elapsedMS := Max(0, now-s.startTick)
-    if (s.pauseAt != "")
+    if (StrLen(s.pauseAt . ""))
         s.pausedMS += Max(0, now-s.pauseAt)
     s.pausedMS := Min(s.elapsedMS,s.pausedMS)
     s.pauseAt := ""

@@ -37,8 +37,8 @@ LLARS_InsightsRows(s)
     if (s.family = "RunCount")
     {
         if s.HasKey("primeMS")
-            rows.Push(["Prime • loop #1",LLARS_InsightsCycleDuration(s.primeMS)],["Main loops",LLARS_TimedLoops(s)])
-        rows.Push(["Timing basis",LLARS_TimingBasis(s)],["Requested runs",s.requestedRuns],["Completed loops",s.cycles]
+            rows.Push(["Prime • loop #1",LLARS_InsightsCycleDuration(s.primeMS)],["Main loops completed",Max(0,s.cycles-1)])
+        rows.Push(["Timing basis",LLARS_TimingBasis(s)],["Loop timing",s.timingMode],["Loops analyzed",LLARS_TimedLoops(s)],["Requested runs",s.requestedRuns],["Completed loops",s.cycles]
             ,[s.HasKey("primeMS") ? "Average Main loop" : "Average loop",LLARS_TimedLoops(s) ? LLARS_InsightsCycleDuration(s.cycleMS/LLARS_TimedLoops(s)) : "N/A"]
             ,["Shortest loop",LLARS_InsightsCycleDuration(s.minCycle)]
             ,["Longest loop",LLARS_InsightsCycleDuration(s.maxCycle)]
@@ -61,12 +61,13 @@ LLARS_InsightsRows(s)
 ; Closing an Insights view never changes a running script or its settings.
 LLARS_InsightsClose()
 {
-    global LLARS_InsightsHwnd, LLARS_InsightsCyclesHwnd
+    global LLARS_InsightsHwnd, LLARS_InsightsCyclesHwnd, LLARS_InsightsViewState
     SetTimer, SIHoverTick, Off
     Gui, InsightsCycles:Destroy
     Gui, ScriptInsights:Destroy
     LLARS_InsightsHwnd := 0
     LLARS_InsightsCyclesHwnd := 0
+    LLARS_InsightsViewState := ""
 }
 
 ; Automatic completion route: one presentation per finalized session.
@@ -84,10 +85,10 @@ LLARS_InsightsPresentLatest()
 }
 
 ; The launcher supplies a read-only copy of a saved session.
-LLARS_InsightsOpen(owner := "1")
+LLARS_InsightsOpen(owner := "1", timingMode := "")
 {
     global SIReport, SIView, SIHint, SIReportWindow, SIHead1, SIHead2, SIHead3, SIHead4
-    global LLARS_InsightsLatest, LLARS_InsightsHwnd, LLARS_RUNNING
+    global LLARS_InsightsLatest, LLARS_InsightsHwnd, LLARS_RUNNING, LLARS_InsightsViewState, SITiming
     if LLARS_RUNNING
         return false
     s := LLARS_InsightsLatest
@@ -97,16 +98,29 @@ LLARS_InsightsOpen(owner := "1")
         return false
     }
     LLARS_InsightsClose()
+    adjustable := LLARS_InsightsCanAdjust(s)
+    if (timingMode="")
+        timingMode := LLARS_InsightsDefaultTiming(s)
+    previous := s.previous
+    s := LLARS_InsightsTimingView(s,timingMode)
+    if (IsObject(previous) && (s.timingMode="Elapsed time" || LLARS_InsightsCanAdjust(previous) || s.family!="RunCount"))
+        s.previous := LLARS_InsightsTimingView(previous,s.timingMode)
+    else
+        s.previous := ""
+    s.previousUnavailable := IsObject(previous) && !IsObject(s.previous)
+    s.metrics := LLARS_InsightsProfile(s), s.baseline := LLARS_InsightsProfile(s.previous)
+    s.owner := owner
+    LLARS_InsightsViewState := s
     SysGet, area, MonitorWorkArea
     scale := A_ScreenDPI/96.0
     w := Min(730,Max(440,Floor((areaRight-areaLeft)/scale)-40))
-    h := Min(760,Max(415,Floor((areaBottom-areaTop)/scale)-66))
+    h := Min(760,Max(447,Floor((areaBottom-areaTop)/scale)-66))
     loops := s.family="RunCount"
     sampled := s.samples.Length()
     prime := s.HasKey("primeMS")
     s.hoverRow := 0
     manual := s.archived && s.legacy && loops && (sampled || prime)
-    chart := h>=625 && (sampled>1 || ((!s.archived || s.hasCounts) && (s.clicks || s.sends)))
+    chart := h>=680 && (sampled>1 || (!loops && (!s.archived || s.hasCounts) && (s.clicks || s.sends)))
     mode := loops ? "Run count" : (s.family="Timer" ? "Timed run" : "Until done")
     alert := s.errors || s.outcome="Error" ? "B91C1C" : (s.warnings || s.outcome!="Completed" ? "98530A" : "08734E")
     Gui, ScriptInsights:New, % "+Owner" . owner . " +OwnDialogs +AlwaysOnTop +HwndLLARS_InsightsHwnd", LLARS - Script Insights
@@ -137,8 +151,21 @@ LLARS_InsightsOpen(owner := "1")
         Gui, ScriptInsights:Add, Text, % "x" . (x+3) . " y171 w" . (cardW-6) . " h28 Center BackgroundTrans", % card[2]
     }
     Gui, ScriptInsights:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
-    extra := h>=530 && w>=550 && (!s.archived || s.hasCounts) ? 26 : 0
-    if extra
+    extra := loops ? 32 : (h>=530 && w>=550 && (!s.archived || s.hasCounts) ? 26 : 0)
+    if loops
+    {
+        modes := adjustable ? "Uninterrupted only|Active time|Elapsed time" : "Elapsed time"
+        Gui, ScriptInsights:Add, DropDownList, x12 y212 w180 r3 vSITiming gSITimingChanged, %modes%
+        GuiControl, ScriptInsights:ChooseString, SITiming, % s.timingMode
+        excluded := (s.cycles-prime)-LLARS_TimedLoops(s)
+        caption := adjustable ? LLARS_TimedLoops(s) . " of " . (s.cycles-prime) . (prime ? " Main loops" : " loops") . (excluded ? "   /   " . excluded . " excluded" : "   /   Paused " . LLARS_InsightsDuration(s.pausedMS)) : "Older record: loop pauses not tracked"
+        if (w>=620 && (!s.archived || s.hasCounts))
+            caption .= "`nClicks " . s.clicks . "   /   Sends " . s.sends . "   /   Pauses " . s.pauses . (excluded ? " (" . LLARS_InsightsDuration(s.pausedMS) . ")" : "")
+        Gui, ScriptInsights:Font, % LLARS_ThemeFont("s9 Bold c526783"), Segoe UI
+        Gui, ScriptInsights:Add, Text, % "x202 y212 w" . (w-214) . " h30 Right Wrap BackgroundTrans", %caption%
+        Gui, ScriptInsights:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
+    }
+    else if extra
     {
         Gui, ScriptInsights:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
         Gui, ScriptInsights:Add, Text, % "x12 y215 w" . (w-24) . " h22 Center BackgroundTrans", % "Mouse clicks   " . s.clicks . "      /      Keyboard sends   " . s.sends . "      /      Pauses   " . s.pauses
@@ -151,11 +178,11 @@ LLARS_InsightsOpen(owner := "1")
         {
             band := LLARS_LoopRange(s.samples)
             fmt := band.high-band.low<100 ? "{:.3f} s" : "{:.2f} s"
-            fast := "Fastest  #" . (band.first+prime) . "    " . Format(fmt,band.low/1000)
-            slow := "Slowest  #" . (band.last+prime) . "    " . Format(fmt,band.high/1000)
+            fast := "Fastest  #" . LLARS_InsightsLoopNumber(s,band.first) . "    " . Format(fmt,band.low/1000)
+            slow := "Slowest  #" . LLARS_InsightsLoopNumber(s,band.last) . "    " . Format(fmt,band.high/1000)
             if (band.low=band.high)
-                fast := (sampled=1 ? "Loop #" . (1+prime) . "    " : "Time    ") . Format(fmt,band.low/1000), slow := sampled=1 ? "One sample" : "All times equal"
-            first := prime ? "Prime  #1    " . LLARS_InsightsCycleDuration(s.primeMS) : sampled . (sampled=1 ? " loop timed" : " loops timed")
+                fast := (sampled=1 ? "Loop #" . LLARS_InsightsLoopNumber(s,1) . "    " : "Time    ") . Format(fmt,band.low/1000), slow := sampled=1 ? "One sample" : "All times equal"
+            first := prime ? "Prime  #1    " . (StrLen(s.primeMS . "") ? LLARS_InsightsCycleDuration(s.primeMS) : "Excluded") : sampled . (sampled=1 ? " loop timed" : " loops timed")
             last := "Above 1.5× median    " . s.metrics.slow
             if (s.baseline.mean>0)
                 last := (prime ? "Main avg vs prior  " : "Loop avg vs prior  ") . LLARS_InsightsChange(s.metrics.mean,s.baseline.mean)
@@ -179,7 +206,7 @@ LLARS_InsightsOpen(owner := "1")
         }
     }
     headingY := 264+extra
-    s.reportTop := h<499 ? 212 : headingY, s.reportHeight := h, s.chartHwnd := 0
+    s.reportTop := h<499 ? 212+extra : headingY, s.reportHeight := h, s.chartHwnd := 0
     if chart
     {
         chartH := Min(156,Max(108,h-535))
@@ -188,7 +215,7 @@ LLARS_InsightsOpen(owner := "1")
         s.chartHwnd := summaryCanvas
     }
     Gui, ScriptInsights:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
-    headingY := h<499 ? 212 : headingY
+    headingY := h<499 ? 212+extra : headingY
     s.chartTop := headingY
     headingY := s.reportTop
     pages := s.archived ? "Performance||All measurements" : "Performance||Activity by minute|All measurements"
@@ -205,6 +232,10 @@ LLARS_InsightsOpen(owner := "1")
     listY := s.chartTop+55
     Gui, ScriptInsights:Add, ListView, % "x12 y" . listY . " w" . (w-24) . " h" . (h-94-listY) . " -Hdr -Multi -SortHdr vSIReport hwndSIReportWindow", Measure|This run
     note := s.archived ? "Saved run   /   " . LLARS_InsightsStamp(s.ended) . "   /   Minute activity is available only in the original session." : s.history="prune_failed" ? "Saved locally. Some older records could not be removed." : s.history="saved" ? "Saved locally. Reopen in Launcher > Settings > Script Insights > Open run." : (s.history="failed" ? "Could not save history. Review this result before closing the script." : "History is off. To save future runs, open Launcher > Settings > Script Insights.")
+    if s.previousUnavailable
+        note := "Prior run lacks per-loop pause data. Choose Elapsed time to compare."
+    if (loops && !adjustable && s.pausedMS>0)
+        note := "Older record: only elapsed loop times are available. Recorded total pause time is shown separately."
     if manual
         note := "Legacy run   /   " . LLARS_InsightsStamp(s.ended) . (prime ? "   /   Prime separated for this view only" : "   /   Separate #1 only if it used Prime.")
     Gui, ScriptInsights:Font, % LLARS_ThemeFont("s10 Norm c" . (s.history="failed" ? "B91C1C" : "526783")), Segoe UI
@@ -235,7 +266,7 @@ LLARS_InsightsOpen(owner := "1")
     {
         if (sampled>1)
         {
-            LLARS_InsightsChart("ScriptInsights",summaryCanvas,s.samples,"",1+prime)
+            LLARS_InsightsChart("ScriptInsights",summaryCanvas,s.samples,"",1+prime,0,s.loopNumbers,"",s.cycles)
             SetTimer, SIHoverTick, 65
         }
         else
@@ -253,8 +284,10 @@ LLARS_InsightsChange(mean,previous)
 
 LLARS_InsightsTakeaway(s)
 {
+    if (s.timingMode="Uninterrupted only" && !LLARS_TimedLoops(s) && s.cycles>s.HasKey("primeMS"))
+        return "All timed loops contained a pause. Select Active or Elapsed time."
     if (s.HasKey("primeMS") && !LLARS_TimedLoops(s) && s.outcome="Completed" && !s.errors && !s.warnings)
-        return "Prime #1    " . LLARS_InsightsCycleDuration(s.primeMS) . "     /     No Main loops completed."
+        return "Prime #1    " . (StrLen(s.primeMS . "") ? LLARS_InsightsCycleDuration(s.primeMS) : "Excluded") . "     /     No Main loops completed."
     if (s.archived && s.outcome!="Completed")
         return "Saved " . s.outcome . " session   /   " . LLARS_InsightsStamp(s.ended)
     if (s.reason!="")
@@ -277,7 +310,7 @@ LLARS_InsightsTakeaway(s)
         if !s.cycles
             return "No loop finished, so there is no timing average for this run."
         if (s.cycles=1)
-            return "Run at least two loops to compare times. Timing includes waits and pauses."
+            return "Run at least two loops to compare times. All timing views include configured waits."
         return "Loop range   " . LLARS_InsightsCycleDuration(s.minCycle) . " – " . LLARS_InsightsCycleDuration(s.maxCycle)
     }
     if s.archived
@@ -305,8 +338,8 @@ LLARS_InsightsColumns(hwnd,share)
 
 LLARS_InsightsOpenCycles(focusRow := 0)
 {
-    global LLARS_InsightsLatest, LLARS_InsightsHwnd, LLARS_InsightsCyclesHwnd, LLARS_InsightsCyclesCanvas
-    s := LLARS_InsightsLatest
+    global LLARS_InsightsViewState, LLARS_InsightsHwnd, LLARS_InsightsCyclesHwnd, LLARS_InsightsCyclesCanvas
+    s := LLARS_InsightsViewState
     if (!IsObject(s) || !s.samples.Length() || !LLARS_InsightsHwnd)
         return
     Gui, InsightsCycles:Destroy
@@ -320,15 +353,15 @@ LLARS_InsightsOpenCycles(focusRow := 0)
     LLARS_VisualModalHeader("InsightsCycles",w,"Loop details")
     Gui, InsightsCycles:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     shift := s.HasKey("primeMS")
-    guide := shift ? "Prime #1    " . LLARS_InsightsCycleDuration(s.primeMS) . "    •    Main loops start at #2" : "Loop times include waits and pauses"
+    guide := s.timingMode . (shift ? "    •    Prime #1: " . LLARS_InsightsCycleDuration(s.primeMS) : "") . "    •    Configured waits included"
     Gui, InsightsCycles:Add, Text, % "x14 y82 w" . (w-28) . " h43 Center Wrap BackgroundTrans", % guide . "`nSelect a row or click the chart to focus."
     global SILoopList
     chartH := Min(225,Floor((h-166)*0.49))
     Gui, InsightsCycles:Add, Picture, % "x12 y128 w" . (w-24) . " h" . chartH . " hwndLLARS_InsightsCyclesCanvas gSIDetailPick"
-    Gui, InsightsCycles:Add, ListView, % "x12 y" . (136+chartH) . " w" . (w-24) . " h" . (h-185-chartH) . " -Multi -SortHdr AltSubmit vSILoopList gSIInspectLoop hwndloopList", Loop|Elapsed (seconds)|Compared with median
+    Gui, InsightsCycles:Add, ListView, % "x12 y" . (136+chartH) . " w" . (w-24) . " h" . (h-185-chartH) . " -Multi -SortHdr AltSubmit vSILoopList gSIInspectLoop hwndloopList", Loop|Time (s)|Paused (s) / vs median
     Gui, InsightsCycles:Default
     for i, duration in s.samples
-        LV_Add("",i+shift,Format("{:.3f}",duration/1000.0),s.metrics.median>0 ? Round(duration/(1000*s.metrics.median),2) . "×" . (duration>1500*s.metrics.median ? "   Slow" : "") : "—")
+        LV_Add("",LLARS_InsightsLoopNumber(s,i),Format("{:.3f}",duration/1000.0),(StrLen(s.viewPauses[i] . "") ? Format("{:.2f}",s.viewPauses[i]/1000.0) : "Unknown") . "  /  " . (s.metrics.median>0 ? Format("{:.2f}",duration/(1000*s.metrics.median)) . "×" : "—"))
     Gui, InsightsCycles:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
     Gui, InsightsCycles:Add, Button, % "x" . Floor((w-272)/2) . " y" . (h-38) . " w130 h29 gSIAllLoops", All loops
     Gui, InsightsCycles:Add, Button, % "x" . Floor((w+12)/2) . " y" . (h-38) . " w130 h29 gLLARS_InsightsCyclesClose Default", Close
@@ -369,9 +402,14 @@ LLARS_InsightsProfile(s)
         m.timerDiff := (s.elapsedMS-s.requestedMS)/1000
     if (s.family="RunCount" && s.cycles)
     {
+        m.analyzed := LLARS_TimedLoops(s)
         nTimed := LLARS_TimedLoops(s)
         if s.HasKey("primeMS")
-            m.prime := s.primeMS/1000, m.mainCount := nTimed
+        {
+            if StrLen(s.primeMS . "")
+                m.prime := s.primeMS/1000
+            m.mainCount := s.cycles-1
+        }
         if nTimed
             m.mean := s.cycleMS/nTimed/1000
         m.loops := s.cycles
@@ -400,15 +438,15 @@ LLARS_InsightsValue(m,key)
 {
     if !m.HasKey(key)
         return "—"
-    if (key="mainCount" || key="clicks" || key="sends" || key="loops" || key="slow" || key="errors" || key="warnings")
+    if (key="analyzed" || key="mainCount" || key="clicks" || key="sends" || key="loops" || key="slow" || key="errors" || key="warnings")
         return Round(m[key])
     return Format("{:.2f}",m[key])
 }
 
 LLARS_InsightsReport()
 {
-    global LLARS_InsightsLatest, LLARS_InsightsHwnd, SIReport, SIView, SIHint, SIReportWindow
-    s := LLARS_InsightsLatest
+    global LLARS_InsightsViewState, LLARS_InsightsHwnd, SIReport, SIView, SIHint, SIReportWindow
+    s := LLARS_InsightsViewState
     if (!LLARS_InsightsHwnd || !IsObject(s))
         return
     Gui, ScriptInsights:Default
@@ -431,7 +469,7 @@ LLARS_InsightsReport()
     if (page="All measurements")
     {
         headers := ["Measurement","Value"], widths := [54,46]
-        hint := "Session details and script counters"
+        hint := "Session totals and selected loop timing"
     }
     else if (page="Activity by minute")
     {
@@ -475,7 +513,7 @@ LLARS_InsightsReport()
     }
     else
     {
-        items := [["prime","Prime #1 (s)"],["mainCount","Main loops"],["mean",s.HasKey("primeMS") ? "Main average (s)" : "Average loop (s)"],["fastest","Fastest loop (s)"],["spread","Spread (s)"],["median","Median loop (s)"],["slow","Over 1.5× median"],["p90","90th percentile (s)"],["slowest","Slowest loop (s)"],["pace","Loops / active hour"],["perLoop","Clicks / loop"],["clickRate","Clicks / active min"],["keyRate","Key sends / active min"],["active","Unpaused time (s)"],["pauseShare","Paused (%)"],["timerDiff","Elapsed − target (s)"],["loops","Completed loops"],["clicks","Mouse clicks"],["sends","Keyboard sends"],["elapsed","Elapsed (s)"],["paused","Paused (s)"],["warnings","Warnings"],["errors","Errors"]]
+        items := [["analyzed","Loops analyzed"],["prime","Prime #1 (s)"],["mainCount","Main loops completed"],["mean",s.HasKey("primeMS") ? "Main average (s)" : "Average loop (s)"],["fastest","Fastest loop (s)"],["spread","Spread (s)"],["median","Median loop (s)"],["slow","Over 1.5× median"],["p90","90th percentile (s)"],["slowest","Slowest loop (s)"],["pace","Loops / active hour"],["perLoop","Clicks / loop"],["clickRate","Clicks / active min"],["keyRate","Key sends / active min"],["active","Unpaused time (s)"],["pauseShare","Paused (%)"],["timerDiff","Elapsed − target (s)"],["loops","Completed loops"],["clicks","Mouse clicks"],["sends","Keyboard sends"],["elapsed","Elapsed (s)"],["paused","Paused (s)"],["warnings","Warnings"],["errors","Errors"]]
         for _,entry in items
         {
             key := entry[1]
@@ -566,6 +604,12 @@ LLARS_InsightsActivityChart(s,hwnd)
     LLARS_ReportPresent("ScriptInsights",hwnd,b)
 }
 
+SITimingChanged:
+GuiControlGet, chosenTiming, ScriptInsights:, SITiming
+if (IsObject(LLARS_InsightsViewState) && chosenTiming!=LLARS_InsightsViewState.timingMode)
+    LLARS_InsightsOpen(LLARS_InsightsViewState.owner,chosenTiming)
+return
+
 SIReportChanged:
 LLARS_InsightsReport()
 return
@@ -604,21 +648,26 @@ return
 
 LLARS_InspectLoop(row)
 {
-    global LLARS_InsightsLatest, LLARS_InsightsCyclesCanvas, LLARS_InsightsCyclesHwnd
+    global LLARS_InsightsViewState, LLARS_InsightsCyclesCanvas, LLARS_InsightsCyclesHwnd
     if !LLARS_InsightsCyclesHwnd
         return
-    s := LLARS_InsightsLatest, a := s.samples, shift := s.HasKey("primeMS")
+    s := LLARS_InsightsViewState, a := s.samples, shift := s.HasKey("primeMS")
     if (!row || !a.HasKey(row))
     {
-        s.detailStart := 1, s.detailCount := a.Length()
-        return LLARS_InsightsChart("InsightsCycles",LLARS_InsightsCyclesCanvas,a,"",1+shift)
+        s.detailStart := 1, s.detailCount := a.Length(), s.detailNumbers := s.loopNumbers
+        s.detailFirst := 1+shift, s.detailLast := s.cycles
+        return LLARS_InsightsChart("InsightsCycles",LLARS_InsightsCyclesCanvas,a,"",1+shift,0,s.loopNumbers,"",s.cycles)
     }
     start := Max(1,Min(row-10,a.Length()-20))
-    subset := []
+    subset := [], numbers := []
     Loop, % Min(21,a.Length())
+    {
         subset.Push(a[start+A_Index-1])
-    s.detailStart := start, s.detailCount := subset.Length()
-    LLARS_InsightsChart("InsightsCycles",LLARS_InsightsCyclesCanvas,subset,"",start+shift,row+shift)
+        numbers.Push(LLARS_InsightsLoopNumber(s,start+A_Index-1))
+    }
+    s.detailStart := start, s.detailCount := subset.Length(), s.detailNumbers := numbers
+    s.detailFirst := numbers[1], s.detailLast := numbers[numbers.Length()]
+    LLARS_InsightsChart("InsightsCycles",LLARS_InsightsCyclesCanvas,subset,"",start+shift,row+shift,numbers)
 }
 
 SIPrimeReview:
@@ -638,7 +687,7 @@ SIDetailPick:
 LLARS_InsightsPick(true)
 return
 
-LLARS_InsightsPoint(hwnd,n)
+LLARS_InsightsPoint(hwnd,n,numbers:="",first:=1,last:=0)
 {
     if (!hwnd || !n)
         return 0
@@ -651,39 +700,43 @@ LLARS_InsightsPoint(hwnd,n)
     left := Round(76*k), right := NumGet(rc,8,"Int")-16*k
     if (x<left-4*k || x>right+4*k || right<=left || y<22*k || y>NumGet(rc,12,"Int")-19*k)
         return 0
-    return 1+Round(Max(0,Min(1,(x-left)/(right-left)))*(n-1))
+    last := last ? last : first+n-1
+    tolerance := Max(0.5,4*Max(0,last-first)/(right-left))
+    return LLARS_InsightsPlotIndex(numbers,n,(x-left)/(right-left),first,last,tolerance)
 }
 
 LLARS_InsightsHover()
 {
-    global LLARS_InsightsLatest, LLARS_InsightsHwnd
-    s := LLARS_InsightsLatest
-    if (!LLARS_InsightsHwnd || !s.canHover)
+    global LLARS_InsightsViewState, LLARS_InsightsHwnd
+    s := LLARS_InsightsViewState
+    if (!LLARS_InsightsHwnd || !IsObject(s) || !s.canHover)
         return
-    row := LLARS_InsightsPoint(s.chartHwnd,s.samples.Length())
+    row := LLARS_InsightsPoint(s.chartHwnd,s.samples.Length(),s.loopNumbers,1+s.HasKey("primeMS"),s.cycles)
     if (row=s.hoverRow)
         return
     s.hoverRow := row, hint := s.hint
     if row
     {
         seconds := s.samples[row]/1000, diff := seconds-s.metrics.median
-        hint := "Loop #" . (row+s.HasKey("primeMS")) . "    " . Format("{:.3f}",seconds) . " s     /     " . Format("{:+.3f}",diff) . " s vs median"
+        hint := "Loop #" . LLARS_InsightsLoopNumber(s,row) . "    " . Format("{:.3f}",seconds) . " s     /     " . Format("{:+.3f}",diff) . " s vs median"
     }
     GuiControl, ScriptInsights:, SIHint, %hint%
 }
 
 LLARS_InsightsPick(detail)
 {
-    global LLARS_InsightsLatest, LLARS_InsightsCyclesCanvas
-    s := LLARS_InsightsLatest
+    global LLARS_InsightsViewState, LLARS_InsightsCyclesCanvas
+    s := LLARS_InsightsViewState
+    if !IsObject(s)
+        return
     if !detail
     {
-        row := LLARS_InsightsPoint(s.chartHwnd,s.samples.Length())
+        row := LLARS_InsightsPoint(s.chartHwnd,s.samples.Length(),s.loopNumbers,1+s.HasKey("primeMS"),s.cycles)
         if row
             LLARS_InsightsOpenCycles(row)
         return
     }
-    row := LLARS_InsightsPoint(LLARS_InsightsCyclesCanvas,s.detailCount)
+    row := LLARS_InsightsPoint(LLARS_InsightsCyclesCanvas,s.detailCount,s.detailNumbers,s.detailFirst,s.detailLast)
     if !row
         return
     row += s.detailStart-1

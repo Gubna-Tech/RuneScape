@@ -193,6 +193,40 @@ LLARS_ConfigReadSection(configPath, section, default := "ERROR")
     return sectionData
 }
 
+; Write a complete neighboring file before replacing the destination. CREATE_NEW
+; also protects a new export from a file appearing after the save dialog.
+LLARS_WriteTextAtomic(path, data, encoding := "UTF-8-RAW", replace := false)
+{
+    static serial := 0
+    if (path="" || (encoding!="UTF-8-RAW" && encoding!="UTF-8" && encoding!="UTF-16"))
+        return false
+    if (encoding!="UTF-8-RAW")
+        data := Chr(0xFEFF) . data
+    codec := encoding="UTF-16" ? "UTF-16" : "UTF-8"
+    unit := encoding="UTF-16" ? 2 : 1
+    units := StrPut(data,codec)
+    size := (units-1)*unit
+    if (units<1 || size>0x7FFFFFFF)
+        return false
+    VarSetCapacity(buf,units*unit,0)
+    StrPut(data,&buf,units,codec)
+    serial++
+    temp := path . ".llars-" . DllCall("GetCurrentProcessId","UInt") . "-" . A_TickCount . "-" . serial . ".tmp"
+    handle := DllCall("CreateFileW","WStr",temp,"UInt",0x40000000,"UInt",0,"Ptr",0,"UInt",1,"UInt",0x80,"Ptr",0,"Ptr")
+    if (handle=-1 || !handle)
+        return false
+    written := 0
+    ok := DllCall("WriteFile","Ptr",handle,"Ptr",&buf,"UInt",size,"UIntP",written,"Ptr",0) && written=size
+    if (ok)
+        ok := !!DllCall("FlushFileBuffers","Ptr",handle,"Int")
+    DllCall("CloseHandle","Ptr",handle)
+    if (ok)
+        ok := !!DllCall("MoveFileExW","WStr",temp,"WStr",path,"UInt",replace ? 0x9 : 0x8,"Int")
+    if (!ok)
+        FileDelete, %temp%
+    return ok
+}
+
 LLARS_ConfigWriteFile(configPath, section, key, value)
 {
     section := Trim(section)

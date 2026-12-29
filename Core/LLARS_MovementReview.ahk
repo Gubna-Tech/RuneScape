@@ -371,7 +371,7 @@ LLARS_ReviewPaint()
     state.paintedSample := index
     point := sample.pts[index]
     readout := "Sample " . index . " / " . sample.pts.Length() . "     Time " . Round(sample.ms*(index-1)/(sample.pts.Length()-1),1) . " ms     (" . point.x . ", " . point.y . ") px"
-    readout .= "`nSpeed " . Round(sample.v[index],1) . " px/s  /  Accel " . Round(sample.a[index],1) . " px/s²" . (sample.overshoot ? "  /  Return +" . Round(sample.extent,1) . " px" : "  /  Direct")
+    readout .= "`nSpeed " . Round(sample.v[index],1) . " px/s  /  Accel " . Round(sample.a[index],1) . " px/s²" . (sample.overshoot ? "  /  " . LLARS_OvershootShapeName(sample.returnShape) . " +" . Round(sample.extent,1) . " px" : "  /  Direct")
     GuiControl, StudioReview:, ReviewReadout, %readout%
     screen := DllCall("GetDC","Ptr",0,"Ptr")
     dc := DllCall("gdi32\CreateCompatibleDC","Ptr",screen,"Ptr")
@@ -1036,18 +1036,7 @@ LLARS_StudioExport(item)
 ; CREATE_NEW refuses an existing path even if it appeared after the file picker.
 LLARS_ExportNewText(dest,data)
 {
-    handle := DllCall("CreateFileW","WStr",dest,"UInt",0x40000000,"UInt",0,"Ptr",0,"UInt",1,"UInt",0x80,"Ptr",0,"Ptr")
-    if (handle=-1 || !handle)
-        return false
-    size := StrPut(data,"UTF-8")
-    VarSetCapacity(buf,size,0)
-    StrPut(data,&buf,size,"UTF-8")
-    written := 0
-    ok := DllCall("WriteFile","Ptr",handle,"Ptr",&buf,"UInt",size-1,"UIntP",written,"Ptr",0) && written=size-1
-    DllCall("CloseHandle","Ptr",handle)
-    if (!ok)
-        FileDelete, %dest%
-    return ok
+    return LLARS_WriteTextAtomic(dest,data)
 }
 
 LLARS_ExportCSVField(value)
@@ -1066,7 +1055,7 @@ LLARS_ExportCSVRow(fields)
 
 LLARS_ExportCSV(layers)
 {
-    out := LLARS_ExportCSVRow(["test","direction","seed","viewport_width_px","viewport_height_px","path","start_x_px","start_y_px","end_x_px","end_y_px","duration_ms","direct_distance_px","travel_distance_px","efficiency_percent","average_speed_px_s","peak_speed_px_s","maximum_deviation_px","peak_acceleration_px_s2","turns_30deg","max_step_px","step_limit_px","validation","overshoot_eligible","overshoot_selected","overshoot_completed","overshoot_forward_px"])
+    out := LLARS_ExportCSVRow(["test","direction","seed","viewport_width_px","viewport_height_px","path","start_x_px","start_y_px","end_x_px","end_y_px","duration_ms","direct_distance_px","travel_distance_px","efficiency_percent","average_speed_px_s","peak_speed_px_s","maximum_deviation_px","peak_acceleration_px_s2","turns_30deg","max_step_px","step_limit_px","validation","overshoot_eligible","overshoot_selected","overshoot_completed","overshoot_forward_px","correction_shape"])
     for _,test in layers
     {
         for i,sample in test.paths
@@ -1076,7 +1065,7 @@ LLARS_ExportCSV(layers)
             out .= LLARS_ExportCSVRow([test.name,test.mode,test.seed,test.simW,test.simH,i,c[1],c[2],c[3],c[4],sample.ms
                 ,Round(sample.distance,4),Round(sample.length,4),Round(Min(100,100*sample.distance/Max(0.00001,sample.length)),4)
                 ,sample.ms>0 ? Round(1000*sample.length/sample.ms,4) : "N/A",Round(sample.maxV,4),Round(sample.peak,4),Round(sample.maxA,4)
-                ,LLARS_AnalysisTurns(sample.pts),Round(check.step,4),Round(check.limit,4),check.errors.Length() ? "Error" : check.warnings.Length() ? "Advisory" : "Pass",sample.eligible+0,sample.selected+0,sample.overshoot+0,Round(sample.extent,4)])
+                ,LLARS_AnalysisTurns(sample.pts),Round(check.step,4),Round(check.limit,4),check.errors.Length() ? "Error" : check.warnings.Length() ? "Advisory" : "Pass",sample.eligible+0,sample.selected+0,sample.overshoot+0,Round(sample.extent,4),LLARS_OvershootShapeName(sample.returnShape)])
         }
     }
     return out
@@ -1140,6 +1129,7 @@ LLARS_ExportJSON(layers)
             . "," . q . "overshoot_selected" . q . ":" . (sample.selected ? "true" : "false")
             . "," . q . "overshoot_completed" . q . ":" . (sample.overshoot ? "true" : "false")
             . "," . q . "overshoot_forward_px" . q . ":" . LLARS_ExportJsonNumber(sample.extent)
+            . "," . q . "correction_shape" . q . ":" . LLARS_ExportJsonString(LLARS_OvershootShapeName(sample.returnShape))
             out .= "," . q . "samples" . q . ":["
             len := sample.pts.Length()
             series := ""

@@ -254,12 +254,7 @@ LLARS_SupportDiagnosticsText()
 
 LLARS_SupportWriteText(path, text)
 {
-	file := FileOpen(path, "w", "UTF-8-RAW")
-	if !IsObject(file)
-		return false
-	file.Write(text)
-	file.Close()
-	return true
+	return LLARS_WriteTextAtomic(path, text, "UTF-8-RAW")
 }
 
 ; Exports one privacy-safe four-file support ZIP. Exported categories are
@@ -295,12 +290,17 @@ LLARS_CreateSupportBundle(root := "", showPreview := true)
 
 	FormatTime, bundleStamp,, yyyyMMdd-HHmmss
 	processId := DllCall("Kernel32\GetCurrentProcessId", "UInt")
-	tempDir := logsDir . "\LLARS-Support-Temp-" . processId
-	bundlePath := logsDir . "\LLARS-Support-" . bundleStamp . "-" . processId . ".zip"
-	FileRemoveDir, %tempDir%, 1
-	FileDelete, %bundlePath%
-	FileCreateDir, %tempDir%
-	if !FileExist(tempDir)
+	static bundleSerial := 0
+	Loop
+	{
+		bundleSerial++
+		suffix := processId . "-" . A_TickCount . "-" . bundleSerial
+		tempDir := logsDir . "\LLARS-Support-Temp-" . suffix
+		bundlePath := logsDir . "\LLARS-Support-" . bundleStamp . "-" . suffix . ".zip"
+		if (!FileExist(tempDir) && !FileExist(bundlePath))
+			break
+	}
+	if !DllCall("CreateDirectoryW", "WStr", tempDir, "Ptr", 0)
 	{
 		LLARS_ReportError("LLARS Support Bundle", "LLARS could not create the temporary support folder.", "No support bundle was created.", "Move LLARS to a writable folder and try again.")
 		return false
@@ -323,9 +323,11 @@ LLARS_CreateSupportBundle(root := "", showPreview := true)
 		return false
 	}
 
-	psSource := StrReplace(tempDir . "\*", "'", "''")
+	psSource := ""
+	for _, name in ["summary.txt", "diagnostics.txt", "integrity.txt", "recent-events.txt"]
+		psSource .= (psSource = "" ? "" : ",") . "'" . StrReplace(tempDir . "\" . name, "'", "''") . "'"
 	psBundle := StrReplace(bundlePath, "'", "''")
-	command := "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command ""Compress-Archive -Path '" . psSource . "' -DestinationPath '" . psBundle . "' -Force"""
+	command := "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command ""Compress-Archive -LiteralPath " . psSource . " -DestinationPath '" . psBundle . "' -ErrorAction Stop"""
 	RunWait, %command%,, Hide UseErrorLevel
 	zipExitCode := ErrorLevel
 	FileRemoveDir, %tempDir%, 1

@@ -37,7 +37,7 @@ LLARS_HistoryCounters()
 
 LLARS_TimedLoops(s)
 {
-    return s.cycles-s.HasKey("primeMS")
+    return s.HasKey("timedCount") ? s.timedCount : s.cycles-s.HasKey("primeMS")
 }
 
 LLARS_SameTiming(a,b)
@@ -50,9 +50,73 @@ LLARS_TimingBasis(s)
     return s.family!="RunCount" ? "N/A" : s.HasKey("primeMS") ? "Main" : s.legacy ? "All (legacy)" : "All"
 }
 
+LLARS_InsightsCanAdjust(s)
+{
+    return IsObject(s) && (s.pausedMS=0 || (IsObject(s.pauseSamples) && s.pauseSamples.Length()=s.samples.Length() && s.samples.Length()=LLARS_TimedLoops(s)))
+}
+
+LLARS_InsightsDefaultTiming(s)
+{
+    return LLARS_InsightsCanAdjust(s) ? "Uninterrupted only" : "Elapsed time"
+}
+
+LLARS_InsightsCommonTiming(a,b,requested:="")
+{
+    if (requested="")
+        requested := "Uninterrupted only"
+    if (requested!="Elapsed time" && (!LLARS_InsightsCanAdjust(a) || !LLARS_InsightsCanAdjust(b)))
+        return "Elapsed time"
+    return requested
+}
+
+LLARS_InsightsLoopNumber(s,i)
+{
+    return IsObject(s.loopNumbers) ? s.loopNumbers[i] : i+s.HasKey("primeMS")
+}
+
+LLARS_InsightsTimingView(s,mode)
+{
+    if !IsObject(s)
+        return ""
+    result := s.Clone()
+    if (s.family!="RunCount")
+        return result
+    if (mode="")
+        mode := LLARS_InsightsDefaultTiming(s)
+    if !LLARS_InsightsCanAdjust(s)
+        mode := "Elapsed time"
+    result.timingMode := mode
+    result.loopNumbers := [], result.viewPauses := []
+    result.samples := []
+    adjusted := mode!="Elapsed time" && s.pausedMS>0
+    sum := 0, lo := "", hi := ""
+    for i,ms in s.samples
+    {
+        pause := IsObject(s.pauseSamples) ? s.pauseSamples[i] : (s.pausedMS=0 ? 0 : "")
+        if (mode="Uninterrupted only" && pause>0)
+            continue
+        value := adjusted && mode="Active time" ? Max(0,ms-pause) : ms
+        result.samples.Push(value)
+        result.loopNumbers.Push(i+s.HasKey("primeMS"))
+        result.viewPauses.Push(pause)
+        sum += value
+        lo := result.samples.Length()=1 ? value : Min(lo,value)
+        hi := result.samples.Length()=1 ? value : Max(hi,value)
+    }
+    if adjusted
+    {
+        result.timedCount := result.samples.Length()
+        result.cycleMS := sum, result.minCycle := lo, result.maxCycle := hi
+        if s.HasKey("primeMS")
+            result.primeMS := mode="Uninterrupted only" && s.primePauseMS>0 ? "" : (mode="Active time" ? Max(0,s.primeMS-s.primePauseMS) : s.primeMS)
+    }
+    return result
+}
+
 LLARS_HistoryEncode(s)
 {
-    line := "LLARS-SESSION-3"
+    hasPause := IsObject(s.pauseSamples)
+    line := hasPause ? "LLARS-SESSION-4" : "LLARS-SESSION-3"
     for _,key in LLARS_HistoryFields()
         line .= "`t" . LLARS_HistoryClean(s[key])
     samples := ""
@@ -71,16 +135,25 @@ LLARS_HistoryEncode(s)
                 value := item[2]
         line .= "`t" . value
     }
-    return line . "`t" . s.primeMS . "`tEND"
+    line .= "`t" . s.primeMS
+    if hasPause
+    {
+        pauses := ""
+        for i,ms in s.pauseSamples
+            pauses .= (i=1 ? "" : ",") . Round(Max(0,ms))
+        line .= "`t" . pauses . "`t" . s.primePauseMS
+    }
+    return line . "`tEND"
 }
 
 LLARS_HistoryDecode(line)
 {
     fields := StrSplit(line,"`t")
     keys := LLARS_HistoryFields()
-    hasPhase := fields[1]="LLARS-SESSION-3"
+    hasPause := fields[1]="LLARS-SESSION-4"
+    hasPhase := hasPause || fields[1]="LLARS-SESSION-3"
     count := fields[1]="LLARS-SESSION-1" ? 3 : ((hasPhase || fields[1]="LLARS-SESSION-2") ? LLARS_HistoryCounters().Length() : 0)
-    if (!count || fields.Length()!=keys.Length()+count+3+hasPhase || fields[fields.Length()]!="END")
+    if (!count || fields.Length()!=keys.Length()+count+3+hasPhase+2*hasPause || fields[fields.Length()]!="END")
         return ""
     s := {samples:[],custom:[]}
     for i,key in keys
@@ -117,7 +190,7 @@ LLARS_HistoryDecode(line)
     s.legacy := !hasPhase
     if hasPhase
     {
-        prime := fields[fields.Length()-1]
+        prime := fields[fields.Length()-1-2*hasPause]
         if StrLen(prime)
         {
             if (s.family!="RunCount" || !s.cycles || !RegExMatch(prime,"^\d{1,15}(\.\d{1,6})?$"))
@@ -127,6 +200,33 @@ LLARS_HistoryDecode(line)
     }
     if (s.samples.Length()>LLARS_TimedLoops(s))
         return ""
+    if hasPause
+    {
+        s.pauseSamples := [], totalPause := 0
+        pauseText := fields[fields.Length()-2]
+        if StrLen(pauseText)
+            for i,value in StrSplit(pauseText,",")
+            {
+                if (i>s.samples.Length() || !RegExMatch(value,"^\d{1,15}$") || value+0>s.samples[i])
+                    return ""
+                s.pauseSamples.Push(value+0)
+                totalPause += value
+            }
+        if (s.pauseSamples.Length()!=s.samples.Length())
+            return ""
+        primePause := fields[fields.Length()-1]
+        if s.HasKey("primeMS")
+        {
+            if (!RegExMatch(primePause,"^\d{1,15}$") || primePause+0>s.primeMS)
+                return ""
+            s.primePauseMS := primePause+0
+            totalPause += s.primePauseMS
+        }
+        else if StrLen(primePause)
+            return ""
+        if (totalPause>s.pausedMS)
+            return ""
+    }
     for i,name in LLARS_HistoryCounters()
     {
         if (i>count)
@@ -181,23 +281,8 @@ LLARS_HistorySave(root,s)
     FileCreateDir, % settings.folder
     name := "session-" . s.ended . "-" . DllCall("GetCurrentProcessId","UInt") . "-" . A_TickCount . "-" . s.id . ".tsv"
     dest := settings.folder . "\" . name
-    temp := dest . ".tmp"
-    file := FileOpen(temp,"w","UTF-8-RAW")
-    if !IsObject(file)
+    if !LLARS_WriteTextAtomic(dest,line)
         return "failed"
-    written := file.Write(line)
-    file.Close()
-    if (written != StrPut(line,"UTF-8")-1)
-    {
-        FileDelete, %temp%
-        return "failed"
-    }
-    FileMove, %temp%, %dest%, 0
-    if ErrorLevel
-    {
-        FileDelete, %temp%
-        return "failed"
-    }
     return LLARS_HistoryPrune(settings) ? "saved" : "prune_failed"
 }
 
@@ -244,7 +329,7 @@ LLARS_HistoryCSV(records)
     keys.Push("samples")
     for _,name in LLARS_HistoryCounters()
         keys.Push(name)
-    keys.Push("primeMS","timedLoops","timingBasis")
+    keys.Push("primeMS","pauseSamples","primePauseMS","timedLoops","timingBasis")
     text := ""
     for i,key in keys
         text .= (i=1 ? "" : ",") . LLARS_HistoryCSVCell(key)
@@ -253,6 +338,8 @@ LLARS_HistoryCSV(records)
     {
         cols := StrSplit(LLARS_HistoryEncode(s),"`t")
         cols.Pop()
+        if !IsObject(s.pauseSamples)
+            cols.Push("","")
         cols.Push(LLARS_TimedLoops(s),LLARS_TimingBasis(s))
         for i,key in keys
             text .= (i=1 ? "" : ",") . LLARS_HistoryCSVCell(cols[i+1])
@@ -269,7 +356,7 @@ LLARS_HistoryJSONQuote(value)
 
 LLARS_HistoryJSON(records)
 {
-    q := Chr(34), text := "{""schema"":2,""sessions"":["
+    q := Chr(34), text := "{""schema"":3,""sessions"":["
     for i,s in records
     {
         text .= (i=1 ? "" : ",") . "{"
@@ -283,7 +370,18 @@ LLARS_HistoryJSON(records)
         text .= ",""samples"":["
         for j,value in s.samples
             text .= (j=1 ? "" : ",") . (value+0)
-        text .= "],""counters"":{"
+        text .= "],""pauseSamples"":"
+        if IsObject(s.pauseSamples)
+        {
+            text .= "["
+            for j,value in s.pauseSamples
+                text .= (j=1 ? "" : ",") . (value+0)
+            text .= "]"
+        }
+        else
+            text .= "null"
+        text .= ",""primePauseMS"":" . (s.HasKey("primePauseMS") ? s.primePauseMS+0 : "null")
+        text .= ",""counters"":{"
         for j,item in s.custom
             text .= (j=1 ? "" : ",") . LLARS_HistoryJSONQuote(item[1]) . ":" . (item[2]+0)
         text .= "}}"
@@ -399,7 +497,28 @@ LLARS_LoopAxis(lo,hi,rows)
     return {low:start,step:step,span:rows*step}
 }
 
-LLARS_InsightsChart(guiName,hwnd,a,b:="",offset:=1,selected:=0)
+LLARS_InsightsPlotNumber(numbers,i,offset)
+{
+    return IsObject(numbers) ? numbers[i] : offset+i-1
+}
+
+LLARS_InsightsPlotIndex(numbers,n,fraction,first,last,tolerance)
+{
+    if (!n)
+        return 0
+    target := first+Max(0,Min(1,fraction))*Max(0,last-first)
+    nearest := 0, distance := 1000000000000
+    Loop, %n%
+    {
+        value := LLARS_InsightsPlotNumber(numbers,A_Index,first)
+        gap := Abs(value-target)
+        if (gap<distance)
+            nearest := A_Index, distance := gap
+    }
+    return distance<=tolerance ? nearest : 0
+}
+
+LLARS_InsightsChart(guiName,hwnd,a,b:="",offset:=1,selected:=0,numbers:="",numbersB:="",lastNumber:=0)
 {
     canvas := LLARS_ReportBitmap(hwnd)
     if !IsObject(canvas)
@@ -408,24 +527,29 @@ LLARS_InsightsChart(guiName,hwnd,a,b:="",offset:=1,selected:=0)
     left := Round(76*k), top := Round(28*k), right := canvas.w-16*k, bottom := canvas.h-25*k
     comparison := IsObject(b), seriesList := comparison ? [a,b] : [a]
     count := 0, lo := "", hi := 0
-    for _,series in seriesList
+    firstNumber := lastNumber ? offset : (IsObject(numbers) && numbers.Length() ? numbers[1] : offset)
+    finalNumber := Max(firstNumber,lastNumber)
+    for index,series in seriesList
     {
         count := Max(count,series.Length())
         if !series.Length()
             continue
+        seriesNumbers := index=1 ? numbers : numbersB
+        finalNumber := Max(finalNumber,LLARS_InsightsPlotNumber(seriesNumbers,series.Length(),offset))
         bounds := LLARS_LoopRange(series)
         lo := StrLen(lo . "") ? Min(lo,bounds.low) : bounds.low
         hi := Max(hi,bounds.high)
     }
     if (!count || right<=left || bottom<=top)
     {
-        LLARS_ReportText(dc,8,4,canvas.w-16,canvas.h-8,"No recorded loop times.",0x25)
+        LLARS_ReportText(dc,8,4,canvas.w-16,canvas.h-8,"No loop times in this view.",0x25)
         LLARS_ReportPresent(guiName,hwnd,canvas)
         return
     }
     rows := Min(5,Max(2,Floor((bottom-top)/(17*k))))
     axis := LLARS_LoopAxis(lo,hi,rows)
     plotW := right-left, plotH := bottom-top
+    numberSpan := Max(1,finalNumber-firstNumber)
     grid := LLARS_ThemeBlend(p.panel,p.muted,0.26)
     secondary := LLARS_ThemeContrast("3676E8",p.panel)>=3 && LLARS_ThemeDistance("3676E8",p.accent)>2500 ? "3676E8" : p.text
     if (LLARS_ThemeDistance(secondary,p.accent)<2500)
@@ -452,7 +576,7 @@ LLARS_InsightsChart(guiName,hwnd,a,b:="",offset:=1,selected:=0)
     else
     {
         median := LLARS_LoopStats(a).median
-        header := selected ? "Loop " . selected . "    " . Format("{:.3f}",a[selected-offset+1]/1000) . " s" : (offset=2 ? "Main loop time (s)" : "Loop time (s)")
+        header := selected ? "Loop " . (IsObject(numbers) ? numbers[selected-offset+1] : selected) . "    " . Format("{:.3f}",a[selected-offset+1]/1000) . " s" : (offset=2 ? "Main loop time (s)" : "Loop time (s)")
         if (guiName="ScriptInsights" && plotW>420*k)
             header .= "     ·     Click to inspect"
         LLARS_ReportText(dc,left,0,plotW,21*k,header)
@@ -472,15 +596,19 @@ LLARS_InsightsChart(guiName,hwnd,a,b:="",offset:=1,selected:=0)
     for idx,series in seriesList
     {
         col := idx=1 ? p.accent : secondary
+        seriesNumbers := idx=1 ? numbers : numbersB
         for i,v in series
         {
-            x := left+plotW*(i-1)/Max(1,count-1)
+            loopNo := LLARS_InsightsPlotNumber(seriesNumbers,i,offset)
+            x := left+plotW*(loopNo-firstNumber)/numberSpan
             y := bottom-plotH*(v-axis.low)/axis.span
-            if (i>1)
+            adjacent := i>1 && loopNo=lastNo+1
+            if adjacent
                 LLARS_ReportLine(dc,lastX,lastY,x,y,col,Max(2,Round((comparison && idx=1 ? 3 : 1.7)*k)))
-            if (count<=24 || series.Length()=1)
+            nextGap := i=series.Length() || LLARS_InsightsPlotNumber(seriesNumbers,i+1,offset)!=loopNo+1
+            if (count<=24 || !adjacent || nextGap)
                 LLARS_ReportRect(dc,x-2*k,y-2*k,4*k,4*k,col)
-            lastX := x, lastY := y
+            lastX := x, lastY := y, lastNo := loopNo
         }
     }
     if (!comparison && count>1)
@@ -488,7 +616,7 @@ LLARS_InsightsChart(guiName,hwnd,a,b:="",offset:=1,selected:=0)
         points := selected ? [selected-offset+1] : (hi=lo ? [] : [bounds.first,bounds.last])
         for _,pos in points
         {
-            x := left+plotW*(pos-1)/(count-1)
+            x := left+plotW*(LLARS_InsightsPlotNumber(numbers,pos,offset)-firstNumber)/numberSpan
             y := bottom-plotH*(a[pos]-axis.low)/axis.span
             if selected
                 LLARS_ReportLine(dc,x,top,x,bottom,p.muted)
@@ -496,15 +624,15 @@ LLARS_InsightsChart(guiName,hwnd,a,b:="",offset:=1,selected:=0)
             LLARS_ReportRect(dc,x-2*k,y-2*k,4*k,4*k,p.panel)
         }
     }
-    LLARS_ReportText(dc,left,bottom+3*k,plotW,20*k,"Loop " . offset,0x24)
-    if (count>1)
-        LLARS_ReportText(dc,left,bottom+3*k,plotW,20*k,"Loop " . (offset+count-1),0x26)
-    sections := count>=9 && plotW>440*k ? 4 : (count>=5 && plotW>220*k ? 2 : 1)
+    LLARS_ReportText(dc,left,bottom+3*k,plotW,20*k,"Loop " . firstNumber,0x24)
+    if (finalNumber>firstNumber)
+        LLARS_ReportText(dc,left,bottom+3*k,plotW,20*k,"Loop " . finalNumber,0x26)
+    sections := numberSpan>=8 && plotW>440*k ? 4 : (numberSpan>=4 && plotW>220*k ? 2 : 1)
     Loop, % sections-1
     {
-        j := Round((count-1)*A_Index/sections)
-        x := left+plotW*j/(count-1)
-        LLARS_ReportText(dc,x-32*k,bottom+3*k,64*k,20*k,offset+j,0x25)
+        j := Round(numberSpan*A_Index/sections)
+        x := left+plotW*j/numberSpan
+        LLARS_ReportText(dc,x-32*k,bottom+3*k,64*k,20*k,firstNumber+j,0x25)
     }
     LLARS_ReportPresent(guiName,hwnd,canvas)
 }

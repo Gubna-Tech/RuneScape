@@ -144,12 +144,7 @@ LLARS_PackageWriteMetadata(record, path)
     value .= "Author=" . author . "`r`nCategory=" . record.Category . "`r`nVersion=" . version . "`r`n"
     value .= "Difficulty=" . record.Difficulty . "`r`nFamily=" . record.ScriptFamily . "`r`nEntry=" . record.FileName . "`r`n"
     value .= "Description=" . LLARS_CreatorDescriptionEncode(record.Description) . "`r`n"
-    file := FileOpen(path, "w", "UTF-16")
-    if !IsObject(file)
-        return false
-    file.Write(value)
-    file.Close()
-    return true
+    return LLARS_WriteTextAtomic(path,value,"UTF-16")
 }
 
 LLARS_PackageExport(record, dest, includeSettings, expectedDigest, ByRef error)

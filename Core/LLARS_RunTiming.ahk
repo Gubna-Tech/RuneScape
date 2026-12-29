@@ -389,8 +389,11 @@ LLARS_BeginLoop()
 
 	EstFinalSleepActive := false
 	EstFinalSleepEndTick := 0
+	previousCritical := A_IsCritical
+	Critical, On
 	EstLoopStartTick := LLARS_NowMS()
-	LLARS_InsightsLoopBegin()
+	LLARS_InsightsLoopBegin(EstLoopStartTick)
+	Critical, % previousCritical ? previousCritical : "Off"
 	LLARS_DeveloperAction("Loop Started || " . (count2 + 1) . "/" . runcount3)
 	if (!LLARS_TargetingIsUnlocked() && IsFunc("LLARS_WaitForRuneScape"))
 		LLARS_WaitForRuneScape("RunCount loop start")
@@ -729,8 +732,12 @@ LLARS_EndLoop()
 	global EstLoopStartTick, EstLoopTime, EstCompletedLoops, EstAverageLoopTime
 	global EstFollowingAverageLoopTime, EstFollowingCompletedLoops
 
-	EstLoopTime := LLARS_NowMS() - EstLoopStartTick
-	LLARS_InsightsLoopEnd(EstLoopTime)
+	previousCritical := A_IsCritical
+	Critical, On
+	loopEndTick := LLARS_NowMS()
+	EstLoopTime := loopEndTick - EstLoopStartTick
+	LLARS_InsightsLoopEnd(EstLoopTime,loopEndTick)
+	Critical, % previousCritical ? previousCritical : "Off"
 	++EstCompletedLoops
 	if (EstCompletedLoops = 1)
 	{

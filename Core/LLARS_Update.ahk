@@ -55,49 +55,61 @@ LLARS_GetUpdateOwnerHwnd()
 
 LLARS_SetUpdateOwnerVisible(ownerHwnd, visible := true)
 {
-    if (!ownerHwnd)
+    ; WinExist/WinShow depend on the hidden-window setting. A valid hidden
+    ; owner must still be found when Save As is canceled or the download fails.
+    if (!ownerHwnd || !DllCall("IsWindow","Ptr",ownerHwnd))
         return false
-
-    targetWindow := "ahk_id " . ownerHwnd
-    if !WinExist(targetWindow)
+    ownerPID := 0
+    DllCall("GetWindowThreadProcessId","Ptr",ownerHwnd,"UIntP",ownerPID)
+    if (ownerPID!=DllCall("GetCurrentProcessId","UInt"))
         return false
-
+    DllCall("ShowWindow","Ptr",ownerHwnd,"Int",visible ? 5 : 0)
     if (visible)
-    {
-        WinShow, %targetWindow%
-        WinActivate, %targetWindow%
-    }
-    else
-        WinHide, %targetWindow%
+        WinActivate, % "ahk_id " . ownerHwnd
     return true
 }
 
 LLARS_VersionCompare(leftVersion, rightVersion)
 {
-    leftVersion := RegExReplace(Trim(leftVersion), "i)^v")
-    rightVersion := RegExReplace(Trim(rightVersion), "i)^v")
-    leftCore := StrSplit(StrSplit(leftVersion, "-")[1], ".")
-    rightCore := StrSplit(StrSplit(rightVersion, "-")[1], ".")
-
+    leftVersion := RegExReplace(RegExReplace(Trim(leftVersion),"i)^v"),"\+.*$")
+    rightVersion := RegExReplace(RegExReplace(Trim(rightVersion),"i)^v"),"\+.*$")
+    leftCore := StrSplit(StrSplit(leftVersion,"-")[1],".")
+    rightCore := StrSplit(StrSplit(rightVersion,"-")[1],".")
     Loop, 3
     {
-        leftPart := (leftCore.Length() >= A_Index) ? (leftCore[A_Index] + 0) : 0
-        rightPart := (rightCore.Length() >= A_Index) ? (rightCore[A_Index] + 0) : 0
-        if (leftPart > rightPart)
-            return 1
-        if (leftPart < rightPart)
-            return -1
+        leftPart := (leftCore.Length()>=A_Index) ? leftCore[A_Index]+0 : 0
+        rightPart := (rightCore.Length()>=A_Index) ? rightCore[A_Index]+0 : 0
+        if (leftPart!=rightPart)
+            return leftPart>rightPart ? 1 : -1
     }
-
-    leftPre := InStr(leftVersion, "-") ? SubStr(leftVersion, InStr(leftVersion, "-") + 1) : ""
-    rightPre := InStr(rightVersion, "-") ? SubStr(rightVersion, InStr(rightVersion, "-") + 1) : ""
-    if (leftPre = "" && rightPre != "")
-        return 1
-    if (leftPre != "" && rightPre = "")
-        return -1
-    if (leftPre = rightPre)
+    leftPre := InStr(leftVersion,"-") ? SubStr(leftVersion,InStr(leftVersion,"-")+1) : ""
+    rightPre := InStr(rightVersion,"-") ? SubStr(rightVersion,InStr(rightVersion,"-")+1) : ""
+    if (leftPre==rightPre)
         return 0
-    return (leftPre > rightPre) ? 1 : -1
+    if (leftPre="")
+        return 1
+    if (rightPre="")
+        return -1
+    left := StrSplit(leftPre,"."), right := StrSplit(rightPre,".")
+    Loop, % Min(left.Length(),right.Length())
+    {
+        a := left[A_Index], b := right[A_Index]
+        if (a==b)
+            continue
+        na := RegExMatch(a,"^\d+$"), nb := RegExMatch(b,"^\d+$")
+        if (na && nb)
+        {
+            if (a+0!=b+0)
+                return a+0>b+0 ? 1 : -1
+            continue
+        }
+        if (na!=nb)
+            return na ? -1 : 1
+        cmp := DllCall("CompareStringOrdinal","WStr",a,"Int",-1,"WStr",b,"Int",-1,"Int",0,"Int")-2
+        if (cmp)
+            return cmp>0 ? 1 : -1
+    }
+    return left.Length()>right.Length() ? 1 : left.Length()<right.Length() ? -1 : 0
 }
 
 LLARS_NormalizeReleaseTag(tag)
@@ -299,62 +311,86 @@ LLARS_CheckForUpdates(showCurrentMessage := false)
     static busy := false
     if busy
         return false
-    if !IsObject(LLARS_ReleaseRequest)
-        LLARS_BeginUpdateCheck(showCurrentMessage)
-    if !IsObject(LLARS_ReleaseRequest)
-        return false
     busy := true
-    currentVersion := LLARS_GetVersion()
-    path := LLARS_ReleaseRequest.path
-    latestTag := LLARS_FinishReleaseRequest(LLARS_ReleaseRequest.http)
-    LLARS_ReleaseRequest := ""
-    EnvSet, LLARS_UPDATE_CHECKED, 1
-    busy := false
-    latestVersion := RegExReplace(latestTag, "i)^v")
-    if (latestTag="" || LLARS_VersionCompare(latestVersion,currentVersion)<=0)
+    try
     {
+        if !IsObject(LLARS_ReleaseRequest)
+            LLARS_BeginUpdateCheck(showCurrentMessage)
+        if !IsObject(LLARS_ReleaseRequest)
+            return false
+        currentVersion := LLARS_GetVersion()
+        path := LLARS_ReleaseRequest.path
+        latestTag := LLARS_FinishReleaseRequest(LLARS_ReleaseRequest.http)
+        LLARS_ReleaseRequest := ""
+        EnvSet, LLARS_UPDATE_CHECKED, 1
+        latestVersion := RegExReplace(latestTag, "i)^v")
+        if (latestTag="" || LLARS_VersionCompare(latestVersion,currentVersion)<=0)
+        {
+            if (path!="")
+            {
+                result := currentVersion . "|" . A_NowUTC . "|" . (latestTag="" ? "offline" : "current")
+                IniWrite, %result%, %path%, Startup, Result
+            }
+            if showCurrentMessage
+            {
+                if (latestTag="")
+                    MsgBox, 262192, LLARS Update Check, Unable to check for updates.
+                else
+                    MsgBox, 262208, LLARS Update Check, LLARS v%currentVersion% is up to date.
+            }
+            return false
+        }
         if (path!="")
-        {
-            result := currentVersion . "|" . A_NowUTC . "|" . (latestTag="" ? "offline" : "current")
-            IniWrite, %result%, %path%, Startup, Result
-        }
-        if showCurrentMessage
-        {
-            if (latestTag="")
-                MsgBox, 262192, LLARS Update Check, Unable to check for updates.
-            else
-                MsgBox, 262208, LLARS Update Check, LLARS v%currentVersion% is up to date.
-        }
+            IniDelete, %path%, Startup, Result
+        updateOwnerHwnd := LLARS_GetUpdateOwnerHwnd()
+        ; Don't cover an update decision with a lingering startup indicator.
+        LLARS_HideUpdateCheckSplash()
+        MsgBox, 262212, LLARS Update Available, A newer LLARS release is available.`n`nCurrent version: v%currentVersion%`nNewest release: %latestTag%`n`nLLARS will automatically back up your current configuration before downloading.`n`nDownload the newest release now?
+        IfMsgBox, Yes
+            return LLARS_DownloadRelease(latestTag, updateOwnerHwnd)
         return false
     }
-    if (path!="")
-        IniDelete, %path%, Startup, Result
-    updateOwnerHwnd := LLARS_GetUpdateOwnerHwnd()
-    ; Don't cover an update decision with a lingering startup indicator.
-    LLARS_HideUpdateCheckSplash()
-    MsgBox, 262212, LLARS Update Available, A newer LLARS release is available.`n`nCurrent version: v%currentVersion%`nNewest release: %latestTag%`n`nLLARS will automatically back up your current configuration before downloading.`n`nDownload the newest release now?
-    IfMsgBox, Yes
-        return LLARS_DownloadRelease(latestTag, updateOwnerHwnd)
-    return false
+    finally
+        busy := false
 }
 
 LLARS_IsZipArchive(filePath)
 {
-    if !FileExist(filePath)
-        return false
-
-    file := FileOpen(filePath, "r")
+    file := FileOpen(filePath,"r","CP0")
     if !IsObject(file)
         return false
-    if (file.Length < 4)
+    try
     {
-        file.Close()
+        length := file.Length
+        if (length<22 || file.ReadUInt()!=0x04034B50)
+            return false
+        ; A release ZIP must have its end record and central directory, not
+        ; only a valid first four bytes. Allow the legal ZIP comment length.
+        size := Min(length,65557)
+        file.Pos := length-size
+        VarSetCapacity(tail,size,0)
+        if (file.RawRead(tail,size)!=size)
+            return false
+        pos := size-22
+        while (pos>=0)
+        {
+            if (NumGet(tail,pos,"UInt")=0x06054B50 && pos+22+NumGet(tail,pos+20,"UShort")=size)
+            {
+                count := NumGet(tail,pos+10,"UShort")
+                dirSize := NumGet(tail,pos+12,"UInt"), dirOffset := NumGet(tail,pos+16,"UInt")
+                if (NumGet(tail,pos+4,"UInt")!=0 || !count || count=65535
+                    || NumGet(tail,pos+8,"UShort")!=count || dirSize<46
+                    || dirOffset+dirSize!=length-size+pos)
+                    return false
+                file.Pos := dirOffset
+                return file.ReadUInt()=0x02014B50
+            }
+            pos--
+        }
         return false
     }
-
-    signature := file.ReadUInt()
-    file.Close()
-    return (signature = 0x04034B50 || signature = 0x06054B50 || signature = 0x08074B50)
+    finally
+        file.Close()
 }
 
 LLARS_DownloadRelease(tag, ownerHwnd := 0)
@@ -406,10 +442,28 @@ LLARS_DownloadRelease(tag, ownerHwnd := 0)
         return false
     }
     if !RegExMatch(savePath, "i)\.zip$")
+    {
         savePath .= ".zip"
-
-    partialPath := savePath . ".part"
-    FileDelete, %partialPath%
+        if FileExist(savePath)
+        {
+            MsgBox, 262180, LLARS Update, % "Replace the existing archive at:" . "`n`n" . savePath . "?"
+            IfMsgBox, No
+            {
+                LLARS_SetUpdateOwnerVisible(ownerHwnd, true)
+                return false
+            }
+        }
+    }
+    ; Reserve a unique neighboring file; never delete a user's .part file.
+    SplitPath, savePath,, saveDir
+    VarSetCapacity(tempName,520,0)
+    if !DllCall("GetTempFileNameW","WStr",saveDir,"WStr","LLR","UInt",0,"Ptr",&tempName)
+    {
+        MsgBox, 262192, LLARS Update, Could not create a temporary download in the selected folder.
+        LLARS_SetUpdateOwnerVisible(ownerHwnd,true)
+        return false
+    }
+    partialPath := StrGet(&tempName,"UTF-16")
 
     TrayTip, LLARS Update, Downloading %tag% to the selected location..., 10, 1
     URLDownloadToFile, %downloadUrl%, %partialPath%
@@ -422,7 +476,7 @@ LLARS_DownloadRelease(tag, ownerHwnd := 0)
     }
 
     FileGetSize, downloadedSize, %partialPath%
-    if (downloadedSize < 1024)
+    if (ErrorLevel || downloadedSize < 1024)
     {
         FileDelete, %partialPath%
         MsgBox, 262192, LLARS Update, The downloaded release archive was incomplete.`n`nNothing was saved. Please try again.
@@ -438,8 +492,7 @@ LLARS_DownloadRelease(tag, ownerHwnd := 0)
         return false
     }
 
-    FileMove, %partialPath%, %savePath%, 1
-    if (ErrorLevel)
+    if !DllCall("MoveFileExW","WStr",partialPath,"WStr",savePath,"UInt",0x9,"Int")
     {
         FileDelete, %partialPath%
         MsgBox, 262192, LLARS Update, LLARS downloaded the update but could not save it to:`n%savePath%

@@ -18,6 +18,15 @@ if not exist "%backupRoot%\LLARS Config.ini" (
     goto :finish
 )
 
+for %%F in ("%backupRoot%\LLARS Config.ini") do if %%~zF LEQ 0 (
+    set "failed=1"
+    goto :finish
+)
+if not exist "%source%\." (
+    set "failed=1"
+    goto :finish
+)
+
 rem Preflight Personal Notes conflicts and hashes BEFORE changing any config or user files.
 rem Older backups without a Personal Notes snapshot are supported.
 powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0Personal Notes Snapshot.ps1" -Mode Validate -Snapshot "%backupRoot%"

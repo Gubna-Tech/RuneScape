@@ -99,31 +99,36 @@ LLARS_ToolsSave(items)
     FileCreateDir, %folder%
     if ErrorLevel
         return false
-    temp := ini . ".new"
-    FileDelete, %temp%
+    temp := ini . "." . DllCall("GetCurrentProcessId","UInt") . "-" . A_TickCount . ".new"
+    if FileExist(temp)
+        return false
     IniWrite, % items.Length(), %temp%, Tools, Count
     if ErrorLevel
+    {
+        FileDelete, %temp%
         return false
+    }
     for index, item in items
     {
         section := "Tool" . index
-        IniWrite, % item.Name, %temp%, %section%, Name
-        IniWrite, % item.Path, %temp%, %section%, Path
-        IniWrite, % item.PreviousPath, %temp%, %section%, PreviousPath
         description := LLARS_ToolsEncodeText(item.HasKey("Description") ? item.Description : "")
         instructions := LLARS_ToolsEncodeText(item.HasKey("Instructions") ? item.Instructions : "")
-        IniWrite, %description%, %temp%, %section%, Description
-        IniWrite, %instructions%, %temp%, %section%, Instructions
-        if ErrorLevel
+        for _, field in [["Name",item.Name],["Path",item.Path],["PreviousPath",item.PreviousPath],["Description",description],["Instructions",instructions]]
         {
-            FileDelete, %temp%
-            return false
+            IniWrite, % field[2], %temp%, %section%, % field[1]
+            if ErrorLevel
+            {
+                FileDelete, %temp%
+                return false
+            }
         }
     }
-    ; Write a complete replacement before touching the registered file.
-    FileMove, %temp%, %ini%, 1
-    if ErrorLevel
+    DllCall("WritePrivateProfileStringW","Ptr",0,"Ptr",0,"Ptr",0,"WStr",temp)
+    if !DllCall("MoveFileExW","WStr",temp,"WStr",ini,"UInt",0x9,"Int")
+    {
+        FileDelete, %temp%
         return false
+    }
     return true
 }
 

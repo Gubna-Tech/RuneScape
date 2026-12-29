@@ -145,13 +145,30 @@ LLARS_VisualHeaderValidateAsset(path, ByRef reason, ByRef width := 0, ByRef heig
         reason := "cannot read the image"
         return false
     }
-    VarSetCapacity(signature, 8, 0)
-    count := file.RawRead(signature, 8)
+    VarSetCapacity(signature, 24, 0)
+    count := file.RawRead(signature, 24)
     file.Close()
-    if (count != 8 || NumGet(signature, 0, "UInt") != 0x474E5089
+    if (count != 24 || NumGet(signature, 0, "UInt") != 0x474E5089
         || NumGet(signature, 4, "UInt") != 0x0A1A0A0D)
     {
         reason := "file is not a PNG"
+        return false
+    }
+    if (NumGet(signature, 8, "UInt") != 0x0D000000 || NumGet(signature, 12, "UInt") != 0x52444849)
+    {
+        reason := "invalid PNG header"
+        return false
+    }
+    declaredWidth := 0, declaredHeight := 0
+    Loop, 4
+    {
+        declaredWidth := declaredWidth*256 + NumGet(signature, 15+A_Index, "UChar")
+        declaredHeight := declaredHeight*256 + NumGet(signature, 19+A_Index, "UChar")
+    }
+    if (declaredWidth < 400 || declaredWidth > 4096 || declaredHeight < 60 || declaredHeight > 1024
+        || declaredWidth < declaredHeight*4 || declaredWidth > declaredHeight*12 || declaredWidth*declaredHeight > 6000000)
+    {
+        reason := "header dimensions or aspect ratio are unsupported"
         return false
     }
     ; LoadPicture checks the actual decoded bitmap, not only the .png suffix.
@@ -172,7 +189,7 @@ LLARS_VisualHeaderValidateAsset(path, ByRef reason, ByRef width := 0, ByRef heig
         height := NumGet(bitmap, 8, "Int")
     }
     DllCall("DeleteObject", "Ptr", handle)
-    if (!result || width < 400 || width > 4096 || height < 60 || height > 1024
+    if (!result || width != declaredWidth || height != declaredHeight || width < 400 || width > 4096 || height < 60 || height > 1024
         || width < height*4 || width > height*12 || width*height > 6000000)
     {
         reason := "header dimensions or aspect ratio are unsupported"
@@ -859,8 +876,8 @@ LLARS_VisualFinish(guiName)
 }
 
 ; The selector normally uses Windows-native buttons so captions never depend
-; on WM_DRAWITEM. Only its three explicitly opted-in primary launch controls
-; use the existing LLARS owner-draw role (registered by HWND before Show).
+; on WM_DRAWITEM. Navigation and selected primary actions explicitly opt
+; into the LLARS owner-draw role by HWND.
 ; Gameplay and Creator windows retain their existing owner-draw appearance.
 LLARS_VisualNativeLauncherWindow(hwnd)
 {
@@ -925,7 +942,7 @@ LLARS_VisualControlCaption(hwnd)
 ; retained caption fallback must not accumulate dead entries indefinitely.
 LLARS_VisualPruneButtonRegistry()
 {
-    global LLARS_VisualButtons, LLARS_VisualButtonCaptions, LLARS_VisualHoverHwnd
+    global LLARS_VisualButtons, LLARS_VisualButtonCaptions, LLARS_VisualHoverHwnd, LLARS_VisualActiveButtons
     if !IsObject(LLARS_VisualButtons)
         return
     stale := []
@@ -937,6 +954,8 @@ LLARS_VisualPruneButtonRegistry()
     for _, controlHwnd in stale
     {
         LLARS_VisualButtons.Delete(controlHwnd)
+        if (IsObject(LLARS_VisualActiveButtons) && LLARS_VisualActiveButtons.HasKey(controlHwnd))
+            LLARS_VisualActiveButtons.Delete(controlHwnd)
         if (IsObject(LLARS_VisualButtonCaptions) && LLARS_VisualButtonCaptions.HasKey(controlHwnd))
             LLARS_VisualButtonCaptions.Delete(controlHwnd)
         if (LLARS_VisualHoverHwnd = controlHwnd)
@@ -1091,9 +1110,14 @@ LLARS_VisualPostShowPaint(hwnd)
 ; Using HWND state keeps native button labels centered and accessible.
 LLARS_VisualSetLauncherActive(controlName, active)
 {
-    global LLARS_VisualActiveButtons
     GuiControlGet, buttonHwnd, 1:Hwnd, %controlName%
-    if (!buttonHwnd)
+    return LLARS_VisualSetButtonActive(buttonHwnd, active)
+}
+
+LLARS_VisualSetButtonActive(buttonHwnd, active)
+{
+    global LLARS_VisualActiveButtons
+    if (!buttonHwnd || !DllCall("user32\IsWindow", "Ptr", buttonHwnd))
         return false
     if !IsObject(LLARS_VisualActiveButtons)
         LLARS_VisualActiveButtons := {}
@@ -1107,7 +1131,7 @@ LLARS_VisualSetLauncherActive(controlName, active)
 
 LLARS_VisualButtonRole(caption)
 {
-    if (caption = "Home")
+    if (caption = "Help Center")
         return "launcher-home"
     ; A selected AHK launcher tab/rail button is still a native Button,
     ; but uses a persistent high-contrast active treatment.
@@ -1231,13 +1255,8 @@ LLARS_VisualDrawButton(wParam, lParam, msg, parentHwnd)
     role := LLARS_VisualButtons[control]
     if (IsObject(LLARS_Lab) && parentHwnd=LLARS_Lab.hwnd && caption="Apply to Scripts")
         role := "primary"
-    ; Home has one consistent soft-mint identity, even when another page is
-    ; selected. Only the actual Launcher Home navigation button receives it.
-    isLauncherHome := (caption = "Home" && LLARS_VisualNativeLauncherWindow(parentHwnd))
-    if (isLauncherHome)
-        role := "launcher-home"
     global LLARS_VisualActiveButtons
-    if (!isLauncherHome && IsObject(LLARS_VisualActiveButtons) && LLARS_VisualActiveButtons.HasKey(control))
+    if (IsObject(LLARS_VisualActiveButtons) && LLARS_VisualActiveButtons.HasKey(control))
         role := "launcher-active"
     selected := (state & 0x1) != 0
     hovered := (LLARS_VisualHoverHwnd = control)
@@ -1246,17 +1265,10 @@ LLARS_VisualDrawButton(wParam, lParam, msg, parentHwnd)
 
     ; These RGB values are original LLARS theme tokens.
     ; GDI COLORREF is BGR, not HTML RGB. Use one intentional palette.
-    if (role = "launcher-home")
+    if (role = "launcher-home" || role = "launcher-active")
     {
-        ; RGB #ADE8A6 (COLORREF BGR 0xA6E8AD), requested for Home only.
         fill := selected ? 0x92D894 : (hovered ? 0xB9F0BA : 0xA6E8AD)
         border := focused ? 0x27754A : 0x65AF78
-        ink := 0x392015
-    }
-    else if (role = "launcher-active")
-    {
-        fill := selected ? 0xD2EADA : (hovered ? 0xE5F5E9 : 0xECF7EE)
-        border := focused ? 0x368A4A : 0x539967
         ink := 0x392015
     }
     else if (role = "launcher-primary")
