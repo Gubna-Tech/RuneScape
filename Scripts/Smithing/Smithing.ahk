@@ -123,7 +123,7 @@ LLARS_FrameworkAvailable()
 
 	Loop, 12
 	{
-		if (FileExist(dir . "\Core\LLARS.ahk") && FileExist(dir . "\LLARS Config.ini"))
+		if (FileExist(dir . "\Core\LLARS.ahk") && FileExist(dir . "\VERSION"))
 			return true
 
 		SplitPath, dir,, parentDir
