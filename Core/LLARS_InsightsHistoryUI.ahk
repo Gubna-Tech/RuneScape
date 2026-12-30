@@ -16,15 +16,16 @@
     LLARS_VisualModalHeader("InsightsHistory",880,"Script Insights")
     global IHOpen, IHMode, IHNote, IHFolder, IHGuide, IHSteps, IHFilter, IHCompare, IHRefresh, IHCSV, IHJSON, IHRemove, IHClear, IHSave, IHExample, IHTiming
     Gui, InsightsHistory:Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
-    Gui, InsightsHistory:Add, Text, x16 y94 w132 h26 vIHMode BackgroundTrans
-    Gui, InsightsHistory:Add, Button, x150 y87 w146 h32 gIHToggle vLLARS_HistoryEnabled, Turn history off
+    Gui, InsightsHistory:Add, Text, x16 y94 w118 h26 vIHMode BackgroundTrans
+    Gui, InsightsHistory:Add, Button, x142 y87 w132 h32 gIHToggle vLLARS_HistoryEnabled, Turn history off
     Gui, InsightsHistory:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
-    Gui, InsightsHistory:Add, Text, x315 y94 w85 h24 BackgroundTrans, Keep last
-    Gui, InsightsHistory:Add, DropDownList, x399 y89 w74 vLLARS_HistoryRetention gIHChanged, 25|50|100|200
+    Gui, InsightsHistory:Add, Text, x285 y94 w70 h24 BackgroundTrans, Retain
+    Gui, InsightsHistory:Add, DropDownList, x355 y89 w75 vLLARS_HistoryRetention gIHChanged, 25|50|100|200|500|1000|All
     GuiControl, InsightsHistory:ChooseString, LLARS_HistoryRetention, % settings.limit
-    Gui, InsightsHistory:Add, Button, x483 y87 w112 h32 vIHSave Disabled gLLARS_HistoryApply, Save limit
-    Gui, InsightsHistory:Add, Button, x605 y87 w152 h32 vIHFolder gLLARS_HistoryFolder, Open folder
-    Gui, InsightsHistory:Add, Button, x767 y87 w101 h32 gIHHelp, Help
+    Gui, InsightsHistory:Add, Button, x438 y87 w91 h32 vIHSave Disabled gLLARS_HistoryApply, Save limit
+    Gui, InsightsHistory:Add, Button, x537 y87 w105 h32 vIHFolder gLLARS_HistoryFolder, Open folder
+    Gui, InsightsHistory:Add, Button, x650 y87 w119 h32 gIHImport, Import history
+    Gui, InsightsHistory:Add, Button, x777 y87 w91 h32 gIHHelp, Help
     Gui, InsightsHistory:Add, Text, x16 y128 w850 h24 vIHNote BackgroundTrans
     LLARS_VisualDivider("InsightsHistory",14,154,852)
     Gui, InsightsHistory:Font, % LLARS_ThemeFont("s15 Bold c24324A"), Segoe UI
@@ -77,7 +78,7 @@ LLARS_HistoryPage()
     empty := !LLARS_HistoryState.records.Length()
     GuiControl, InsightsHistory:, IHMode, % cfg.enabled ? "History is on" : "History is off"
     GuiControl, InsightsHistory:, LLARS_HistoryEnabled, % cfg.enabled ? "Turn history off" : "Turn history on"
-    GuiControl, InsightsHistory:, IHNote, % cfg.enabled ? "History is on by default. Runs stay on this PC. Turning it off keeps existing records." : "Your last result is available in the script window. Turn history on to keep results after closing it."
+    GuiControl, InsightsHistory:, IHNote, % cfg.enabled ? "History follows you across LLARS versions on this PC. Turning it off keeps past records." : "History is off. Past records remain available; turn it on to save future runs."
     GuiControl, InsightsHistory:, IHSteps, % (cfg.enabled ? "1. History is ready. Close this window and start a supported script from the Launcher." : "1. Choose Turn history on above. Only future runs will be saved, all on this computer.")
         . "`n`n2. " . (cfg.enabled ? "Let the script finish, review its summary and close the script." : "Start a supported script from the Launcher. When it finishes, close the script.")
         . "`n`n3. Reopen Launcher > Settings > Script Insights. Double-click a saved run to reopen its report."
@@ -95,7 +96,7 @@ LLARS_HistoryPage()
         GuiControl, InsightsHistory:Move, IHRefresh, x570 y164 w108 h28
     GuiControl, InsightsHistory:Show, IHRefresh
     GuiControl, % "InsightsHistory:" . ((empty && !LLARS_HistoryState.rejected) ? "Hide" : "Show"), IHClear
-    GuiControl, % "InsightsHistory:" . (FileExist(cfg.folder) ? "Enable" : "Disable"), IHFolder
+    GuiControl, % "InsightsHistory:" . (cfg.folder != "" ? "Enable" : "Disable"), IHFolder
     GuiControl, InsightsHistory:ChooseString, LLARS_HistoryRetention, % cfg.limit
     GuiControl, InsightsHistory:Disable, IHSave
 }
@@ -110,6 +111,7 @@ LLARS_HistoryPopulate()
     Gui, InsightsHistory:Default
     Gui, InsightsHistory:ListView, LLARS_HistoryList
     LLARS_HistoryState.populating := true
+    GuiControl, InsightsHistory:-Redraw, LLARS_HistoryList
     LV_Delete()
     LLARS_HistoryState.visible := []
     for _,s in LLARS_HistoryState.records
@@ -127,6 +129,7 @@ LLARS_HistoryPopulate()
         LV_ModifyCol(i,w)
     if LLARS_HistoryState.visible.Length()
         LV_Modify(1,"Select Focus")
+    GuiControl, InsightsHistory:+Redraw, LLARS_HistoryList
     LLARS_HistoryState.populating := false
     LLARS_HistorySelection()
 }
@@ -177,6 +180,23 @@ LLARS_HistoryDetail(s)
     return text
 }
 
+LLARS_HistoryTimingSummary(run,mode)
+{
+    if !IsObject(run.timingSummaries)
+        run.timingSummaries := {}
+    if !run.timingSummaries.HasKey(mode)
+    {
+        if (run.family != "RunCount" || mode = "Elapsed time" || run.pausedMS = 0)
+            run.timingSummaries[mode] := {loops:LLARS_TimedLoops(run),ms:run.cycleMS}
+        else
+        {
+            view := LLARS_InsightsTimingView(run,mode)
+            run.timingSummaries[mode] := {loops:LLARS_TimedLoops(view),ms:view.cycleMS}
+        }
+    }
+    return run.timingSummaries[mode]
+}
+
 LLARS_HistorySelection()
 {
     global LLARS_HistoryState, LLARS_HistoryChartHwnd
@@ -217,9 +237,9 @@ LLARS_HistorySelection()
                     skipped++
                     continue
                 }
-                view := LLARS_InsightsTimingView(run,groupMode)
-                cycles += LLARS_TimedLoops(view)
-                ms += view.cycleMS
+                summary := LLARS_HistoryTimingSummary(run,groupMode)
+                cycles += summary.loops
+                ms += summary.ms
             }
         }
         status := completed . "/" . total . " completed"
@@ -278,7 +298,8 @@ LLARS_HistoryApplySettings()
     global LLARS_HistoryState
     GuiControlGet, limit, InsightsHistory:, LLARS_HistoryRetention
     cfg := LLARS_HistoryConfig(LLARS_HistoryState.root)
-    if (limit<cfg.limit && LLARS_HistoryNames(cfg.folder).Length()>limit)
+    reducing := limit != "All" && (cfg.limit = "All" || limit+0 < cfg.limit+0)
+    if (reducing && LLARS_HistoryNames(cfg.folder).Length()>limit)
     {
         MsgBox, 0x40024, Script Insights, Reducing retention will remove older history records. Continue?
         IfMsgBox, No
@@ -289,14 +310,14 @@ LLARS_HistoryApplySettings()
         MsgBox, 0x40030, Script Insights, Could not save the history preference.
         return
     }
-    if (limit<cfg.limit && !LLARS_HistoryPrune(LLARS_HistoryConfig(LLARS_HistoryState.root)))
+    if (reducing && !LLARS_HistoryPrune(LLARS_HistoryConfig(LLARS_HistoryState.root)))
     {
         LLARS_HistoryRefresh()
         MsgBox, 0x40030, Script Insights, Limit saved. Some older records could not be removed. Check folder permissions.
         return
     }
     LLARS_HistoryRefresh()
-    GuiControl, InsightsHistory:, IHNote, % "Saved. LLARS will keep up to " . limit . " local sessions."
+    GuiControl, InsightsHistory:, IHNote, % limit = "All" ? "Saved. LLARS will retain all sessions on this PC." : "Saved. LLARS will keep up to " . limit . " local sessions."
 }
 IHCompareNow:
 LLARS_HistoryCompareOlder()
@@ -327,7 +348,7 @@ ihCfg := LLARS_HistoryConfig(LLARS_HistoryState.root)
 if LLARS_ConfigWriteFile(ihCfg.config,"Script Insights","History",ihCfg.enabled ? "false" : "true")
     LLARS_HistoryPage()
 else
-    MsgBox, 0x40030, Script Insights, LLARS could not update the history setting. Check write access to LLARS Config.ini.
+    MsgBox, 0x40030, Script Insights, LLARS could not update the history setting. Check write access to shared settings.
 return
 IHChanged:
 GuiControl, InsightsHistory:Enable, IHSave
@@ -346,17 +367,32 @@ LLARS_HistoryDelete(all:=false)
             names.Push(s.file)
     if (names.Length()=0 || (names.Length()=1 && names[1]=""))
         return
-    MsgBox, 0x40024, Script Insights, % all ? "Delete all stored session records in this installation?" : "Permanently delete the selected session records?"
+    MsgBox, 0x40024, Script Insights, % all ? "Delete all stored session records for this Windows user, across LLARS versions?" : "Permanently delete the selected session records?"
     IfMsgBox, No
         return
+    if (cfg.folder = "" || LLARS_StorageReparse(cfg.folder))
+        return
     failed := 0
-    for _,name in names
+    lock := LLARS_StorageLock()
+    if (!lock)
     {
-        if !RegExMatch(name,"^session-\d{14}-\d+-\d+-\d+\.tsv$")
-            continue
-        FileDelete, % cfg.folder . "\" . name
-        if ErrorLevel
-            failed++
+        MsgBox, 0x40030, Script Insights, History is busy. Try again.
+        return
+    }
+    try
+    {
+        for _,name in names
+        {
+            if !LLARS_StorageHistoryName(name)
+                continue
+            path := cfg.folder . "\" . name
+            if LLARS_StorageReparse(path) || !LLARS_StorageDeleteTemp(path)
+                failed++
+        }
+    }
+    finally
+    {
+        LLARS_StorageUnlock(lock)
     }
     LLARS_HistoryRefresh()
     if failed
@@ -399,10 +435,26 @@ LLARS_HistoryApplySettings()
 return
 LLARS_HistoryFolder:
 historyFolder := LLARS_HistoryConfig(LLARS_HistoryState.root).folder
-if FileExist(historyFolder)
+if (historyFolder != "" && !LLARS_StorageReparse(historyFolder) && LLARS_StorageEnsureDirectory(historyFolder))
     Run, %historyFolder%
 else
-    MsgBox, 0x40040, Script Insights, The history folder is created when the first enabled session is saved.
+    MsgBox, 0x40030, Script Insights, The Local AppData history folder could not be opened.
+return
+IHImport:
+Gui, InsightsHistory:+OwnDialogs
+FileSelectFolder, oldHistory, , 0, Select an older LLARS installation or its Script Insights History folder
+if (ErrorLevel || oldHistory = "")
+    return
+if InStr(FileExist(oldHistory . "\Script Insights History"), "D")
+    oldHistory .= "\Script Insights History"
+if (oldHistory = LLARS_StorageHistoryFolder())
+{
+    MsgBox, 0x40040, Script Insights, This is already your shared history folder.
+    return
+}
+imported := LLARS_StorageImportHistory(oldHistory)
+LLARS_HistoryRefresh()
+MsgBox, 0x40040, Script Insights, % "Imported " . imported.added . " record(s). Already present: " . imported.matched . ". Could not import: " . imported.failed . "." . Chr(10) . Chr(10) . "No original records were deleted. Import does not apply the retention limit."
 return
 LLARS_HistoryFilter:
 LLARS_HistoryPopulate()

@@ -28,7 +28,6 @@ LLARS_VisualEnsureIcon(A_ScriptDir)
 if (!FileExist(A_ScriptDir . "\Core")
 || !FileExist(A_ScriptDir . "\Scripts")
 || !FileExist(A_ScriptDir . "\Scripts - Menu Entry Swapper")
-|| !FileExist(A_ScriptDir . "\LLARS Config.ini")
 || !FileExist(A_ScriptDir . "\VERSION"))
 {
 	Menu, Tray, NoIcon
@@ -68,14 +67,15 @@ if !LLARS_CheckConfigCompatibility(A_ScriptDir)
 
 ; Close an older LLARS/script-selector window before any update prompt or Save As dialog.
 CloseOtherLLARS()
+if !LLARS_ToolsMigrate(A_ScriptDir)
+    MsgBox, 262192, LLARS Storage, Older My Tools shortcuts could not be fully migrated. The original registry remains in User Files. Open Help Center for backup and migration guidance.
 
 LLARS_OpenTimes.input := LLARS_NowMS()
 LLARS_BeginUpdateCheck()
 LLARS_StartupStage("Opening Launcher", "Checking keyboard and mouse access")
 
-; The Launcher owns the root configuration path just as gameplay Core does.
-; Without this assignment, fresh valid [Targeting] settings appear invalid.
-LLARS_CONFIG_FILE := A_ScriptDir . "\LLARS Config.ini"
+; Shared settings are stored in the current Windows user profile.
+LLARS_CONFIG_FILE := LLARS_PreferencesFile()
 
 ; The setup gate checks driver/runtime readiness, NOT the live device routes.
 ; Initialize routes in this launcher process before reporting Input Settings.
@@ -136,7 +136,7 @@ ScriptTotal := LLARS_SelectorRegistry.Entries.Length()
 LLARS_SelectorCategoryList := LLARS_SelectorRegistryCategoryList(LLARS_SelectorRegistry)
 LLARS_SelectorCategoryOptions := "All Categories" . (LLARS_SelectorCategoryList = "" ? "" : "|" . LLARS_SelectorCategoryList)
 
-; Selector preferences reuse LLARS Config.ini so Favorites/Recent participate in
+; Selector preferences reuse shared settings so Favorites/Recent participate in
 ; the existing backup/restore workflow without introducing another state file.
 LLARS_SelectorFavorites := ""
 LLARS_SelectorRecent := ""
@@ -533,7 +533,7 @@ if (editName != LLARSEditImportedName)
     LLARS_SelectorFavorites := LLARS_SelectorReplacePreference(LLARS_SelectorFavorites, LLARSEditImportedName, editName)
     LLARS_SelectorRecent := LLARS_SelectorReplacePreference(LLARS_SelectorRecent, LLARSEditImportedName, editName)
     if !LLARS_SelectorSavePreferences()
-        MsgBox, 0x40030, Edit Scripts, Details saved but Favorites/Recent could not be saved. Check LLARS Config.ini permissions.
+        MsgBox, 0x40030, Edit Scripts, Details saved but Favorites/Recent could not be saved. Check Local AppData preferences permissions.
 }
 if !LLARS_SelectorRefreshRegistry(editName)
 {
@@ -766,7 +766,7 @@ LLARS_LauncherHotkeysShow()
 return
 
 HubSettingsConfig:
-Run, % "notepad.exe """ . A_ScriptDir . "\LLARS Config.ini" . """"
+LLARS_LauncherRunSettingsShow()
 return
 
 HubSettingsBackup:
@@ -908,6 +908,7 @@ return
 
 #Include %A_ScriptDir%\Core\LLARS_InputSettingsUI.ahk
 #Include %A_ScriptDir%\Core\LLARS_LauncherGlobalHotkeysUI.ahk
+#Include %A_ScriptDir%\Core\LLARS_LauncherRunSettingsUI.ahk
 
 HubOpenRecent:
 ; ListBox A_EventInfo identifies the item actually double-clicked, even
@@ -1656,23 +1657,17 @@ LLARS_SelectorGetRecord(scriptName)
 	return LLARS_SelectorRegistry.ByName[scriptName]
 }
 
-; Migrates preferences on read without disturbing existing user settings.
-; Older installations store these keys under [Script Selector]. New writes use
-; [Launcher]; a deliberately empty new value must not reimport a legacy value.
+; Legacy Script Selector keys are imported during startup.
 LLARS_LauncherReadPreference(configPath, key)
 {
-    marker := "__LLARS_LAUNCHER_MISSING__"
-    value := LLARS_ConfigReadFile(configPath, "Launcher", key, marker)
-    if (value = marker)
-        return LLARS_ConfigReadFile(configPath, "Script Selector", key, "")
-    return value
+    return LLARS_ConfigReadFile(configPath, "Launcher", key, "")
 }
 
-; Loads persistent Launcher Favorites/Recent from LLARS Config.ini.
+; Loads persistent Launcher Favorites/Recent from Local AppData.
 LLARS_SelectorLoadPreferences()
 {
 	global LLARS_SelectorFavorites, LLARS_SelectorRecent
-	configPath := A_ScriptDir . "\LLARS Config.ini"
+	configPath := LLARS_PreferencesFile()
 
 	favorites := LLARS_LauncherReadPreference(configPath, "favorites")
 	recent := LLARS_LauncherReadPreference(configPath, "recent")
@@ -1686,7 +1681,7 @@ LLARS_SelectorLoadWindowPosition(ByRef x, ByRef y)
 {
 	if !LLARS_LauncherPref("remember_position")
 		return false
-	configPath := A_ScriptDir . "\LLARS Config.ini"
+	configPath := LLARS_PreferencesFile()
 	x := LLARS_LauncherReadPreference(configPath, "window_x")
 	y := LLARS_LauncherReadPreference(configPath, "window_y")
 	return RegExMatch(x, "^-?\d+$") && RegExMatch(y, "^-?\d+$")
@@ -1701,10 +1696,8 @@ LLARS_SelectorSavePosition(hwnd)
 	WinGetPos, x, y,,, ahk_id %hwnd%
 	if (x = "" || y = "")
 		return false
-	configPath := A_ScriptDir . "\LLARS Config.ini"
-	if !LLARS_ConfigWriteFile(configPath, "Launcher", "window_x", x)
-		return false
-	return LLARS_ConfigWriteFile(configPath, "Launcher", "window_y", y)
+	return LLARS_PreferencesCommit([{Section:"Launcher", Key:"window_x", Value:x}
+		, {Section:"Launcher", Key:"window_y", Value:y}])
 }
 
 ; Keeps only current selector names and removes duplicates from persisted lists.
@@ -1745,14 +1738,12 @@ LLARS_SelectorListContains(listText, scriptName)
 	return false
 }
 
-; Stores only selector preferences in the existing root LLARS Config.ini.
+; Stores selector preferences in Local AppData.
 LLARS_SelectorSavePreferences()
 {
 	global LLARS_SelectorFavorites, LLARS_SelectorRecent
-	configPath := A_ScriptDir . "\LLARS Config.ini"
-	if !LLARS_ConfigWriteFile(configPath, "Launcher", "favorites", LLARS_SelectorFavorites)
-		return false
-	return LLARS_ConfigWriteFile(configPath, "Launcher", "recent", LLARS_SelectorRecent)
+	return LLARS_PreferencesCommit([{Section:"Launcher", Key:"favorites", Value:LLARS_SelectorFavorites}
+		, {Section:"Launcher", Key:"recent", Value:LLARS_SelectorRecent}])
 }
 
 ; Records the last five successfully selected scripts, newest first.

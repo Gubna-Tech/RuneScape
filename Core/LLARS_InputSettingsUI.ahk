@@ -125,7 +125,7 @@ IfMsgBox, Yes
         MsgBox, 0x40030, LLARS Input Settings, Standard input explicitly selected. AHI will not be used. Every automation run will require confirmation.`n`nReturn here to re-enable AHI.
     }
     else
-        MsgBox, 0x40030, LLARS Input Settings, Standard mode was NOT enabled because its confirmation could not be saved. Check that LLARS Config.ini is writable.
+        MsgBox, 0x40030, LLARS Input Settings, Standard mode was NOT enabled because its confirmation could not be saved. Check write access to Local AppData preferences.
 }
 Gosub, RefreshInputSettings
 return
@@ -180,7 +180,7 @@ return
 LLARS_InputSettingsProjectRoot()
 {
     global LLARS_ROOT
-    if (LLARS_ROOT != "" && FileExist(LLARS_ROOT . "\LLARS Config.ini"))
+    if (LLARS_ROOT != "" && FileExist(LLARS_ROOT . "\VERSION"))
         return LLARS_ROOT
     return A_ScriptDir
 }

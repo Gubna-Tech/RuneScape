@@ -613,7 +613,7 @@ LLARS_AdjustRandomSleepEstimate(actualSleep)
 	Gosub, UpdateEstimatedTime
 }
 
-; Runs the optional shared Random Sleep configured in LLARS Config.ini.
+; Runs the optional shared Random Sleep configured in shared settings.
 LLARS_RandomSleep()
 {
 	global LLARS_CONFIG_FILE

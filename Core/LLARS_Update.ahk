@@ -172,10 +172,10 @@ LLARS_ReleaseAssetAvailable(downloadUrl, ByRef errorDetail := "")
 
 LLARS_UpdateCachePath()
 {
-    EnvGet, localDir, LOCALAPPDATA
+    localDir := LLARS_StorageRoot()
     if (localDir="")
         return ""
-    dir := localDir . "\LLARS\Cache"
+    dir := localDir . "\Cache"
     if !InStr(FileExist(dir),"D")
         FileCreateDir, %dir%
     return InStr(FileExist(dir),"D") ? dir . "\release.ini" : ""
@@ -571,7 +571,7 @@ LLARS_IntegrityCheckIniEncoding(root, ByRef badFiles := "", ByRef checkedCount :
     root := RTrim(root, "\/")
     iniFiles := []
 
-    rootConfig := root . "\LLARS Config.ini"
+    rootConfig := LLARS_PreferencesFile()
     if FileExist(rootConfig)
         iniFiles.Push(rootConfig)
 

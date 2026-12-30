@@ -285,6 +285,16 @@ LLARS_ThemeSemantic(kind,p := "")
     }
     return p.text
 }
+LLARS_ThemeSetupStatus(state,p := "")
+{
+    if !IsObject(p)
+        p := LLARS_Theme()
+    if (state = "Ready")
+        return LLARS_ThemeSemantic("success",p)
+    if (state = "Missing" || state = "Invalid")
+        return LLARS_ThemeSemantic("danger",p)
+    return p.muted
+}
 LLARS_ThemeFont(options)
 {
     if (!LLARS_ThemeEnabled() || !RegExMatch(options,"i)\bc([0-9a-f]{6}|red|black|blue|green)\b",m))
@@ -295,13 +305,13 @@ LLARS_ThemeFont(options)
     ; Preserve intentional white and pale-green text on original header art.
     if rgb in FFFFFF,DCE7F4,D6E5F8,E2EBF0,ADDE8A,E5EEF8,DBE9F5
         return options
-    if rgb in 526783,40546A,526885,51677E,4E6382,516B89,52667B,70829C,315D70,60768F,45689A
+    if rgb in 526783,40546A,526885,51677E,4E6382,516B89,52667B,70829C,315D70,60768F,45689A,64748B
         next := p.muted
     else if rgb in EF4444,B83232,AC3D30,C52222,B91C1C,B33C3C,Red
         next := LLARS_ThemeSemantic("danger",p)
     else if rgb in 98530A
         next := LLARS_ThemeSemantic("warning",p)
-    else if rgb in 08734E,287960,128C79,166B3B,Green
+    else if rgb in 08734E,287960,128C79,166B3B,16836F,Green
         next := LLARS_ThemeSemantic("success",p)
     else if rgb in 2868D9,3676E8,Blue
         next := p.accent
@@ -491,10 +501,10 @@ LLARS_ArtworkFile(name,w,h)
 {
     if (w*h<60000)
         return ""
-    EnvGet, base, LOCALAPPDATA
+    base := LLARS_StorageRoot()
     if (base="")
         return ""
-    dir := base . "\LLARS\Cache\Artwork"
+    dir := base . "\Cache\Artwork"
     if !InStr(FileExist(dir),"D")
         FileCreateDir, %dir%
     return InStr(FileExist(dir),"D") ? dir . "\" . name . "-" . w . "x" . h . ".raw" : ""

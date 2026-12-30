@@ -2,15 +2,18 @@
 
 LLARS includes `Backup\Config Backup.bat` and `Backup\Config Restore.bat` to protect both the shared LLARS configuration and script-specific settings during updates or manual changes.
 
+**Live storage:** LLARS uses only Windows Local AppData, normally `%LOCALAPPDATA%\LLARS` (AppData/Local/LLARS). Roaming `%APPDATA%\LLARS` is a legacy migration source only; LocalLow is not used. The snapshot subfolder named `AppData` is a portable backup directory, not the live Windows AppData directory.
+
 The tools preserve:
 
-- Personal Notes saved under `%APPDATA%\LLARS\Personal Notes\`. Their exact per-script text files are copied into `Personal Notes` inside the rotated backup snapshot with SHA-256 checksums. This is a backup of the **current Windows user**, and the notes are not part of shareable script ZIPs.
+- Personal Notes saved under `%LOCALAPPDATA%\LLARS\Personal Notes\`. Their exact per-script text files are copied into `Personal Notes` inside the rotated backup snapshot with SHA-256 checksums. This is a backup of the **current Windows user**, and the notes are not part of shareable script ZIPs.
 
-- User-added `Assets/UI/header_*.png` files (the eighteen official headers are left to the release package), the Tools & Apps registration file (registered external files themselves are not copied), the Creator Selector registry, managed imports under `Scripts/Custom`, and script folders referenced by valid Creator registry entries. User files are staged inside `User Files` with SHA-256 hashes; restoration adds missing files but refuses to overwrite different existing files. Unknown unregistered projects and scripts outside the registry still require a complete installation backup.
-- The root `LLARS Config.ini` used for shared hotkeys, input-backend settings, GUI positions, framework options, and the installation-wide `[Targeting]` mode.
-- Every script-local `Config.ini` found under `Scripts` and `Scripts - Menu Entry Swapper`. Older `LLARS Window Targeting - *.ini` files are still backed up for compatibility, but new targeting preferences are stored only in the shared root config and these legacy files are ignored by the runtime.
+- User-added `Assets/UI/header_*.png` files (the eighteen official headers are left to the release package), the Tools & Apps registration file from Local AppData (registered external files themselves are not copied), the Creator Selector registry, managed imports under `Scripts/Custom`, and script folders referenced by valid Creator registry entries. User files are staged inside `User Files` with SHA-256 hashes; restoration adds missing files but refuses to overwrite different existing files. Unknown unregistered projects and scripts outside the registry still require a complete installation backup.
+- The three Local AppData INIs in `%LOCALAPPDATA%\LLARS`: Preferences.ini (shared hotkeys, logout, random sleep, applied movement settings, GUI positions, Launcher, theme, input backend, window targeting and schema), HelpCenter.ini and DeveloperMousePath.ini. These are backed up under `AppData` with SHA-256 checksums. Caches are excluded.
+- Script Insights history from Local AppData (and any remaining history in the current installation), stored in a separately checksummed snapshot folder. Restore merges records, skips identical copies and preserves conflicting records under distinct names. No newer history is removed.
+- Every script-local `Config.ini` found under `Scripts` and `Scripts - Menu Entry Swapper`. Older `LLARS Window Targeting - *.ini` files are still backed up for compatibility, but new targeting preferences are stored in Local AppData and these legacy files are ignored by the runtime.
 
-The latest successful snapshot is stored under the runtime-created `Backup\Config Backup` folder beside these tools. LLARS also retains up to two previous successful snapshots as `Backup\Config Backup 1` and `Backup\Config Backup 2`. Script folder structure is preserved inside each snapshot under `Scripts\` and, when present, `Scripts - Menu Entry Swapper\`, while the shared configuration is stored as `LLARS Config.ini`.
+The latest successful snapshot is stored under the runtime-created `Backup\Config Backup` folder beside these tools. LLARS also retains up to two previous successful snapshots as `Backup\Config Backup 1` and `Backup\Config Backup 2`. Script folder structure is preserved inside each snapshot under `Scripts\` and, when present, `Scripts - Menu Entry Swapper\`, while shared settings are stored as `AppData\Preferences.ini`.
 
 ## Config Backup
 
@@ -24,17 +27,17 @@ Standard configuration backups now include saved Personal Notes. On restoration,
 
 ## Config Restore
 
-Run `Backup\Config Restore.bat` to copy the **latest** saved shared configuration and script-local configuration files from `Backup\Config Backup` back into the current LLARS folder. The two older retained snapshots remain available as `Config Backup 1` and `Config Backup 2` for manual recovery if needed.
+Run `Backup\Config Restore.bat` to copy the **latest** saved preference files into Local AppData and script-local configuration files from `Backup\Config Backup` into the current LLARS folder. The two older retained snapshots remain available as `Config Backup 1` and `Config Backup 2` for manual recovery if needed.
 
-You can also use **Information → Restore Config**. LLARS asks for confirmation before restoring because current configuration files will be overwritten, then reloads so the restored shared settings take effect.
+You can also use **Launcher → Settings → Run Settings → Restore backup** or **Setup → Config Settings → Restore Config** in an idle script. LLARS asks for confirmation before restoring because current configuration and saved preference files will be overwritten, then reloads so the restored shared settings take effect.
 
 ## Safe restoration of user-owned files
 
-The restore tool first verifies the `User Files` snapshot and restores only missing user-owned files. A conflict with a changed installed file stops the restore without replacing that file; resolve it by reviewing both copies rather than deleting either. A snapshot created by older LLARS versions without the `User Files` folder remains usable for config restoration. Always keep a separate complete installation backup when migrating to a new folder or moving projects not registered in the Selector.
+The restore tool first verifies the `User Files` snapshot and restores only missing user-owned files. A conflict with a changed installed file stops the restore without replacing that file; resolve it by reviewing both copies rather than deleting either. The restored Tools & Apps registry is staged at the legacy path and merged into Local AppData when Launcher next opens; current shortcuts are preserved. A snapshot created by older LLARS versions without the `User Files` folder remains usable for config restoration. Always keep a separate complete installation backup when migrating to a new folder or moving projects not registered in the Selector.
 
 ## Upgrading an older shared configuration
 
-LLARS requires root `LLARS Config.ini` schema `2` and identifies older schema `1` configurations from v2.3.4 and earlier. If the startup warning appears, save a copy of your existing root config, copy `Documentation/LLARS Config.ini` to the LLARS root as `LLARS Config.ini`, then reconfigure shared hotkeys and other preferences through the LLARS GUI. The warning does not overwrite your file or start automation. Existing script-local `Config.ini` files can be kept. Restoring a root configuration from an older backup can bring back the incompatible layout; do not use an older root backup to replace the current template.
+LLARS 2.4.14 initializes all shared settings in `%LOCALAPPDATA%\LLARS\Preferences.ini`. On initial upgrade from an existing installation, missing settings are imported from the old `LLARS Config.ini`; its exact original bytes are moved to `Migrated Configs` inside the Local AppData folder. Existing Local values win during automatic migration. Close older LLARS processes before upgrading. Explicitly restoring a legacy backup imports its shared settings into Local AppData instead of recreating a root file. Existing script-local `Config.ini` files remain activity-specific. If migration is blocked, keep the original file and contact support through Help Center.
 
 ## Updates
 

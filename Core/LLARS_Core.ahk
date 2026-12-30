@@ -171,9 +171,8 @@ LLARS_MainSavePosition(hwnd := 0)
 	if !LLARS_MainGetPosition(x, y, hwnd)
 		return false
 
-	LLARS_ConfigWriteFile(LLARS_CONFIG_FILE, "GUI POS", "guix", x)
-	LLARS_ConfigWriteFile(LLARS_CONFIG_FILE, "GUI POS", "guiy", y)
-	return true
+	return LLARS_PreferencesCommit([{Section:"GUI POS", Key:"guix", Value:x}
+		, {Section:"GUI POS", Key:"guiy", Value:y}])
 }
 
 ; Reads a valid saved Developer Mode top-left position.
@@ -208,9 +207,8 @@ LLARS_DeveloperSavePosition(hwnd := 0)
 	if !LLARS_IsNumericConfigValue(x) || !LLARS_IsNumericConfigValue(y)
 		return false
 
-	LLARS_ConfigWriteFile(LLARS_CONFIG_FILE, "Developer Mode GUI POS", "guix", x)
-	LLARS_ConfigWriteFile(LLARS_CONFIG_FILE, "Developer Mode GUI POS", "guiy", y)
-	return true
+	return LLARS_PreferencesCommit([{Section:"Developer Mode GUI POS", Key:"guix", Value:x}
+		, {Section:"Developer Mode GUI POS", Key:"guiy", Value:y}])
 }
 
 ; Waits for the primary key of a configured hotkey to be released.
@@ -748,25 +746,9 @@ LLARS_SetConfigStatusState(controlName, labelName, state)
     prior := LLARS_ConfigStatusPaintCache[controlName]
     if (IsObject(prior) && prior.Hwnd = statusHwnd && prior.State = state)
         return  ; No font, text or transparent control repaint on unchanged preflight.
-	if (state = "Invalid" || state = "Missing")
-    {
-        statusColor := "EF4444"
-        labelColor := "253650"
-    }
-    else if (state = "Ready")
-    {
-        statusColor := "16836F"
-        labelColor := "253650"
-    }
-    else
-    {
-        statusColor := "64748B"
-        labelColor := "253650"
-    }
-
-    Gui, 1:Font, % LLARS_ThemeFont("s10 Bold c" . labelColor), Segoe UI
+    Gui, 1:Font, % LLARS_ThemeFont("s10 Bold c253650"), Segoe UI
     GuiControl, 1:Font, %labelName%
-    Gui, 1:Font, % LLARS_ThemeFont("s10 Bold c" . statusColor), Segoe UI
+    Gui, 1:Font, % "s10 Bold c" . LLARS_ThemeSetupStatus(state), Segoe UI
     GuiControl, 1:Font, %controlName%
 	GuiControl, 1:, %controlName%, %state%
     LLARS_ConfigStatusPaintCache[controlName] := {Hwnd: statusHwnd, State: state}
@@ -814,13 +796,7 @@ LLARS_ShowSetupPreflight(page := 1)
         state := item.State
         Gui SetupCheck: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
         Gui SetupCheck: Add, Text, % "x25 y" . y . " w156 h22 +0x200 BackgroundTrans", %itemName%
-        if (state = "Ready")
-            severityColor := "128C79"
-        else if (state = "Missing" || state = "Invalid")
-            severityColor := "EF4444"
-        else
-            severityColor := "60768F"
-        Gui SetupCheck: Font, % LLARS_ThemeFont("s10 Bold c" . severityColor), Segoe UI
+        Gui SetupCheck: Font, % "s10 Bold c" . LLARS_ThemeSetupStatus(state), Segoe UI
         Gui SetupCheck: Add, Text, % "x181 y" . y . " w146 h22 Center +0x200 BackgroundTrans", %state%
         if (state = "Missing" || state = "Invalid")
         {
@@ -843,8 +819,7 @@ LLARS_ShowSetupPreflight(page := 1)
     Gui SetupCheck: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
     Gui SetupCheck: Add, Text, % "x25 y" . (y+16) . " w155 h25 +0x200 BackgroundTrans", Overall
     overall := LLARS_SETUP_PREFLIGHT.Overall
-    severityColor := overall = "Ready" ? "128C79" : "EF4444"
-    Gui SetupCheck: Font, % LLARS_ThemeFont("s10 Bold c" . severityColor), Segoe UI
+    Gui SetupCheck: Font, % "s10 Bold c" . LLARS_ThemeSetupStatus(overall = "Ready" ? "Ready" : "Invalid"), Segoe UI
     Gui SetupCheck: Add, Text, % "x181 y" . (y+16) . " w146 h25 Center +0x200 BackgroundTrans", %overall%
     ; Show the actual fields that need attention; do not require users to
     ; open every editor just to discover which section is missing.
@@ -987,7 +962,7 @@ global LLARS_DetectionName, LLARS_DetectionState, LLARS_DetectionConfidence, LLA
 	LLARS_SCRIPT_DIR := A_ScriptDir
 	LLARS_ROOT := LLARS_FindRoot()
 	LLARS_VisualEnsureIcon(LLARS_ROOT)
-	LLARS_CONFIG_FILE := LLARS_ROOT "\LLARS Config.ini"
+	LLARS_CONFIG_FILE := LLARS_PreferencesFile()
 	if (LLARS_ROOT = "")
 	{
 		MsgBox, 262192, LLARS Error, Unable to locate the LLARS Core folder.`n`nThe script must be located somewhere inside the LLARS Scripts folder.
@@ -1000,7 +975,7 @@ global LLARS_DetectionName, LLARS_DetectionState, LLARS_DetectionConfidence, LLA
 		return false
 	if (!LLARS_CheckConfigCompatibility(LLARS_ROOT))
 		return false
-	; The shared target setting is loaded only after its root config path exists.
+	; The shared target setting is loaded only after shared preferences are initialized.
 	if !LLARS_TargetingLoad()
 		MsgBox, 262192, LLARS Window Targeting, Invalid shared targeting settings. RuneScape mode is active; correct them through Setup.
 
@@ -1043,7 +1018,7 @@ global LLARS_DetectionName, LLARS_DetectionState, LLARS_DetectionConfidence, LLA
 	LLARS_DeveloperHotkeyMap := {}
 	LLARS_DeveloperKeyStates := {}
 	LLARS_DeveloperControlKeyStates := {}
-	LLARS_DeveloperLightweight := false
+	LLARS_DeveloperLightweight := LLARS_ConfigReadFile(LLARS_CONFIG_FILE, "Developer Mode GUI POS", "lightweight", "0") = "1"
 	LLARS_DeveloperLastInputEngine := ""
 	LLARS_DeveloperLastLightweightDebug := ""
 	LLARS_DiagnosticWarnings := 0
@@ -1761,17 +1736,12 @@ LLARS_CheckStartupFiles()
 
 	}
 
-	if !FileExist(LLARS_CONFIG_FILE)
-	{
-		LLARS_ShowMissingConfigFile("LLARS Config.ini")
-		return false
-	}
 
 	return true
 }
 
 ; Runs validation against the script Config.ini when enabled and always validates
-; the shared LLARS Config.ini used by framework hotkeys and global settings.
+; the shared settings used by framework hotkeys and global settings.
 ConfigError()
 {
 	global LLARS_DISABLE_SCRIPT_CONFIG
@@ -1902,9 +1872,11 @@ CheckConfigFile(file)
 		section := Trim(A_LoopField)
 		if (section = "")
 			continue
+        if (ConfigPath = LLARS_CONFIG_FILE && section != "Random Sleep" && !RegExMatch(LLARS_ConfigReadFile(ConfigPath, section, "type", ""), "i)^(hotkey|coordinate|color|timer)$"))
+            continue
         ; Match Check Setup and Selector: only validate fields used by this
         ; script when several bundled variants share one Config.ini.
-        ; The root LLARS Config.ini and every other script retain full checks.
+        ; Shared runtime sections and every other script retain their checks.
         if (ConfigPath != LLARS_CONFIG_FILE && !LLARS_ConfigSectionUsedByScript(ConfigPath, A_ScriptFullPath, section))
             continue
 

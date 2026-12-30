@@ -12,13 +12,8 @@ set "failed=0"
 
 if /I "%~1"=="--auto" set "automatic=1"
 
-rem Refuse a missing root snapshot before adding any user-owned files.
-if not exist "%backupRoot%\LLARS Config.ini" (
-    set "failed=1"
-    goto :finish
-)
-
-for %%F in ("%backupRoot%\LLARS Config.ini") do if %%~zF LEQ 0 (
+rem Accept current Local AppData snapshots and older shared configuration backups.
+if not exist "%backupRoot%\AppData\Preferences.ini" if not exist "%backupRoot%\LLARS Config.ini" (
     set "failed=1"
     goto :finish
 )
@@ -27,12 +22,12 @@ if not exist "%source%\." (
     goto :finish
 )
 
-rem Preflight Personal Notes conflicts and hashes BEFORE changing any config or user files.
+rem Preflight Local AppData preferences, Personal Notes conflicts and history hashes BEFORE changing any config or user files.
 rem Older backups without a Personal Notes snapshot are supported.
 powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0Personal Notes Snapshot.ps1" -Mode Validate -Snapshot "%backupRoot%"
 if errorlevel 1 (
     set "failed=1"
-    if "%automatic%"=="0" echo Personal Notes restore blocked; no existing notes were overwritten.
+    if "%automatic%"=="0" echo Local AppData, Personal Notes or Script Insights restore blocked; no existing notes were overwritten.
     goto :finish
 )
 
@@ -45,24 +40,12 @@ if errorlevel 1 (
     goto :finish
 )
 
-rem Restore missing notes only; existing different notes fail closed.
+rem Restore selected preferences and missing notes; existing different notes fail closed.
 powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0Personal Notes Snapshot.ps1" -Mode Restore -Snapshot "%backupRoot%"
 if errorlevel 1 (
     set "failed=1"
-    if "%automatic%"=="0" echo Personal Notes restore failed; configuration restore was not started.
+    if "%automatic%"=="0" echo Local AppData, Personal Notes or Script Insights restore failed; shared configuration restore was not started.
     goto :finish
-)
-
-if exist "%backupRoot%\LLARS Config.ini" (
-    copy /Y "%backupRoot%\LLARS Config.ini" "%llarsRoot%\LLARS Config.ini" >nul
-    if errorlevel 1 (
-        set "failed=1"
-    ) else if "%automatic%"=="0" (
-        echo Restored shared config: "%llarsRoot%\LLARS Config.ini"
-    )
-) else (
-    set "failed=1"
-    if "%automatic%"=="0" echo Missing shared backup: "%backupRoot%\LLARS Config.ini"
 )
 
 if exist "%source%" (

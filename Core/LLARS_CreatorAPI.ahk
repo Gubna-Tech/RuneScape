@@ -40,7 +40,7 @@ LLARS_CreatorInputBlocked(action, reason, category := "Input readiness")
 ; ================================================================
 ; |     CONFIGURATION     -     CONFIGURATION                    |
 ; ================================================================
-; Returns either the current script Config.ini or the shared LLARS Config.ini.
+; Returns either the current script Config.ini or the shared settings.
 LLARS_ConfigPath(scope := "script")
 {
 	global LLARS_SCRIPT_DIR, LLARS_CONFIG_FILE

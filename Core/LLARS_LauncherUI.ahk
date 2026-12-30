@@ -431,12 +431,12 @@ LLARS_HubBuild()
     Gui, Add, Button, x488 y372 w250 h42 gHubMotion vHubMotionButton, Movement Studio
     Gui, Add, Button, x746 y372 w250 h42 gLLARS_HistoryOpenLabel vHubSettingsInsightsButton, Script Insights
     Gui, Font, % LLARS_ThemeFont("s11 Bold c253952"), Segoe UI
-    Gui, Add, Text, % LLARS_ThemeOptions("x230 y432 w770 h24 vHubSettingsSharedTitle BackgroundFFFFFF hwndllarsThemeFillHwnd"), LLARS-WIDE CONFIGURATION
+    Gui, Add, Text, % LLARS_ThemeOptions("x230 y432 w770 h24 vHubSettingsSharedTitle BackgroundFFFFFF hwndllarsThemeFillHwnd"), SHARED SCRIPT SETTINGS
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
     Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
     Gui, Add, Button, x230 y465 w184 h42 gHubSettingsGlobalHotkeys vHubSettingsHotkeysButton, Global Hotkeys
     Gui, Add, Button, x424 y465 w184 h42 gHubSettingsTargeting vHubSettingsTargetingWideButton, Window Targeting
-    Gui, Add, Button, x618 y465 w184 h42 gHubSettingsConfig vHubSettingsConfigButton, View LLARS Config
+    Gui, Add, Button, x618 y465 w184 h42 gHubSettingsConfig vHubSettingsConfigButton, Run Settings
     Gui, Add, Button, x812 y465 w184 h42 gHubSettingsBackup vHubSettingsBackupButton, Backup Config + Notes
     Gui, Font, % LLARS_ThemeFont("s11 Bold c253952"), Segoe UI
     Gui, Add, Text, % LLARS_ThemeOptions("x230 y534 w770 h24 vHubSettingsMaintainTitle BackgroundFFFFFF hwndllarsThemeFillHwnd"), MAINTENANCE
@@ -711,7 +711,7 @@ LLARS_HubPaintActionButtons()
 }
 
 ; Tools share the Launcher page, not a second My Tools window. Data is read
-; from the existing local Tools & Apps.ini file and not mixed with AHK scripts.
+; from the Local AppData Tools & Apps.ini file and not mixed with AHK scripts.
 LLARS_HubToolsOpen(pick := 0)
 {
     global LLARS_HubToolsSelected, LLARS_HubToolsTab
@@ -781,7 +781,7 @@ LLARS_HubToolsRefresh(pick := 0)
 {
     global LLARSTools, LLARS_HubToolsSelected, LLARS_HubToolsTab, LLARS_HubCurrentPage
     global LLARS_HubToolsRowMap, LLARS_HubToolsUpdating, LLARS_HubToolsSortColumn, LLARS_HubToolsSortDescending
-    LLARS_ToolsLoad()
+    registryOK := LLARS_ToolsLoad()
     count := LLARSTools.Length()
     GuiControlGet, query, 1:, HubToolsSearch
     query := Trim(query)
@@ -850,7 +850,8 @@ LLARS_HubToolsRefresh(pick := 0)
     GuiControl, 1:, HubToolsCount, %heading%
     if (!visible)
     {
-        message := count ? "No matching tools. Clear the search or choose All Types." : "No tools yet. Choose Add a Tool on the left to register your first file."
+        message := !registryOK ? "Tool registry could not be read. Existing registrations were kept. See Help Center > My Tools troubleshooting."
+            : count ? "No matching tools. Clear the search or choose All Types." : "No tools yet. Choose Add a Tool on the left to register your first file."
         GuiControl, 1:, HubToolsEmpty, %message%
     }
     if (LLARS_HubCurrentPage = "Tools" && !visible)
@@ -1918,7 +1919,7 @@ LLARS_HubPersonalNotesPath(rec)
     ; The derived name is fixed hex, never an untrusted path component.
     a := DllCall("ntdll\RtlComputeCrc32", "UInt", 0, "Ptr", &buffer, "UInt", bytes, "UInt")
     b := DllCall("ntdll\RtlComputeCrc32", "UInt", 0xA5A5A5A5, "Ptr", &buffer, "UInt", bytes, "UInt")
-    return A_AppData . "\LLARS\Personal Notes\" . Format("{:08X}{:08X}", a, b) . ".txt"
+    return LLARS_StorageRoot() . "\Personal Notes\" . Format("{:08X}{:08X}", a, b) . ".txt"
 }
 
 LLARS_HubPersonalNotesShow()

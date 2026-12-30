@@ -78,7 +78,7 @@ These searches work against locally bundled content; no internet connection is r
 - [First run: from zero to a safe test](#/article/first-run)
 - [Troubleshooting home](#/article/troubleshooting)
 - [Read a script profile and setup checklist](#/article/script-profile)
-installationInstall and launch LLARSStart HereExtract the whole project, install the correct AHK version, and verify the folder.files-folders,verify-files,input-settings,ahi-troubleshooting## Requirements
+installationInstall and launch LLARSStart HereExtract the whole project, install the correct AHK version, and verify the folder.files-folders,verify-files,input-settings,ahi-troubleshooting,local-storage-migration## Requirements
 - Windows, with **AutoHotkey v1.1.37.02**. AutoHotkey v2 has incompatible syntax.
 - A fully extracted LLARS directory and normal file-write permissions where personal configuration is stored.
 - A suitable game client if you intend to run a game script. Some input options depend on installed Interception/AHI components.
@@ -86,10 +86,12 @@ These searches work against locally bundled content; no internet connection is r
 ## Step-by-step installation
 1. Download the trusted LLARS release and **extract the complete ZIP** into a regular folder. Do not run a `.ahk` from inside the ZIP preview.
 2. Install the specified AutoHotkey v1 interpreter. Check that Windows associates `.ahk` with **v1**, not v2.
-3. Keep `Core`, `Templates`, `Scripts`, `Scripts - Menu Entry Swapper`, `Vendor`, `Assets`, `Documentation` and `LLARS Config.ini` together.
+3. Keep `Core`, `Templates`, `Scripts`, `Scripts - Menu Entry Swapper`, `Vendor`, `Assets`, `Documentation` and `VERSION` together.
 4. Open `LLARS Launcher.ahk`. The Launcher should show its Home page and script library.
 5. In **Settings**, run **[Verify LLARS Files](#/article/verify-files)** if a required module or asset is reported missing.
 6. Choose **Script Library** and read the full guide for one routine before attempting a run.
+
+For upgrades, see [Local data migration](#/article/local-storage-migration). Shared settings are managed through Launcher; no root INI needs to be created or copied manually.
 
 ## If launch fails
 - Syntax error immediately: verify AutoHotkey v1.1.37.02 and make sure the installation is fully extracted.
@@ -140,7 +142,7 @@ For a **click-and-timer** example, see [AutoClicker](#/article/example-autoclick
 | Launcher | The main browser/manager for your script library, tools and settings. |
 | Script | A task-specific `.ahk` routine that uses LLARS framework services. |
 | Config.ini | A script's local typed settings (coordinates, colors, timers, hotkeys, etc.). |
-| Shared LLARS Config | Installation-wide settings in the root `LLARS Config.ini`. |
+| Shared settings | Per-user settings managed through Launcher and stored in Local AppData. |
 | Setup | The per-script configuration interface. |
 | Check Setup | Validation of required script settings before starting. |
 | AHI | AutoHotInterception, an optional input transport requiring an appropriate driver/device setup. |
@@ -177,7 +179,7 @@ See [Window Targeting](#/article/window-targeting), [Input Settings](#/article/i
 - [Window Targeting and focus](#/article/window-targeting)
 - [Troubleshooting home](#/article/troubleshooting)
 - [Input Settings: AHI and Standard input](#/article/input-settings)
-launcher-tourThe Launcher: a complete tourLauncherAll main Launcher areas and how they relate.library-list,tools-overview,settings-map,launcher-preferences,system-information,reset-preferences,header-appearance,insights-history,creator-flow-visualizerThe left navigation groups different workflows. **Home** provides a starting point and recent/favorite shortcuts. **Script Library** is the main searchable catalog. **Favorites** and **My Scripts** are library views, not separate script engines.
+launcher-tourThe Launcher: a complete tourLauncherAll main Launcher areas and how they relate.library-list,tools-overview,settings-map,launcher-preferences,system-information,reset-preferences,header-appearance,insights-history,creator-flow-visualizer,run-settings,personal-dataThe left navigation groups different workflows. **Home** provides a starting point and recent/favorite shortcuts. **Script Library** is the main searchable catalog. **Favorites** and **My Scripts** are library views, not separate script engines.
 
 ## Scripts
 - **Add a Script:** import an existing compatible script or package.
@@ -192,7 +194,7 @@ See [Window Targeting](#/article/window-targeting), [Input Settings](#/article/i
 - **My Tools** searches, filters, sorts and previews your registered tools. Selection is not execution.
 
 ## Settings
-Launcher Preferences, Appearance Settings, Reset Preferences, Input Settings, Global Hotkeys, Window Targeting, backups, System Information, file verification, releases, the project folder and the offline **Help Center** are under Settings. The MIT License and History of LLARS are also available there. Both open in a formatted, scrollable reader that follows the Launcher reading-text size and current color theme. Viewing either document does not edit the installed file.
+Launcher Preferences, Appearance Settings, Reset Preferences, Input Settings, Movement Studio, Script Insights, Global Hotkeys, Window Targeting, Run Settings, backups, System Information, file verification, releases, the project folder and the offline **Help Center** are under Settings. The MIT License and History of LLARS are also available there. Both open in a formatted, scrollable reader that follows the Launcher reading-text size and current color theme. Viewing either document does not edit the installed file.
 
 See [Library tables](#/article/library-list), [Tools and Apps](#/article/tools-overview), [Settings map](#/article/settings-map).
 
@@ -299,17 +301,19 @@ See [Add a Script](#/article/add-script), [Personal files](#/article/personal-da
 - [Add a Script: import safely](#/article/add-script)
 - [Security, privacy and imported code](#/article/security)
 - [Where your data is stored](#/article/personal-data)
-settings-mapSettings: every major controlLauncherFind appearance, input, targeting, backup, maintenance and community actions.input-settings,window-targeting,backup-restore,verify-files,launcher-preferences,reset-preferences,system-information,header-appearanceThe Launcher **Settings & Support** page is grouped by purpose:
+settings-mapSettings: every major controlLauncherFind appearance, input, targeting, backup, maintenance and community actions.input-settings,window-targeting,backup-restore,verify-files,launcher-preferences,reset-preferences,system-information,header-appearance,run-settings,global-hotkeys,insights-history,personal-dataThe Launcher **Settings & Support** page is grouped by purpose:
 
 | Area | Controls |
 |---|---|
 | Personalization | Appearance Settings; Launcher Preferences; Reset Preferences |
-| Input & Controls | Input Settings; Movement Studio |
-| LLARS-wide Configuration | Global Hotkeys; Window Targeting; View LLARS Config; Backup Config + Notes |
+| Input & Script Tools | Input Settings; Movement Studio; Script Insights |
+| Shared Script Settings | Global Hotkeys; Window Targeting; Run Settings; Backup Config + Notes |
 | Maintenance | Verify LLARS Files; Latest Releases; Project Folder; System Information |
 | Community & About | Discord Support; MIT License; History of LLARS; Help Center |
 
 Use [Launcher Preferences](#/article/launcher-preferences) to choose the startup page and window behavior. [Appearance Settings](#/article/header-appearance) controls color themes, header artwork and reading/list text size. [Movement Studio](#/article/naturalclick-studio) previews and applies shared movement profiles. [Reset Preferences](#/article/reset-preferences) restores selected preference groups without replacing your script data. [System Information](#/article/system-information) shows a local diagnostic report.
+
+Use [Global Hotkeys](#/article/global-hotkeys) for shared controls, [Window Targeting](#/article/window-targeting) to choose your target, [Run Settings](#/article/run-settings) for timed logout and optional random sleep, and [Script Insights](#/article/insights-history) to reopen or compare saved runs. These are managed in the Launcher; shared data is stored in Windows Local AppData.
 
 The Help Center is an offline read-only reference. Opening articles never starts a script, installs a driver, changes a preference or launches a registered tool.
 
@@ -337,7 +341,7 @@ All built-in palettes are checked automatically and can be selected directly wit
 
 You can enter six-digit RGB hex values directly (for example, 77D7C5), or use Pick... to select a color. Window background, panels and fields, main and secondary text, accent and links, and standard button background and text can all be set independently. The preview updates even while contrast is too low; an incomplete hex field retains its last complete color in the preview. Each color row shows the lowest contrast ratio for the text/background pairs it participates in. Low readings show which fields need attention. The status below names the worst pair and shows its actual ratio. Choose a lighter or darker text color, or click Fix contrast to adjust unreadable text automatically while keeping your background colors and already readable text. If the two backgrounds cannot share one readable text color, LLARS asks before matching the panel background to the window background. Main, secondary and accent text must have at least 4.5:1 contrast on both backgrounds, and button text must meet this threshold on its button background. The primary action automatically uses the more legible black or white label.
 
-Click Use this theme to select the palette. Appearance Settings shows a confirmation beneath the theme name; then click Save Appearance to store it in LLARS Config.ini. Canceling either dialog leaves saved settings unchanged. Restart Launcher to update its windows. Scripts and Creator use the saved theme the next time they are launched. All LLARS first-party window types share the saved palette. Windows-owned dialogs, native control details and external tools can still follow the operating system. Header artwork, actual target/pixel colors and Movement Studio chart series keep their separate meanings and settings. Reset Appearance to return to Classic and remove the custom palette.
+Click Use this theme to select the palette. Appearance Settings shows a confirmation beneath the theme name; then click Save Appearance to store it in Local AppData preferences. Canceling either dialog leaves saved settings unchanged. Restart Launcher to update its windows. Scripts and Creator use the saved theme the next time they are launched. All LLARS first-party window types share the saved palette. Windows-owned dialogs, native control details and external tools can still follow the operating system. Header artwork, actual target/pixel colors and Movement Studio chart series keep their separate meanings and settings. Reset Appearance to return to Classic and remove the custom palette.
 
 ## Header artwork
 LLARS includes 18 built-in designs, including Watercolor, Pointillism and Artisan Mosaic. The original Mosaic design remains available separately.
@@ -372,7 +376,7 @@ Choose Home, Script Library, Favorites, My Scripts, My Tools, Settings or Last v
 - **Keep Launcher above other windows:** toggle its topmost behavior. This does not change the separate script windows or targeting settings.
 - **Ask before closing Launcher:** enable a confirmation when you select Exit LLARS or press Escape in Launcher. Canceling the confirmation leaves Launcher open.
 
-Click **Save Preferences** to store the choices. Cancel closes the dialog without saving. A backup of LLARS Config.ini includes the saved preferences.
+Click **Save Preferences** to store the choices. Cancel closes the dialog without saving. Use Backup Config + Notes to include the saved Local AppData preferences.
 
 ## Example
 To open straight to Favorites on a laptop, choose Favorites as the startup page and disable Remember Launcher window position. Save, close Launcher and reopen it. Its script configuration files and favorites are not altered.
@@ -381,18 +385,18 @@ To open straight to Favorites on a laptop, choose Favorites as the startup page 
 - [Appearance Settings](#/article/header-appearance)
 - [Reset Preferences](#/article/reset-preferences)
 - [System Information](#/article/system-information)
-reset-preferencesReset Preferences: restore selected defaultsMaintenanceReset Launcher settings, appearance or window positions without losing scripts or their configuration.reset, defaults, restore, launcher, preferences, positions, appearancesettings-map,launcher-preferences,header-appearance,backup-restore,shared-configOpen **Settings → Reset Preferences**. Choose one or more groups and click **Reset Selected**. Confirm the prompt to apply the reset.
+reset-preferencesReset Preferences: restore selected defaultsMaintenanceReset Launcher settings, appearance or window positions without losing scripts or their configuration.reset, defaults, restore, launcher, preferences, positions, appearancesettings-map,launcher-preferences,header-appearance,backup-restore,shared-config,personal-data,local-storage-migrationOpen **Settings → Reset Preferences**. Choose one or more groups and click **Reset Selected**. Confirm the prompt to apply the reset.
 
 | Group | What changes |
 |---|---|
 | Launcher behavior and saved filters | Home startup page; no saved filters; remembers position; topmost on; exit confirmation off. Clears remembered category, difficulty, variant and tool-type filters. |
 | Appearance settings | Classic theme (deletes the saved custom palette), sequential header rotation and default reading/list text sizes. |
-| Saved window positions | Centers Launcher and sets the script and Developer Mode GUI positions back to the shipped defaults (0, 0). |
+| Saved window positions | Centers Launcher and sets the script and Developer Mode GUI positions back to the shipped defaults (0, 0). The saved Full or Lightweight Developer Mode layout is retained. |
 
 List text resets immediately. Startup, theme and reading pane changes take effect the next time Launcher opens. Scripts and Creator launched afterward use the restored Classic theme. The Launcher position is centered immediately when that option is selected.
 
 ## What is not reset?
-This action is not a factory reset of LLARS. It does not delete or change your scripts, script-local Config.ini values, shared hotkeys, input backend, window targeting, favorites, recently viewed scripts, tools, notes, or Help Center bookmarks and reading history.
+This action is not a factory reset of LLARS. It does not delete or change your scripts, script-local Config.ini values, shared hotkeys, input backend, window targeting, Run Settings, applied movement profiles, favorites, recently viewed scripts, tool registrations, notes, Script Insights history or recording preferences, or Help Center bookmarks and reading history.
 
 Cancel or choose No at the confirmation prompt to leave all settings unchanged. If the configuration could not be saved, the existing file is kept.
 
@@ -435,6 +439,8 @@ System Information is read-only. It does not install or repair drivers, send inp
 7. Start a short, observed trial session.
 
 ## Why Check Setup matters
+Setup status uses green for **Ready**, red for **Missing** or **Invalid**, and neutral text for **Not Required**. Custom themes may adjust these colors for readability; the status words always identify the state.
+
 A well-formed configuration is not the same as a correct live target. A stored coordinate can be valid but point at the wrong game object after UI scaling, zoom or layout changes. Confirm the script's *real behavior*.
 
 Go deeper: [Coordinates](#/article/config-coordinates), [Colors](#/article/config-colors), [Hotkeys](#/article/config-hotkeys), [Timing](#/article/config-timing).
@@ -450,7 +456,7 @@ After a client resize, interface reposition, scale change or new script variant,
 - [First run: from zero to a safe test](#/article/first-run)
 - [Troubleshooting home](#/article/troubleshooting)
 - [Coordinates and screen alignment](#/article/config-coordinates)
-config-referenceUnderstanding Config.ini and typed settingsConfigurationThe script-local and shared configuration models.config-errors,api-index,shared-configLLARS separates **root `LLARS Config.ini`** (shared settings) from the **per-script `Config.ini`** (activity-specific setup). Configuration uses named sections and typed metadata rather than arbitrary unvalidated fields. Exact section names depend on the script.
+config-referenceUnderstanding Config.ini and typed settingsConfigurationThe script-local and shared configuration models.config-errors,api-index,shared-configLLARS separates **Local AppData preferences** (shared settings) from the **per-script `Config.ini`** (activity-specific setup). Configuration uses named sections and typed metadata rather than arbitrary unvalidated fields. Exact section names depend on the script.
 
 ## Recommended method
 Use the script's Setup editors. For code, use the public Creator API such as `LLARS_ConfigReadString`, `LLARS_ConfigReadInteger`, `LLARS_ConfigReadHotkey`, `LLARS_ConfigReadColor` and the scope-aware `LLARS_ConfigPath` rather than building undocumented path assumptions.
@@ -520,13 +526,13 @@ For script authors, use `LLARS_ConfigReadHotkey` or the declared API wrapper, no
 ## Continue exploring
 - [Global Hotkeys](#/article/global-hotkeys)
 - [Start, Pause, Resume and Exit](#/article/run-controls)
-config-timingWaits, random sleeps and timer fieldsConfigurationChoose correct values and understand why timing is not a success signal.run-modes,api-indexMany scripts use configured delay ranges, periodic callbacks or run timers. Always follow the script's units and allowed ranges, rather than assuming values are seconds or milliseconds.
+config-timingWaits, random sleeps and timer fieldsConfigurationChoose correct values and understand why timing is not a success signal.run-modes,api-index,run-settingsMany scripts use configured delay ranges, periodic callbacks or run timers. Always follow the script's units and allowed ranges, rather than assuming values are seconds or milliseconds.
 
 ## Difference between timing concepts
 - **Wait/sleep:** delay between planned actions; use the shared LLARS timing/sleep API in new scripts.
 - **RunCount:** loop a declared task a selected number of times.
 - **Timer:** limit or schedule work based on managed timing conditions.
-- **Random Sleep:** an optional feature with its own settings and supported behavior.
+- **Random Sleep:** an optional feature managed in [Run Settings](#/article/run-settings). The Launcher accepts seconds and converts them to milliseconds for storage. It applies only to scripts that call Random Sleep; script-specific Setup delays keep their own units.
 
 A longer delay does not prove a click reached the target; a short delay does not prove it failed. Check expected game state and monitor the run.
 
@@ -551,11 +557,23 @@ API authors can use `LLARS_ConfigEnabled` and typed reads to respect conditional
 ## Continue exploring
 - [Understanding Config.ini and typed settings](#/article/config-reference)
 - [Missing or invalid configuration values](#/article/config-errors)
-shared-configShared LLARS configurationConfigurationInstallation-wide settings versus each activity script.settings-map,backup-restore,api-index,launcher-preferences,reset-preferencesThe root **`LLARS Config.ini`** contains installation-wide preferences. Per-script files usually sit beside the `.ahk` activity script. Do not mix the two just because both filenames contain Config.
+shared-configShared LLARS configurationConfigurationPer-Windows-user settings versus activity-specific Setup values.settings-map,backup-restore,api-index,launcher-preferences,reset-preferences,run-settings,local-storage-migration,personal-dataShared runtime and Launcher preferences are stored in **`%LOCALAPPDATA%\LLARS\Preferences.ini`** when saved through their GUI. The installation no longer ships or requires a root shared INI. Per-script Config.ini files remain next to the activity script; notes, Tools, Help and Insights use their separate Local data files.
 
-Use **Settings → View LLARS Config** to inspect shared settings. Launcher Preferences and reading/list text sizes are stored in `[Launcher]`; header rotation is stored in `[GUI Header]`, color palettes in `[Appearance]`, and movement settings and saved profiles in the NaturalClick sections. Use the native settings and Reset Preferences rather than editing those keys by hand. Keep a backup before editing. Advanced scripts can select the shared scope explicitly through documented configuration API parameters; the usual default is the script scope.
+## Global hotkeys
+Open **Launcher → Settings → Global Hotkeys**. Choose the action, press the desired key combination in the field and save. The default controls are F9 (Start), F10 (Information), F11 (Setup/Pause/Resume), F12 (Exit) and Ctrl+Shift+D (Developer Mode). Restart open scripts after changing shared settings.
 
-Refer to [Settings](#/article/settings-map), [Config API](#/article/api-index) and [Backup/restore](#/article/backup-restore).
+## Logout
+Open **Settings → Run Settings**. Logout is off by default and applies to timed runs on completion. Open the target application's logout menu yourself. Select **Capture logout rectangle**, follow the prompts, hover each opposite corner and press Enter. Escape cancels. LLARS does not send input during capture. You can also type the four client-relative coordinates. Enable logout and save only after the intended button is configured. The run-time logout routine uses its existing Escape-menu behavior; no separate logout hotkey is needed.
+
+## Random Sleep
+In the same dialog, tick Enable optional random sleep and enter a chance (0–100 percent) and minimum/maximum duration in seconds. For example, 3 percent with 30–285 seconds matches the original defaults. A chance of 0 never sleeps; 100 sleeps at every applicable Random Sleep step. Scripts must call the Random Sleep function for this option to apply. The usual activity timers are still configured in each script's Setup. Restore defaults only changes the draft until you save.
+
+## Upgrading and restoring
+On first startup in an existing installation, LLARS imports missing shared values from the old `LLARS Config.ini` and archives the original under `%LOCALAPPDATA%\LLARS\Migrated Configs`. Existing Local values take precedence, and script-local settings stay where they are. Close older LLARS processes before upgrading. For a clean installation on another computer, restore a configuration backup to bring your saved values with you. Restore is available from Run Settings or the Backup tools.
+
+Advanced scripts can select the shared scope explicitly through documented configuration API parameters; the usual default is script scope.
+
+Refer to [Run Settings](#/article/run-settings) for step-by-step capture and validation, [Local data migration](#/article/local-storage-migration) for upgrading, and [Config API](#/article/api-index) for advanced script access.
 
 ## Continue exploring
 - [Settings: every major control](#/article/settings-map)
@@ -847,11 +865,11 @@ Open **Profile actions** next to the profile selector.
 - Select a profile in the top list to preview it. **Save to selected profile** updates the selected custom profile. **Rename selected profile** and **Delete selected profile** affect the saved profile only. Active settings and LLARS Original are protected.
 - **Export current values** writes the current movement values to a new .llmotion file. **Import profile** checks the values and asks you to name the new profile. Choose a new filename when exporting.
 ## Apply or undo
-**Apply to Scripts** writes the current movement settings to LLARS Config.ini and records the selected profile name when applicable. The next time Studio opens, it selects that profile and loads the actual applied values, even if its separately saved copy has changed. Scripts launched afterward use the applied values. **Reload active settings** discards slider edits and loads the applied settings. To restore original behavior, choose **Reset all** and then **Apply to Scripts**.
+**Apply to Scripts** writes the current movement settings to Local AppData preferences and records the selected profile name when applicable. The next time Studio opens, it selects that profile and loads the actual applied values, even if its separately saved copy has changed. Scripts launched afterward use the applied values. **Reload active settings** discards slider edits and loads the applied settings. To restore original behavior, choose **Reset all** and then **Apply to Scripts**.
 NaturalClick and verified clicks use these movement settings. Dragging and Anti-AFK keep their existing behavior. Device routing remains in [Input Settings](#/article/input-settings).
 [Save a repeatable test](#/article/studio-compare) or [return to Studio](#/article/naturalclick-studio).
 ## Where the data lives
-Movement settings are shared across scripts through LLARS Config.ini. The active row is Movement under [NaturalClick]. MovementProfile in the same section records the name associated with the applied snapshot. The name is editor metadata only; scripts continue using Movement. Applying a modified named profile does not overwrite its saved copy. Renaming the applied profile updates the name; deleting it leaves the applied values intact and falls back to Active settings. Older configurations without MovementProfile can recover a uniquely matching saved profile; identical profiles are not guessed. Named profiles live under [NaturalClick Profiles]. Named tests live under [NaturalClick Tests]. These are separate records: saving or deleting a named record does not change the active Movement row. The active setting is read when the runtime first needs its movement profile and is then cached; restart any open LLARS scripts after applying changes.
+Movement settings are shared across scripts through Local AppData preferences. The active row is Movement under [NaturalClick]. MovementProfile in the same section records the name associated with the applied snapshot. The name is editor metadata only; scripts continue using Movement. Applying a modified named profile does not overwrite its saved copy. Renaming the applied profile updates the name; deleting it leaves the applied values intact and falls back to Active settings. Older configurations without MovementProfile can recover a uniquely matching saved profile; identical profiles are not guessed. Named profiles live under [NaturalClick Profiles]. Named tests live under [NaturalClick Tests]. These are separate records: saving or deleting a named record does not change the active Movement row. The active setting is read when the runtime first needs its movement profile and is then cached; restart any open LLARS scripts after applying changes.
 The fifteen comma-separated values use this exact order:
 1. Short bend
 2. Fine wind
@@ -871,9 +889,9 @@ The fifteen comma-separated values use this exact order:
 Original values are eleven 100 values followed by 18,8,6,120. Do not reorder the numbers to match the visual order of the tabs: Essentials and Path shape and Timing intentionally share controls. Spaces between INI sections improve readability and do not change a setting. Use the Studio to edit values rather than manually changing the comma-separated representation.
 ## Share or recover a profile safely
 A .llmotion export contains the version marker LLARS-MOTION-2: followed by the fifteen values. Manual values beyond the normal range are preserved, but older LLARS releases may reject them. Share profiles containing only normal slider values with older releases. Older LLARS-MOTION-1 exports and eleven-value settings load with the four new defaults. It does not contain the current test conditions, coordinates, seed, scripts, window targeting or input-device settings. Import verifies the marker, field count and every allowed whole-number range before creating a named profile. Existing export files are not overwritten. To reproduce an experiment, also record the distance, direction, path count and test conditions; sharing only a profile cannot recreate a particular saved preview.
-For backup, close running LLARS processes before manually copying LLARS Config.ini, and retain an untouched copy before replacing a file. To restore one profile without replacing the rest of your configuration, import its .llmotion file. A missing active row uses the original values; malformed active settings fall back to LLARS Original rather than using an incomplete profile. Loading an invalid named profile is rejected. If the preview reports invalid active settings, correct them through Reset all or a known valid profile and Apply to Scripts.
+For backup, close running LLARS processes before manually copying Preferences.ini, and retain an untouched copy before replacing a file. To restore one profile without replacing the rest of your configuration, import its .llmotion file. A missing active row uses the original values; malformed active settings fall back to LLARS Original rather than using an incomplete profile. Loading an invalid named profile is rejected. If the preview reports invalid active settings, correct them through Reset all or a known valid profile and Apply to Scripts.
 ## Troubleshooting saving and applying
-If a name is rejected, check length and characters and ensure it does not duplicate a profile. Active settings and LLARS Original are reserved. If the save fails, confirm LLARS Config.ini exists in the installation root and is writable. Do not delete the configuration just to clear an invalid profile.
+If a name is rejected, check length and characters and ensure it does not duplicate a profile. Active settings and LLARS Original are reserved. If the save fails, confirm Preferences.ini exists in Local AppData and is writable. Do not delete the configuration just to clear an invalid profile.
 If a naming or export dialog opens, finish or cancel that dialog before returning to the main Studio. The dialog belongs to Movement Studio. If a saved profile appears to have no effect in an otherwise working script, load it, verify the Preview only count, select Apply to Scripts, and restart the script. Changing a profile does not alter device routing; check Input Settings if the problem concerns the input backend.
 
 ## Editing and comparing
@@ -1096,11 +1114,11 @@ Do not infer an engine problem solely from an in-game outcome. Confirm whether t
 - [Missing or invalid configuration values](#/article/config-errors)
 - [AHI / Interception troubleshooting](#/article/ahi-troubleshooting)
 - [Coordinates and screen alignment](#/article/config-coordinates)
-startup-troubleshootingLauncher startup and missing includesTroubleshootingRecover from interpreter mismatch or incomplete extraction.installation,verify-filesIf the Launcher reports an unknown command, missing function, failed `#Include` or blank/partial UI, begin with the [installation](#/article/installation):
+startup-troubleshootingLauncher startup and missing includesTroubleshootingRecover from interpreter mismatch or incomplete extraction.installation,verify-files,local-storage-migrationIf the Launcher reports an unknown command, missing function, failed `#Include` or blank/partial UI, begin with the [installation](#/article/installation):
 
 1. Confirm the AutoHotkey interpreter is **v1.1.37.02**, not v2.
 2. Fully extract the original ZIP to a normal directory.
-3. Keep the root `LLARS Launcher.ahk`, `Core`, `Assets`, `Vendor`, `Scripts`, `Templates` and config files together.
+3. Keep the root `LLARS Launcher.ahk`, `Core`, `Assets`, `Vendor`, `Scripts`, `Templates` and the script-specific Config.ini files together. A separate root LLARS Config.ini is no longer required.
 4. Run **[Verify LLARS Files](#/article/verify-files)** when Launcher Settings is available.
 5. Restore missing files from a trusted clean release rather than downloading isolated unknown replacements.
 
@@ -1110,6 +1128,8 @@ For recurring file errors on paths with unusual characters, record the path and 
 - [Install and launch LLARS](#/article/installation)
 - [Verify LLARS Files and repair a release](#/article/verify-files)
 
+
+If LLARS reports a Local AppData initialization or migration failure, keep the old files. Close other LLARS processes and check permissions for `%LOCALAPPDATA%\LLARS`. See [Upgrade and recover Local AppData](#/article/local-storage-migration).
 
 ## Slow startup
 Open **Settings > System Information** and look for Launcher Startup. Compare two launches with the same theme and startup page. The total includes time spent responding to prompts. Update wait shows only the time left after other setup work.
@@ -1156,7 +1176,7 @@ See [Hotkey configuration](#/article/config-hotkeys), [Run controls](#/article/r
 - [Hotkeys and keyboard configuration](#/article/config-hotkeys)
 - [Start, Pause, Resume and Exit](#/article/run-controls)
 - [Input Settings: AHI and Standard input](#/article/input-settings)
-tools-overviewTools & Apps: what it isTools & AppsOrganize external programs and files without treating them as gameplay scripts.tools-add,tools-sort,tools-troubleshooting**My Tools** is a personal registry for existing **non-AHK** programs, links, documents, images and scripts such as Python or PowerShell. LLARS stores the path and optional notes in `User Files/Tools & Apps.ini`; it does not copy, install or run a file when you register it.
+tools-overviewTools & Apps: what it isTools & AppsOrganize external programs and files without treating them as gameplay scripts.tools-add,tools-sort,tools-troubleshooting,personal-data,local-storage-migration**My Tools** is a personal registry for existing **non-AHK** programs, links, documents, images and scripts such as Python or PowerShell. LLARS stores the path and optional notes in %LOCALAPPDATA%\LLARS\Tools & Apps.ini; it does not copy, install or run a file when you register it. Shortcuts and notes follow LLARS versions for the same Windows user. Older registries in User Files are merged on Launcher startup and archived; same-name conflicting shortcuts get a numbered name. The actual linked programs are still wherever you installed them.
 
 ## Three workflows
 - **Add a Tool:** browse to an existing file, assign a display name and optionally document its purpose and setup.
@@ -1211,8 +1231,8 @@ Note: **Found** validates an existing file path, not interpreter readiness. Read
 ## Continue exploring
 - [Tools & Apps: what it is](#/article/tools-overview)
 - [My Tools: missing path or cannot open](#/article/tools-troubleshooting)
-tools-troubleshootingMy Tools: missing path or cannot openTools & AppsSeparate registration, file availability and runtime-association errors.tools-sort,tools-edit,input-settings## Item does not appear
-Open My Tools and choose **Clear** to reset search and type filters. If the registry is empty, re-register the file through Add a Tool. A removed registration does not erase the original file.
+tools-troubleshootingMy Tools: missing path or cannot openTools & AppsSeparate registration, file availability and runtime-association errors.tools-sort,tools-edit,input-settings,local-storage-migration,backup-restore## Item does not appear
+Open My Tools and choose **Clear** to reset search and type filters. If the registry is genuinely empty, re-register the file through Add a Tool. If Launcher says the registry cannot be read, do not replace it: check access to `%LOCALAPPDATA%\LLARS\Tools & Apps.ini`, preserve the file, and use a backup or [migration recovery](#/article/local-storage-migration). If a save fails because another Launcher changed the registry, close and reopen the editor before retrying. A removed registration does not erase the original file.
 
 ## Status says Missing
 The saved path no longer exists. Use **[Edit Tools](#/article/tools-edit) → Change Version** to point to the new file, then Save Changes. Opening its old folder is not a substitute for updating the registered path.
@@ -1394,7 +1414,7 @@ Also see [Framework ownership](#/article/creator-framework) and [Authoring recip
 - [LLARS_WaitForRuneScape](#/article/api-llars-waitforrunescape) — Waits for the RuneScape window bound to the active run before specialized game-facing work continues.
 - [LLARS_StartTimerRun](#/article/api-llars-starttimerrun) — Validates and starts a duration-based script using the user's run time.
 - [LLARS_Sleep](#/article/api-llars-sleep) — Reads a configured timer, randomizes it, records the exact framework action, and sleeps.
-- [LLARS_RandomSleep](#/article/api-llars-randomsleep) — Runs the optional shared Random Sleep configured in LLARS Config.ini.
+- [LLARS_RandomSleep](#/article/api-llars-randomsleep) — Runs the optional shared Random Sleep configured in shared settings.
 - [LLARS_TimerInterval](#/article/api-llars-timerinterval) — Returns one randomized interval for a SetTimer-based script.
 - [LLARS_TimerOnce](#/article/api-llars-timeronce) — Schedules a creator callback once after a randomized interval from the named timer section.
 - [LLARS_TimerRepeat](#/article/api-llars-timerrepeat) — Repeats a creator callback using a freshly randomized interval after every callback.
@@ -1462,7 +1482,7 @@ See [Which Creator API function should I use?](#/article/creator-api-choose) for
 - [Script authoring recipes](#/article/authoring-recipes)
 - [LLARS_ConfigRead](#/article/api-llars-configread)
 - [LLARS_ConfigWrite](#/article/api-llars-configwrite)
-global-hotkeysGlobal HotkeysInput & TargetingManage installation-wide actions and avoid collisions.config-hotkeys,run-controlsOpen **Settings → Global Hotkeys** to review the LLARS-wide bindings. A shared hotkey may differ from a per-script action hotkey stored in that script's Config.ini.
+global-hotkeysGlobal HotkeysInput & TargetingManage shared actions for this Windows user and avoid collisions.config-hotkeys,run-controls,shared-configOpen **Settings → Global Hotkeys** to review the shared bindings for this Windows user. Save changes through the dialog; no root configuration file is needed. A shared hotkey may differ from a per-script action hotkey stored in that script's Config.ini.
 
 Changes to global hotkeys take effect when affected scripts restart, as the Settings page explains. Avoid combinations already reserved by the client, Windows or another app. Verify the configured Exit key is accessible before a run.
 
@@ -1513,29 +1533,44 @@ The offline Help Center requires both its reader and article library. If Setting
 - [Install and launch LLARS](#/article/installation)
 - [Files and folders: project map](#/article/files-folders)
 - [Backup Config + Notes and restore](#/article/backup-restore)
-backup-restoreBackup Config + Notes and restoreMaintenanceProtect your local settings, personal notes and user scripts.personal-data,verify-files**Settings → Backup Config + Notes** opens the supported backup workflow. The `Backup` folder provides separate config backup/restore tools and user file/note snapshot scripts.
+backup-restoreBackup Config + Notes and restoreMaintenanceProtect your local settings, personal notes and user scripts.personal-data,verify-files,local-storage-migration,insights-history,tools-overview**Settings → Backup Config + Notes** opens the supported backup workflow. The `Backup` folder provides separate config backup/restore tools and user file/note snapshot scripts.
 
 ## Before updating or replacing LLARS
-1. Back up shared configuration, per-script settings and personal notes using the included tools.
-2. The snapshot includes registered Creator projects, managed imports, custom headers and `User Files/Tools & Apps.ini`. External tool files are not copied; back up unregistered projects and external files separately.
+1. Back up shared configuration, per-script settings, Local AppData preferences, personal notes and Script Insights history using the included tools.
+2. The snapshot includes registered Creator projects, managed imports, custom headers and the Local My Tools registry (stored at the legacy relative path `User Files/Tools & Apps.ini` inside the snapshot’s outer User Files folder). External tool files are not copied; back up unregistered projects and external files separately.
 3. Extract new releases to a clean folder when files were removed or renamed.
 4. Restore only the intended user-managed data, then verify files and reopen representative scripts/tools.
 
-**Do not** assume copying only `LLARS Config.ini` preserves every personal script or tool registration. See [Personal data map](#/article/personal-data).
+The latest successful snapshot is `Backup/Config Backup`; up to two older snapshots are retained. It contains the three preference INIs under its portable AppData folder, personal notes and a separate checksummed Script Insights History folder. Caches and migration archives are not part of the regular snapshot. Restoring history merges missing records and preserves differing records without deleting newer sessions. Restore replaces saved preference INIs and included script-local Config.ini values explicitly; notes and registered user files are restored only if missing or identical. A different existing user file is a conflict, not permission to overwrite it. The saved My Tools registry is staged in the installation and merged on next Launcher startup. Older snapshots without AppData still restore the shared and script configuration. Explicit restoration imports old shared settings into Local AppData; automatic upgrade preserves existing Local values. Close other LLARS processes before restoring.
+
+For a separate extraction, copy the entire latest snapshot to the new installation’s Backup/Config Backup folder before using its restore tool. Keep a separate backup of the old installation. Older snapshots may not contain history or tool registrations; use [Import history](#/article/insights-history) and [migration recovery](#/article/local-storage-migration) for anything not included. Verify results before removing the original.
+
+**Do not** assume copying only `Preferences.ini` preserves personal settings, scripts or tool registrations. See [Personal data map](#/article/personal-data).
 
 ## Continue exploring
 - [Where your data is stored](#/article/personal-data)
 - [Verify LLARS Files and repair a release](#/article/verify-files)
-personal-dataWhere your data is storedMaintenanceUnderstand local files, Tool registrations and optional network interactions.security,backup-restoreLLARS is designed around locally stored user files and configuration. External tools are **references** to on-disk items, not copied application packages.
+personal-dataWhere your data is storedMaintenanceUnderstand local files, Tool registrations and optional network interactions.security,backup-restore,local-storage-migration,shared-config,insights-historyLLARS is designed around locally stored user files and configuration. External tools are **references** to on-disk items, not copied application packages.
 
 | Data | Usual location / owner |
 |---|---|
-| Shared configuration | Root `LLARS Config.ini` |
+| Shared hotkeys, logout, random sleep and movement | `%LOCALAPPDATA%\LLARS\Preferences.ini` |
+| GUI preferences (including Developer Mode layout), input and targeting | `%LOCALAPPDATA%\LLARS\Preferences.ini` |
+| Help Center bookmarks and reading | `%LOCALAPPDATA%\LLARS\HelpCenter.ini` |
+| Developer mouse path options | `%LOCALAPPDATA%\LLARS\DeveloperMousePath.ini` |
+| Personal Notes | `%LOCALAPPDATA%\LLARS\Personal Notes` |
+| Artwork and update caches | `%LOCALAPPDATA%\LLARS\Cache` |
+| Script Insights history | `%LOCALAPPDATA%\LLARS\Script Insights History` |
 | Per-script setup | Script-specific `Config.ini` |
-| Registered tools | `User Files/Tools & Apps.ini` |
+| Registered tools | `%LOCALAPPDATA%\LLARS\Tools & Apps.ini` |
 | Official scripts/instructions | Bundled `Scripts` and `Documentation/Script Instructions` |
 | Personal/imported script data | User-managed script/project and registry paths |
-| Backup utilities | `Backup/` |
+| Migration archives and conflicts | `%LOCALAPPDATA%\LLARS\Migrated Configs`, `Migrated Tools`, `Migration Conflicts` (if needed) |
+| Backup utilities and snapshots | Installation `Backup/` (not the live AppData directory) |
+
+Press Win+R and enter `%LOCALAPPDATA%\LLARS` to open the one live LLARS data folder (normally AppData\Local\LLARS). LLARS does not create new data in Roaming (%APPDATA%\LLARS) or AppData\LocalLow. Recognized older Roaming LLARS files (HelpCenter.ini, DeveloperMousePath.ini and Personal Notes) migrate to Local automatically; conflicting preference or note files are preserved in `Migration Conflicts`. Unknown files are left untouched. Only empty legacy directories are removed. Existing installations also migrate history and tool shortcuts. For older separate installation folders, use Script Insights > Import history before deleting the old folder. My Tools uses absolute link paths; relink moved external files as needed.
+
+The shared Local data belongs to the current Windows account, not to a particular extracted release. Per-script Setup values, registered Creator projects and imports still require the installation backup workflow. A backup snapshot subfolder called AppData is a portable copy, not the live Windows folder. Follow [Upgrade, migrate and recover Local AppData](#/article/local-storage-migration) before removing an older installation.
 
 An optional GitHub import, release page or Discord link can use the internet after you choose it. Reading bundled Help articles requires no account, network connection or online search.
 
@@ -1544,7 +1579,7 @@ Review the exact export/backup operation before sharing data. See [Security](#/a
 ## Continue exploring
 - [Security, privacy and imported code](#/article/security)
 - [Backup Config + Notes and restore](#/article/backup-restore)
-files-foldersFiles and folders: project mapMaintenanceKnow the purpose of each main directory and file.verify-files,architecture| Path | Purpose |
+files-foldersFiles and folders: project mapMaintenanceKnow the purpose of each main directory and file.verify-files,architecture,personal-data,local-storage-migration| Path | Purpose |
 |---|---|
 | `LLARS Launcher.ahk` | Main Launcher entry point |
 | `Core/` | Shared runtime, GUI, input, target, API and package modules |
@@ -1558,6 +1593,8 @@ Review the exact export/backup operation before sharing data. See [Security](#/a
 | `Core/LLARS_HelpCenter.ahk` and `Core/LLARS_HelpArticles.dat` | Native offline Help window and searchable article data |
 | `VERSION` | Active LLARS release version |
 | `Core/LLARS_RequiredFiles.manifest` | Required-file completeness inventory |
+
+Shared preferences and session history are outside this tree in `%LOCALAPPDATA%\LLARS`. See the [personal data map](#/article/personal-data) and [upgrade guide](#/article/local-storage-migration).
 
 Do not move a single Core file away from the project root or rename installed folder relationships to silence a missing-include error. See [Verify files](#/article/verify-files).
 
@@ -1603,6 +1640,8 @@ For each API function, the [reference index](#/article/api-index) links to a dec
 - [Creator API: complete function index](#/article/api-index)
 - [Files and folders: project map](#/article/files-folders)
 developer-diagnosticsDeveloper Mode, diagnostics and troubleshooting evidenceAdvanced ReferenceUse structured diagnostics without bypassing gameplay safety.troubleshooting,api-indexDeveloper Mode helps investigate configuration failures, input readiness and runtime conditions. For example, Creator API errors can record an Error entry through `LLARS_DiagnosticRecord` instead of failing silently; blocked input may yield a Warning with a reason.
+
+The Full Mode / Lightweight selection is saved in `%LOCALAPPDATA%\LLARS\Preferences.ini` when toggled and restored on the next script launch.
 
 ## Visible mouse-path diagnostic
 When Developer Mode opens, recorded mouse paths are shown by default. Select **Mouse Paths** in either the full or lightweight Developer Mode window to customize the overlay. A path is shown as a line only, without a destination circle. Choose **Heat gradient** (default: blue through cyan, green and yellow to warm red), **Cool gradient**, **Purple to gold**, **Custom gradient**, or **Solid color**. The preview runs from oldest to newest retained path. For a custom gradient, enter both hex colors (#RRGGBB) or use the Windows pickers; Solid uses the first color. Width is 1 to 16 pixels. Click **Apply** to recolor the retained paths. **Reset Defaults** restores Heat gradient, four-pixel width, recording enabled and a 50-path rolling history. The appearance and rolling-history preferences are saved per Windows user; the overlay starts enabled when Developer Mode opens but can be switched off for the current session.
@@ -1663,7 +1702,7 @@ Two introductory demonstrations deliberately use current bundled source: [Anti-A
 ## Continue exploring
 - [Choose the correct script and variant](#/article/choose-script)
 - [Script Setup and Check Setup](#/article/setup-workflow)
-faqCommon questionsReference DeskQuick answers with links to fuller explanations.installation,personal-data,safety,github-import,welcome,tools-troubleshooting,security,first-run**Does LLARS require internet?** Normal bundled scripts, Launcher and Help can work offline. GitHub import/update, release links and Discord require a connection. [Network features](#/article/github-import).
+faqCommon questionsReference DeskQuick answers with links to fuller explanations.installation,personal-data,safety,github-import,welcome,tools-troubleshooting,security,first-run,local-storage-migration,run-settings**Does LLARS require internet?** Normal bundled scripts, Launcher and Help can work offline. GitHub import/update, release links and Discord require a connection. [Network features](#/article/github-import).
 
 **Can I use AutoHotkey v2?** No. Use v1.1.37.02. [Installation](#/article/installation).
 
@@ -1675,7 +1714,11 @@ Two introductory demonstrations deliberately use current bundled source: [Anti-A
 
 **Does Check Setup guarantee success?** No; the game view can change after configuration. [First run](#/article/first-run).
 
-**Where are my data stored?** See [Personal files](#/article/personal-data).
+**Where are my data stored?** Shared data is in `%LOCALAPPDATA%\LLARS` (Windows Local, not Roaming or LocalLow). See [Personal files](#/article/personal-data).
+
+**Do I need LLARS Config.ini?** No. Set shared hotkeys, targeting, logout, random sleep and other options through Launcher Settings. See [Run Settings](#/article/run-settings).
+
+**How do I keep data when upgrading?** Shared Local data is reused across releases; older separate installations need backup/restore and possibly history import. See [Local data migration](#/article/local-storage-migration).
 
 **Why does Anti-AFK look idle?** Its installed default `[AFK]` timer is 252,000–294,000 ms, and the first movement is scheduled rather than immediate. Confirm your actual saved values and the current run duration before diagnosing input. [Anti-AFK walkthrough](#/article/example-antiafk).
 
@@ -1690,7 +1733,7 @@ Two introductory demonstrations deliberately use current bundled source: [Anti-A
 - [Where your data is stored](#/article/personal-data)
 - [Automation safety and user responsibility](#/article/safety)
 - [Import scripts from GitHub](#/article/github-import)
-quick-indexI want to...Reference DeskChoose a task and jump straight to the right article.faq,troubleshooting,welcome,installation,verify-files,first-run,choose-script,official-guides,config-coordinates,config-colors,input-settings,window-targeting,tools-overview,creator-studio,api-index,github-import,github-updates,backup-restore| Task | Help topic |
+quick-indexI want to...Reference DeskChoose a task and jump straight to the right article.faq,troubleshooting,welcome,installation,verify-files,first-run,choose-script,official-guides,config-coordinates,config-colors,input-settings,window-targeting,tools-overview,creator-studio,api-index,github-import,github-updates,backup-restore,run-settings,local-storage-migration,personal-data,insights-history| Task | Help topic |
 |---|---|
 | Understand LLARS | [Welcome](#/article/welcome) |
 | Install or repair | [Installation](#/article/installation) · [Verify files](#/article/verify-files) |
@@ -1704,6 +1747,9 @@ Two introductory demonstrations deliberately use current bundled source: [Anti-A
 | Create a script | [Creator Studio](#/article/creator-studio) · [API index](#/article/api-index) |
 | Import from GitHub | [GitHub import](#/article/github-import) |
 | Review update conflicts | [GitHub updates](#/article/github-updates) |
+| Change shared logout/random sleep | [Run Settings](#/article/run-settings) |
+| Reopen a completed run | [Script Insights history](#/article/insights-history) |
+| Find Local AppData or migrate a release | [Data map](#/article/personal-data) · [Upgrade and migration](#/article/local-storage-migration) |
 | Backup settings | [Backup & restore](#/article/backup-restore) |
 | Diagnose a problem | [Troubleshooting](#/article/troubleshooting) |
 
@@ -1722,7 +1768,7 @@ See [Which Creator API function should I use?](#/article/creator-api-choose) for
 - [Troubleshooting home](#/article/troubleshooting)
 - [Welcome to LLARS](#/article/welcome)
 - [Install and launch LLARS](#/article/installation)
-shared-config-fieldsShared Config.ini: shipped field indexReference DeskExact sections and defaults from the bundled root LLARS Config.ini.ini default hotkey targeting headers random sleepconfig-reference,global-hotkeys,settings-map,launcher-preferences,header-appearance,reset-preferencesThis table shows the **shipped defaults**, not personal saved values. Settings can change these; never overwrite your own settings to troubleshoot.
+shared-config-fieldsShared settings: default field indexReference DeskDefault shared sections initialized in Local AppData.ini default hotkey targeting headers random sleepconfig-reference,global-hotkeys,settings-map,launcher-preferences,header-appearance,reset-preferencesThis table shows the **shipped defaults**, not personal saved values. Settings can change these; never overwrite your own settings to troubleshoot.
 
 ## Start
 
@@ -1779,69 +1825,9 @@ See [Which Creator API function should I use?](#/article/creator-api-choose) for
 | `type` | `hotkey` |
 | `hotkey` | `+^d` |
 
-## Developer Mode GUI POS
+## GUI-managed preferences
 
-| Key | Shipped default |
-|---|---|
-| `guix` | `0` |
-| `guiy` | `0` |
-
-## GUI POS
-
-| Key | Shipped default |
-|---|---|
-| `guix` | `0` |
-| `guiy` | `0` |
-
-## Input Backend
-
-| Key | Shipped default |
-|---|---|
-| `mode` | `ahi` |
-
-## Launcher
-
-| Key | Shipped default |
-|---|---|
-| `window_x` | *(blank; configure when required)* |
-| `window_y` | *(blank; configure when required)* |
-| `favorites` | *(blank; configure when required)* |
-| `recent` | *(blank; configure when required)* |
-| `startup_page` | `Home` |
-| `last_page` | `Home` |
-| `remember_filters` | `0` |
-| `remember_position` | `1` |
-| `always_on_top` | `1` |
-| `confirm_exit` | `0` |
-| `library_category` | `All Categories` |
-| `library_difficulty` | `All Difficulties` |
-| `library_family` | `All Types` |
-| `tools_type` | `All Types` |
-| `reader_delta` | `0` |
-| `list_delta` | `0` |
-
-The `reader_delta` value adjusts reading text in points. The `list_delta` values -1, 0 and 1 select 9, 10 and 12 pt respectively. Saved filters are used only when filter memory is enabled. Use the Launcher Preferences and Appearance Settings dialogs to change these values.
-
-## GUI Header
-
-| Key | Shipped default |
-|---|---|
-| `last_variant` | `1` |
-| `mode` | `sequential` |
-
-## LLARS
-
-| Key | Shipped default |
-|---|---|
-| `config_schema` | `2` |
-
-## Targeting
-
-| Key | Shipped default |
-|---|---|
-| `Mode` | `RuneScape` |
-| `Executable` | *(blank; configure when required)* |
-
+All shared sections (including GUI positions, Input Backend, Launcher, GUI Header, Appearance, Targeting, movement profiles and Script Insights preferences) are stored in `%LOCALAPPDATA%\LLARS\Preferences.ini`. Use their corresponding settings tools instead of manually editing the file.
 
 For type validation see [Configuration Reference](#/article/config-reference) and [Global Hotkeys](#/article/global-hotkeys).
 
@@ -1875,7 +1861,7 @@ For type validation see [Configuration Reference](#/article/config-reference) an
 | `LLARS Launcher.ahk` | Could not open the Script Generator. | [Troubleshoot](#/article/troubleshooting) |
 | `LLARS Launcher.ahk` | Only registered imported scripts can be edited here. | [Troubleshoot](#/article/troubleshooting) |
 | `LLARS Launcher.ahk` | The imported script is no longer registered. | [Troubleshoot](#/article/troubleshooting) |
-| `LLARS Launcher.ahk` | Details saved but Favorites/Recent could not be saved. Check LLARS Config.ini permissions. | [Troubleshoot](#/article/troubleshooting) |
+| `LLARS Launcher.ahk` | Details saved but Favorites/Recent could not be saved. Check Local AppData preferences permissions. | [Troubleshoot](#/article/troubleshooting) |
 | `LLARS Launcher.ahk` | Details were saved but the Library could not refresh. Restart LLARS. | [Troubleshoot](#/article/troubleshooting) |
 | `LLARS Launcher.ahk` | The registration was removed but the Library could not refresh. Restart LLARS. | [Troubleshoot](#/article/troubleshooting) |
 | `LLARS Launcher.ahk` | The Creator script's instruction path is not safe to edit. | [Troubleshoot](#/article/troubleshooting) |
@@ -2005,7 +1991,7 @@ For type validation see [Configuration Reference](#/article/config-reference) an
 | `Core/LLARS_HelpCenter.ahk` | The native Help Center article library is missing or invalid. /  / Run Verify LLARS Files to check this installation. | [Troubleshoot](#/article/troubleshooting) |
 | `Core/LLARS_HelpCenter.ahk` | This Help topic is missing from the installed article library. Try Verify LLARS Files in Settings. | [Troubleshoot](#/article/troubleshooting) |
 | `Core/LLARS_InputSettingsUI.ahk` | Standard input explicitly selected. AHI will not be used. Every automation run will require confirmation. /  / Return here to re-enable AHI. | [Troubleshoot](#/article/troubleshooting) |
-| `Core/LLARS_InputSettingsUI.ahk` | Standard mode was NOT enabled because its confirmation could not be saved. Check that LLARS Config.ini is writable. | [Troubleshoot](#/article/troubleshooting) |
+| `Core/LLARS_InputSettingsUI.ahk` | Standard mode was NOT enabled because its confirmation could not be saved. Check write access to Local AppData preferences. | [Troubleshoot](#/article/troubleshooting) |
 | `Core/LLARS_InputSettingsUI.ahk` | AutoHotInterception (AHI) is enabled and both input routes are ready. | [Troubleshoot](#/article/troubleshooting) |
 | `Core/LLARS_InputSettingsUI.ahk` | AHI could not establish both the mouse and keyboard routes. /  / LLARS will BLOCK automation rather than silently use Standard AutoHotkey. /  / Select Test AHI for details. If the driver is installed but inactive, restart Windows, then reopen Input Settings. | [Troubleshoot](#/article/troubleshooting) |
 | `Core/LLARS_InputSettingsUI.ahk` | The AHI / Interception driver is not currently installed. | [Troubleshoot](#/article/troubleshooting) |
@@ -2014,14 +2000,14 @@ For type validation see [Configuration Reference](#/article/config-reference) an
 | `Core/LLARS_Labels.ahk` | Clear all saved Hotkeys, Coordinates, and Colors? /  / Offsets, timers, options, ranges, and all other settings will remain unchanged. | [Troubleshoot](#/article/troubleshooting) |
 | `Core/LLARS_Labels.ahk` | No saved Hotkeys, Coordinates, or Colors could be reset. | [Troubleshoot](#/article/troubleshooting) |
 | `Core/LLARS_Labels.ahk` | Configuration backup complete. /  / Latest snapshot: Backup\Config Backup / Previous successful snapshots: Config Backup 1 and Config Backup 2. | [Troubleshoot](#/article/troubleshooting) |
-| `Core/LLARS_Labels.ahk` | Restore the latest LLARS configuration backup now? /  / Source: Backup\Config Backup /  / This overwrites the current shared LLARS Config.ini and any script-local Config.ini files present in that snapshot. Two previous successful snapshots are retained as Config Backup 1 and C… | [Troubleshoot](#/article/troubleshooting) |
+| `Core/LLARS_Labels.ahk` | Restore the latest LLARS configuration backup now? /  / Source: Backup\Config Backup /  / This overwrites current shared settings, saved Local AppData preferences, and script-local Config.ini files present in that snapshot. Two previous successful snapshots are retained as Config Backup 1 and C… | [Troubleshoot](#/article/troubleshooting) |
 | `Core/LLARS_Labels.ahk` | Configuration restored successfully. /  / LLARS will reload now so the restored settings take effect. | [Troubleshoot](#/article/troubleshooting) |
 | `Core/LLARS_Labels.ahk` | A sanitized LLARS support report was copied to your clipboard. /  / It includes current run/config/input health plus recent framework actions and AHI diagnostics. /  / Saved at: / Logs\LLARS-Support.txt | [Troubleshoot](#/article/troubleshooting) |
 | `Core/LLARS_Labels.ahk` | LLARS could not create the support report. | [Troubleshoot](#/article/troubleshooting) |
 | `Core/LLARS_Labels.ahk` | Support diagnostics are not available in this LLARS build. | [Troubleshoot](#/article/troubleshooting) |
-| `Core/LLARS_LauncherGlobalHotkeysUI.ahk` | The shared LLARS Config.ini file is missing. Check Verify LLARS Files. | [Troubleshoot](#/article/troubleshooting) |
+| `Core/LLARS_LauncherGlobalHotkeysUI.ahk` | Shared settings are unavailable. Reopen Launcher. | [Troubleshoot](#/article/troubleshooting) |
 | `Core/LLARS_LauncherGlobalHotkeysUI.ahk` | Choose a valid key combination before saving. | [Troubleshoot](#/article/troubleshooting) |
-| `Core/LLARS_LauncherGlobalHotkeysUI.ahk` | Cannot save LLARS Config.ini. Check write permissions. | [Troubleshoot](#/article/troubleshooting) |
+| `Core/LLARS_LauncherGlobalHotkeysUI.ahk` | Cannot save shared settings. Check Local AppData write permissions. | [Troubleshoot](#/article/troubleshooting) |
 | `Core/LLARS_LauncherUI.ahk` | The saved notes could not be opened. No files were changed. | [Troubleshoot](#/article/troubleshooting) |
 | `Core/LLARS_LauncherUI.ahk` | Notes are limited to 16000 characters per script. Shorten the text and save again. | [Troubleshoot](#/article/troubleshooting) |
 | `Core/LLARS_LauncherUI.ahk` | Remove the saved personal notes for this script? The script and original instructions will not change. | [Troubleshoot](#/article/troubleshooting) |
@@ -2039,7 +2025,7 @@ For type validation see [Configuration Reference](#/article/config-reference) an
 | `Core/LLARS_Targeting.ahk` | Stop the current run before changing window targeting. | [Troubleshoot](#/article/focus-troubleshooting) |
 | `Core/LLARS_Targeting.ahk` | Choose exactly one window-targeting mode before saving. | [Troubleshoot](#/article/focus-troubleshooting) |
 | `Core/LLARS_Targeting.ahk` | Enter one executable filename (e.g. notepad.exe). Do not enter a path or window title. | [Troubleshoot](#/article/focus-troubleshooting) |
-| `Core/LLARS_Targeting.ahk` | The shared LLARS Config.ini could not be updated. Check installation folder permissions; the previous setting was kept. | [Troubleshoot](#/article/focus-troubleshooting) |
+| `Core/LLARS_Targeting.ahk` | Local AppData preferences could not be updated. Check write permissions; the previous setting was kept. | [Troubleshoot](#/article/focus-troubleshooting) |
 | `Core/LLARS_TimerSetup.ahk` | Enter non-negative whole numbers for both timer values. | [Troubleshoot](#/article/troubleshooting) |
 | `Core/LLARS_TimerSetup.ahk` | Minimum cannot be greater than maximum. | [Troubleshoot](#/article/troubleshooting) |
 | `Core/LLARS_TimerSetup.ahk` | Could not update the timer minimum. Check file permissions. | [Troubleshoot](#/article/troubleshooting) |
@@ -2071,7 +2057,7 @@ For type validation see [Configuration Reference](#/article/config-reference) an
 first-run-validationFirst-run acceptance checklistStart HereVerify your installation, target, setup, input and emergency stop before a real run.installation,setup-workflow,run-controls,first-run-problem-tree,startup-troubleshooting,focus-troubleshooting,ahi-troubleshooting## Stage A: Installation is complete
 - You opened the extracted **LLARS Launcher.ahk** under AutoHotkey **v1.1.37.02**.
 - The installed `VERSION` reports the release you intend to use.
-- Core modules, official scripts, shared configuration and vendor dependencies remain together in the extracted directory.
+- Core modules, official scripts and vendor dependencies remain together in the extracted directory.
 - **Verify LLARS Files** does not report missing required bundled files. It verifies file presence/integrity, not whether an external game client or driver can actually operate.
 
 ## Stage B: You understand the routine
@@ -2142,11 +2128,11 @@ Use the shared targeting and configuration APIs. Avoid assuming that a successfu
 - [Window Targeting and focus](#/article/window-targeting)
 - [Official script instruction directory](#/article/official-guides)
 - [Creator API: complete function index](#/article/api-index)
-installation-layoutInstall folders, updates and safe extractionMaintenanceUnderstand why LLARS is a complete folder, not a single stand-alone AHK file.installation,files-folders,verify-files,backup-restore,personal-data## Why the folder tree matters
-`LLARS Launcher.ahk` depends on modules under **Core**, visual assets under **Assets**, bundled scripts and guides under **Scripts** and **Documentation**, defaults under the two configuration locations, and the appropriate vendor components. Copying only the Launcher script or a single `.ahk` file to another computer is not an LLARS [installation](#/article/installation).
+installation-layoutInstall folders, updates and safe extractionMaintenanceUnderstand why LLARS is a complete folder, not a single stand-alone AHK file.installation,files-folders,verify-files,backup-restore,personal-data,local-storage-migration## Why the folder tree matters
+`LLARS Launcher.ahk` depends on modules under **Core**, visual assets under **Assets**, bundled scripts and guides under **Scripts** and **Documentation**, activity-specific Config.ini files, and the appropriate vendor components. Copying only the Launcher script or a single `.ahk` file to another computer is not an LLARS [installation](#/article/installation).
 
 ## Upgrading safely
-Extract a new release into a fresh folder first. Compare your personal settings, imports and notes before migrating them. An in-place overwrite may leave **removed or renamed** files from earlier versions and can make diagnostic results misleading. Use the project's supported backup and restore tools rather than moving unknown runtime files around by hand.
+Extract a new release into a fresh folder first. Shared Local AppData values already migrated by LLARS follow the Windows user. Restore script-local configuration, personal/imported projects and other installation-specific files from a backup. If coming from an older separate extraction, follow [Local data migration](#/article/local-storage-migration) and import any older session records before deleting the original. An in-place overwrite may leave **removed or renamed** files from earlier versions and can make diagnostic results misleading. Use the project's supported backup and restore tools rather than moving unknown runtime files around by hand.
 
 ## Keep personal content separate from system files
 Imported scripts, Creator projects, notes and Tool registrations have their own storage workflows. Read [Personal data](#/article/personal-data) and [Backup/restore](#/article/backup-restore) before changing folders. Back up user edits before replacing an installation.
@@ -2313,8 +2299,10 @@ Use the authoritative API catalog for supported signatures and return contracts.
 - [Edit Scripts and maintain personal projects](#/article/edit-scripts)
 - [Framework ownership and bootstrap](#/article/creator-framework)
 - [Creator API: complete function index](#/article/api-index)
-tool-registry-integrityTools registry: identity, persistence and selectionTools & AppsUnderstand what LLARS saves and why filtered rows must map back to the right file.tools-overview,tools-add,tools-edit,tools-sort,tools-troubleshooting## A registration is a reference
+tool-registry-integrityTools registry: identity, persistence and selectionTools & AppsUnderstand what LLARS saves and why filtered rows must map back to the right file.tools-overview,tools-add,tools-edit,tools-sort,tools-troubleshooting,local-storage-migration## A registration is a reference
 Adding a Tool stores its registered name, external file path and optional Overview/Instructions in the local [Tools & Apps](#/article/tools-overview) registry. It does **not** install the program, copy the file into LLARS, or launch the file automatically. Renaming or moving the external file may leave a stale reference.
+
+The registry is shared by LLARS versions under the same Windows user. It supports up to 100 registrations. If an old registry cannot be merged within that limit, LLARS preserves the original; review your registrations and backup before retrying. Concurrent changes are checked before saving, so reopen the editor after a stale-save warning.
 
 ## ListView mapping
 The My Tools list can be filtered and sorted, so the first **visible** row is not necessarily the first **saved** registry item. The Launcher maintains a separate visible-row-to-registry-index map. This protects Edit, Open Folder, Copy File Path and Open Tool / File from acting on the wrong tool after sorting.
@@ -2869,7 +2857,7 @@ LLARS_Sleep("Action Delay")
 - [Creator API: complete function index](#/article/api-index)
 - [Script authoring recipes](#/article/authoring-recipes)
 - [Framework ownership and bootstrap](#/article/creator-framework)
-api-llars-randomsleepLLARS_RandomSleepCreator APIRuns the optional shared Random Sleep configured in LLARS Config.ini.Timing Creator Public Random Sleepapi-index,authoring-recipes,creator-framework**LLARS_RandomSleep** is a creator public function in the **Timing** API group. Runs the optional shared Random Sleep configured in LLARS Config.ini.
+api-llars-randomsleepLLARS_RandomSleepCreator APIRuns the optional shared Random Sleep configured in shared settings.Timing Creator Public Random Sleepapi-index,authoring-recipes,creator-framework**LLARS_RandomSleep** is a creator public function in the **Timing** API group. Runs the optional shared Random Sleep configured in shared settings.
 
 ## Exact installed signature
 ```ahk
@@ -8847,7 +8835,7 @@ Use `LLARS_SetStatus` for a status row; `LLARS_LogEvent`, `LLARS_Warn`, `LLARS_E
 - [Complete function signatures](#/article/api-index)
 - [Annotated RunCount callback](#/article/example-creator-runcount)
 - [Typed config and runtime mapping](#/article/example-config-runtime)
-- [Visual probes and uncertain states](#/article/creator-visual-probes)script-insightsScript InsightsRunning ScriptsUnderstand the completion summary and reopen the most recent session.completion,endmsg,results,statistics,loops,session,prime,main,average,spreadrun-controls,launcher-tour,insights-measurements,insights-historyScript Insights opens automatically once when a shared run-count, timed or until-done session finishes normally. Local history starts on unless you already turned it off. It uses LLARS's current theme and records measurements from the shared runtime. 
+- [Visual probes and uncertain states](#/article/creator-visual-probes)script-insightsScript InsightsRunning ScriptsUnderstand the completion summary and reopen the most recent session.completion,endmsg,results,statistics,loops,session,prime,main,average,spreadrun-controls,launcher-tour,insights-measurements,insights-history,personal-data,local-storage-migrationScript Insights opens automatically once when a shared run-count, timed or until-done session finishes normally. Local history starts on unless you already turned it off. It uses LLARS's current theme and records measurements from the shared runtime. 
 
 ## When a run finishes
 - Check the outcome, warnings and errors first. Completed means LLARS reached its finish routine. Check the game separately to confirm the result.
@@ -8885,7 +8873,7 @@ After closing the script, open Launcher > Settings > Script Insights. Double-cli
 From an idle script, open Information and choose Script Insights. The latest finalized session in that running AutoHotkey process is available without enabling history. If a safeguard or Creator callback ends a session, the existing error or safety dialog takes precedence; review the diagnosis first, then open the summary if the script remains open.
 
 ## Local-only and compatibility
-The latest 100 records are kept locally by default. Change the limit or turn history off through Launcher > Settings > Script Insights. Closing or reloading the script discards the in-memory summary, but saved records remain until deleted or pruned. Third-party or older scripts that implement their own start or completion logic may bypass the shared measurements or continue to show their existing message. An interrupted or force-terminated process may not provide a summary. 
+All completed session records are kept in Local AppData by default unless you have saved a different retention limit. Change the limit or turn history off through Launcher > Settings > Script Insights. Closing or reloading the script discards the in-memory summary, but saved records remain until deleted or pruned. Third-party or older scripts that implement their own start or completion logic may bypass the shared measurements or continue to show their existing message. An interrupted or force-terminated process may not provide a summary. 
 
 See [Understanding the measurements](#/article/insights-measurements).
 
@@ -8916,7 +8904,7 @@ Random Sleep shows Off when disabled at the start of a run. In that case the exp
 Script-specific counters report what the script recorded. A click or deposit action counter is not confirmation that the external application accepted it.
 
 ## Warnings and errors
-Framework warning and error counts are recorded from the session's diagnostic counters. Zero recorded warnings does not guarantee that a script operated correctly. If LLARS interrupts a run, review its original diagnostic or safety message. N/A means the measurement is not available or not applicable.insights-historyLocal session history and comparisonRunning ScriptsSave your first run, read a loop chart and compare two sessions.history,insights,session,retention,export,csv,jsonscript-insights,insights-measurements,launcher-tourOpen Launcher > Settings > Script Insights. History starts on and keeps the latest 100 local records. Turn history off stops future saves and preserves existing files. An explicit setting is respected. Select a run to see how many matching runs finished under the current filters. Average loop time uses compatible completed runs weighted by their analyzed loop counts. Close Insights, launch a supported script and let it finish. Review the summary, close the script and reopen Launcher > Settings > Script Insights. The six-loop example is illustrative and never becomes a record.
+Framework warning and error counts are recorded from the session's diagnostic counters. Zero recorded warnings does not guarantee that a script operated correctly. If LLARS interrupts a run, review its original diagnostic or safety message. N/A means the measurement is not available or not applicable.insights-historyLocal session history and comparisonRunning ScriptsSave your first run, read a loop chart and compare two sessions.history,insights,session,retention,export,csv,jsonscript-insights,insights-measurements,launcher-tour,local-storage-migration,backup-restoreOpen Launcher > Settings > Script Insights. History starts on by default and retains all records unless you set another limit. Turn history off stops future saves and preserves existing files. An explicit setting is respected. Select a run to see how many matching runs finished under the current filters. Average loop time uses compatible completed runs weighted by their analyzed loop counts. Close Insights, launch a supported script and let it finish. Review the summary, close the script and reopen Launcher > Settings > Script Insights. The six-loop example is illustrative and never becomes a record.
 
 Select a row to see the outcome and timing. Double-click it or choose Open run to reopen the report. To compare sessions, Ctrl-click two matching rows. Both lines use the same scale and loop numbers. A high point on the chart means one loop took longer. Check pauses and warnings before assuming the script slowed down. Timed scripts can have measurements without loop samples. If nothing appears, check that history was on before the run, clear the search and choose All outcomes. History stores finalized sessions, including supported interruptions, errors and user-requested exits. It does not recover sessions lost in a process crash.
 
@@ -8924,11 +8912,11 @@ Older sessions have no Prime marker. If the script used Prime, open the record a
 
 For new runs, CSV and JSON include primeMS, timedLoops and timingBasis. The cycles field counts all completed loops. The samples, cycleMS, minCycle and maxCycle fields refer to the timed loops. JSON uses schema 3. The pauseSamples array contains the pause duration in milliseconds for each original sample, and primePauseMS is the pause duration for a separately measured Prime. Older paused records without per-loop pause data can only show elapsed loop times. Older records with zero total pause time can safely use all views. The first sample represents loop #2 when primeMS is present.
 
-The records live in the Script Insights History folder in this LLARS installation. They contain session measurements, the script title and installation-relative variant path, timestamps, sampled loop durations and known numeric counters, not absolute paths, screenshots, coordinates, input logs or account details. Each installation has its own preference and history. No network transfer occurs.
+The records live in %LOCALAPPDATA%\LLARS\Script Insights History, outside the installation. They contain session measurements, the script title and installation-relative variant path, timestamps, sampled loop durations and known numeric counters, not absolute paths, screenshots, coordinates, input logs or account details. All LLARS 2.4.14 and later installations for the same Windows user share history and preferences. Opening an upgraded installation migrates its existing history automatically; records are copied and checked before originals are removed. If you extract a new release into a different directory, use Import history in Script Insights and select the old installation or its history folder. This copies records without deleting originals or replacing existing records. Keep your old installation until the import is verified. No network transfer occurs.
 
-Choose Keep last (25, 50, 100 or 200) and Save limit. Be careful, reducing retention can delete older records. Turning history off stops new records, not access to retained records. Filter by script title or date characters and outcome. Select one session to inspect it; Ctrl-click two matching script variants, execution types and timing bases to see a comparison. For a shortcut, select a session and choose Compare with older to pair it with the next matching run in the filtered list. The history timing selector starts at Uninterrupted only. Choose Active time to subtract recorded pauses, or Elapsed time to include them. Comparisons use the selected common basis; older paused records without per-loop timing fall back to Elapsed time and are labeled accordingly. Open a run for all three timing choices. A is the older row and B the newer one. For example, a change of +500 ms in average loop time means the newer loops averaged half a second longer. Compare similar setups and check the completed loop counts. The comparison displays B minus A, in milliseconds for time fields; the graph plots recorded loop duration against loop number. Counts and time differences describe recorded sessions, not game-side outcomes.
+Choose Retain (25, 50, 100, 200, 500, 1000 or All) and Save limit. All is the default for users without a saved limit; existing choices are retained. Limits apply across versions. Saving a lower limit applies retention immediately; importing history does not prune it, but the next saved run applies the selected limit. Be careful, reducing retention can delete older records. Turning history off stops new records, not access to retained records. Filter by script title or date characters and outcome. Select one session to inspect it; Ctrl-click two matching script variants, execution types and timing bases to see a comparison. For a shortcut, select a session and choose Compare with older to pair it with the next matching run in the filtered list. The history timing selector starts at Uninterrupted only. Choose Active time to subtract recorded pauses, or Elapsed time to include them. Comparisons use the selected common basis; older paused records without per-loop timing fall back to Elapsed time and are labeled accordingly. Open a run for all three timing choices. A is the older row and B the newer one. For example, a change of +500 ms in average loop time means the newer loops averaged half a second longer. Compare similar setups and check the completed loop counts. The comparison displays B minus A, in milliseconds for time fields; the graph plots recorded loop duration against loop number. Counts and time differences describe recorded sessions, not game-side outcomes.
 
-Export selected records as CSV or JSON to a new file. These files are copies, not part of the retention system. Delete selected or Clear history removes the corresponding local history files after confirmation. Invalid records are skipped; use Open folder to inspect the directory.creator-flow-visualizerScript Flow VisualizerCreator StudioTrace decisions and repeats, inspect a step and return to its source.creator,flow,visualizer,branch,repeat,graphcreator-flow-simulator,launcher-tourIn the guided Creator Builder, choose Flow View under your steps or Flow Visualizer in Check & Save. The tool reads a snapshot of the current structured sequence. Flow map opens first.
+Export selected records as CSV or JSON to a new file. These files are copies, not part of the retention system. Delete selected or Clear history removes the corresponding local history files after confirmation. These actions apply to the shared Local history for the current Windows user, not just this installation. Invalid records are skipped; use Open folder to inspect the directory. See [Upgrade, migrate and recover Local AppData](#/article/local-storage-migration) and [Backup and restore](#/article/backup-restore) before moving or deleting records.creator-flow-visualizerScript Flow VisualizerCreator StudioTrace decisions and repeats, inspect a step and return to its source.creator,flow,visualizer,branch,repeat,graphcreator-flow-simulator,launcher-tourIn the guided Creator Builder, choose Flow View under your steps or Flow Visualizer in Check & Save. The tool reads a snapshot of the current structured sequence. Flow map opens first.
 
 ## Follow a step
 Read from Start downward. Select a step to see its setup and where it leads. Side lines show jumps, including returns to a repeat. Scroll over the map or use Up and Down. The plus and minus buttons change row spacing. Fit packs more steps into view. Find next searches the draft. Show step in Creator takes you to the selected action. After editing, use Refresh draft to rebuild the map and clear the simulation. Text run order opens a written outline.
@@ -9054,4 +9042,44 @@ In Multiple Applications mode, [LLARS_SwitchApplication](#/article/api-llars-swi
 ## Continue exploring
 - [Choosing the right Creator API](#/article/creator-api-choose)
 - [Developer Mode and troubleshooting evidence](#/article/developer-diagnostics)
-- [Complete API index](#/article/api-index)
+- [Complete API index](#/article/api-index)run-settingsRun Settings: logout and optional random sleepConfigurationConfigure shared optional behavior without editing an INI.logout,random sleep,run settings,rectangle,capture,seconds,hotkeys,restore,local appdatashared-config,config-timing,window-targeting,run-controls,backup-restoreOpen **Launcher → Settings → Run Settings**. Changes apply to supported scripts started after saving. Both features start off unless previously enabled; changing the fields alone does not enable a feature.
+
+## Logout after timed runs
+1. Set the correct [Window Targeting](#/article/window-targeting) mode first. Open the intended logout menu manually.
+2. Choose **Capture logout rectangle**. Follow the prompt, focus the target window, hover one corner and press Enter. Hover the opposite corner in the same window and press Enter again. The capture times out or cancels with Escape; LLARS sends no input during capture.
+3. Check the four client-relative coordinates. Left must be no greater than Right, and Top no greater than Bottom. You can type non-negative whole numbers instead of capturing. A single point is represented by equal corners.
+4. Tick **Enable logout after a timed run completes**, then **Save run settings**. The shared logout routine uses its existing Escape-menu behavior; no separate logout hotkey is required.
+
+The option applies at normal timed completion when supported, not every run-count completion or unexpected exit. Recheck the menu and coordinates if the client is resized or its interface changes. Disabling logout retains its saved rectangle.
+
+## Optional Random Sleep
+Tick **Enable optional random sleep**. Set a whole-number chance from 0 to 100 percent, then a non-negative minimum and maximum duration in seconds (up to three decimal places). Minimum must not exceed maximum. The upper limit is 2,147,483.647 seconds per value. A 3% chance and 30–285 seconds are the supplied defaults; a 0% chance never sleeps and 100% sleeps at every applicable Random Sleep call. Only scripts that call the shared Random Sleep function use this option. Normal activity delays remain in each script's Setup and may use milliseconds.
+
+## Saving and restoring
+**Restore defaults** resets the draft (both options off); **Cancel** discards edits. **Save run settings** writes shared values to `%LOCALAPPDATA%\LLARS\Preferences.ini`. Restart open scripts to use updated settings. **Restore backup...** is broader than resetting this dialog: it restores the latest configuration/notes snapshot, including its script-local values, and reopens Launcher. Read [Backup & restore](#/article/backup-restore) before choosing this action.
+
+- [Shared configuration](#/article/shared-config)
+- [Waits, random sleeps and timer fields](#/article/config-timing)
+- [Start, Pause, Resume and Exit](#/article/run-controls)local-storage-migrationUpgrade, migrate and recover Local AppDataMaintenanceKeep shared data across releases and recover older installation files safely.appdata,local,roaming,locallow,migration,upgrade,missing settings,preferences,archives,history,tools,backuppersonal-data,shared-config,backup-restore,insights-history,tools-troubleshooting,installation-layoutLLARS 2.4.14 and later use one live Windows-user data folder: **`%LOCALAPPDATA%\LLARS`** (AppData\Local\LLARS). Press Win+R, enter that path and press Enter. Do not create a second live folder under Roaming or LocalLow.
+
+## Before switching versions
+- Close other Launcher windows and running scripts. Back up the old installation and use its supported backup tools.
+- Extract the complete new release into its own folder. Per-script Setup values, custom scripts and imported projects remain tied to their installation or user-managed folders; restore them separately.
+- Shared settings, Help Center data, notes, movement preferences, saved session history and registered tools already migrated into Local are available to a newer extraction under the same Windows account.
+
+## First upgrade from an older version
+Opening an upgraded installation imports missing shared sections from its old `LLARS Config.ini`; existing Local values win. The exact old INI is archived in `Migrated Configs` in Local. Recognized legacy Roaming files (HelpCenter.ini, DeveloperMousePath.ini and Personal Notes) are moved to Local; conflicting copies are kept in `Migration Conflicts`. Unknown Roaming files are left alone. No new live preferences are written to Roaming. LocalLow is unused.
+
+The same installation's old `Script Insights History` folder is migrated by copying and verifying records before removing the source. Identical records are deduplicated and distinct records with matching names are preserved under numbered names. Unrecognized or failed files remain at the source. My Tools imports the installation's old `User Files\Tools & Apps.ini`, preserves Local registrations and archives the old registry under `Migrated Tools` after successful merge.
+
+## A separate extraction from an older release
+LLARS cannot discover all old installation folders automatically. Keep the original installation. Restore its latest configuration/notes snapshot using the new release's Backup tools; a legacy shared INI backup imports into Local. Open **Settings → Script Insights → Import history** and select the old installation or its history folder if records are still there. This copies rather than moves records. A restored tool registry is merged on the next Launcher startup. Relink any external tool files that moved.
+
+## If data appears missing
+Check that you are using the same Windows user, that Local AppData is writable, and that the old installation/backup still exists. Confirm the exact path rather than relying on the version's project folder. Review the migrated archives without modifying them. History filters, disabled recording and retention can also explain missing entries; see [Script Insights history](#/article/insights-history). If a migration reports an error, preserve both copies, close other LLARS processes and correct the access/conflict problem before retrying. Do not delete the Local folder or copy archived INIs over current preferences as a first step.
+
+Local AppData keeps data through normal LLARS version replacement; it is not a backup against Windows account removal, disk failure, deliberate deletion or migration to a different computer. Copy the supported backup snapshot to a separate location.
+
+- [Where your data is stored](#/article/personal-data)
+- [Backup Config + Notes and restore](#/article/backup-restore)
+- [Install folders, updates and safe extraction](#/article/installation-layout)

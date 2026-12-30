@@ -16,17 +16,6 @@ set "failed=0"
 if /I "%~1"=="--auto" set "automatic=1"
 
 rem Never rotate a known-good snapshot until a complete new snapshot exists.
-if not exist "%llarsRoot%\LLARS Config.ini" (
-    set "failed=1"
-    if "%automatic%"=="0" echo Missing shared config: "%llarsRoot%\LLARS Config.ini"
-    goto :finish
-)
-for %%S in ("%llarsRoot%\LLARS Config.ini") do if %%~zS LEQ 0 (
-    set "failed=1"
-    if "%automatic%"=="0" echo Shared config is empty: "%llarsRoot%\LLARS Config.ini"
-    goto :finish
-)
-
 if exist "%staging%" rmdir /S /Q "%staging%" >nul 2>&1
 mkdir "%staging%" >nul 2>&1
 if errorlevel 1 set "failed=1"
@@ -35,15 +24,6 @@ if errorlevel 1 set "failed=1"
 if exist "%sourceMES%" (
     mkdir "%destinationMES%" >nul 2>&1
     if errorlevel 1 set "failed=1"
-)
-
-if "%failed%"=="0" (
-    copy /Y "%llarsRoot%\LLARS Config.ini" "%staging%\LLARS Config.ini" >nul
-    if errorlevel 1 (
-        set "failed=1"
-    ) else if "%automatic%"=="0" (
-        echo Staged shared config: "%llarsRoot%\LLARS Config.ini"
-    )
 )
 
 if "%failed%"=="0" (
@@ -100,7 +80,7 @@ if "%failed%"=="0" (
 )
 
 if "%failed%"=="0" (
-    rem Stage per-user Personal Notes from APPDATA before promoting the new backup.
+    rem Stage per-user preferences, Personal Notes and Script Insights history from Local AppData before promoting the new backup.
     powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0Personal Notes Snapshot.ps1" -Mode Stage -Snapshot "%staging%" >nul
     if errorlevel 1 set "failed=1"
 )

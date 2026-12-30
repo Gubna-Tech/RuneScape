@@ -185,9 +185,8 @@ LLARS_InsightsBaseline(s,root)
 {
     if (s.outcome!="Completed" || s.variant="" || !LLARS_HistoryConfig(root).enabled)
         return ""
-    for _,old in LLARS_HistoryRead(root,bad)
-        if (old.outcome="Completed" && old.variant=s.variant && old.family=s.family && old.scriptType=s.scriptType && LLARS_SameTiming(s,old) && old.ended<=s.started)
-            return old
+    for _,old in LLARS_HistoryRead(root,bad,s)
+        return old
     return ""
 }
 

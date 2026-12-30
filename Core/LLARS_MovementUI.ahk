@@ -317,8 +317,7 @@ LLARS_LabOpen()
     global LabR1, LabR2, LabR3, LabR4, LabR5, LabR6, LabR7, LabR8, LabR9, LabR10, LabR11, LabR12, LabR13, LabR14, LabR15
     global StudioOvershoot, StudioDefaultNote
     Critical
-    LLARS_Lab := {file:A_ScriptDir . "\LLARS Config.ini", kept:[],focus:0,seed:12345, fields:LLARS_MotionFields(), busy:true, wide:false}
-    LLARS_ConfigEnsureSectionSpacing(LLARS_Lab.file)
+    LLARS_Lab := {file:LLARS_PreferencesFile(), kept:[],focus:0,seed:12345, fields:LLARS_MotionFields(), busy:true, wide:false}
     body := Max(6,Round(1152/A_ScreenDPI))
     small := Max(6,Round(1056/A_ScreenDPI))
     Gui, Motion:New, +Owner1 +OwnDialogs +AlwaysOnTop -DPIScale +HwndstudioHwnd, LLARS - Movement Studio
@@ -725,7 +724,7 @@ LLARS_LabWrite(section, key, raw)
     file := LLARS_Lab.file
     if (FileExist(file) && LLARS_ConfigWriteFile(file,section,key,raw) && LLARS_ConfigReadFile(file,section,key,"ERROR")=raw)
         return true
-    LLARS_LabNote("Save failed. Check write access to LLARS Config.ini.")
+    LLARS_LabNote("Save failed. Check write access to shared settings.")
     return false
 }
 
@@ -2056,7 +2055,7 @@ LLARS_StudioSave()
         return
     LLARS_StudioList(name)
     if !IsObject(LLARS_StudioFind(name))
-        return LLARS_LabNote("Could not reload this test from LLARS Config.ini. Check the configuration file.")
+        return LLARS_LabNote("Could not reload this test from shared settings. Check the configuration file.")
     if (lab.kept.Length()>=4)
         return LLARS_LabNote("Saved " . name . ". Choose it under Saved tests to include it in the comparison.")
     copy := lab.live.Clone()

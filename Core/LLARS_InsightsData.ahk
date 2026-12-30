@@ -1,11 +1,11 @@
 ﻿LLARS_HistoryConfig(root)
 {
-    cfg := root . "\LLARS Config.ini"
+    cfg := LLARS_PreferencesFile()
     enabled := LLARS_ConfigReadFile(cfg,"Script Insights","History","true") = "true"
-    limit := LLARS_ConfigReadFile(cfg,"Script Insights","Retention","100")
-    if !(limit=25 || limit=50 || limit=100 || limit=200)
-        limit := 100
-    return {enabled:enabled,limit:limit+0,folder:root . "\Script Insights History",config:cfg}
+    limit := LLARS_ConfigReadFile(cfg,"Script Insights","Retention","All")
+    if !(limit="All" || limit=25 || limit=50 || limit=100 || limit=200 || limit=500 || limit=1000)
+        limit := "All"
+    return {enabled:enabled,limit:limit,folder:LLARS_StorageHistoryFolder(),config:cfg}
 }
 
 LLARS_HistoryFields()
@@ -244,28 +244,43 @@ LLARS_HistoryDecode(line)
 
 LLARS_HistoryNames(folder)
 {
+    if (folder = "" || LLARS_StorageReparse(folder))
+        return []
     names := ""
     Loop, Files, % folder . "\session-*.tsv", F
     {
-        if RegExMatch(A_LoopFileName,"^session-\d{14}-\d+-\d+-\d+\.tsv$")
+        if LLARS_StorageHistoryName(A_LoopFileName) && !LLARS_StorageReparse(A_LoopFileFullPath)
             names .= A_LoopFileName . "`n"
     }
     Sort, names, R
-    return StrSplit(RTrim(names,"`n"),"`n")
+    return names = "" ? [] : StrSplit(RTrim(names,"`n"),"`n")
 }
 
 LLARS_HistoryPrune(settings)
 {
-    ok := true
-    for i,name in LLARS_HistoryNames(settings.folder)
+    if (settings.limit = "All")
+        return true
+    if (settings.folder = "" || LLARS_StorageReparse(settings.folder))
+        return false
+    lock := LLARS_StorageLock()
+    if (!lock)
+        return false
+    try
     {
-        if (i<=settings.limit || name="")
-            continue
-        FileDelete, % settings.folder . "\" . name
-        if ErrorLevel
-            ok := false
+        ok := true
+        for i,name in LLARS_HistoryNames(settings.folder)
+        {
+            if (i<=settings.limit || name="")
+                continue
+            if !LLARS_StorageDeleteTemp(settings.folder . "\" . name)
+                ok := false
+        }
+        return ok
     }
-    return ok
+    finally
+    {
+        LLARS_StorageUnlock(lock)
+    }
 }
 
 LLARS_HistorySave(root,s)
@@ -278,17 +293,39 @@ LLARS_HistorySave(root,s)
     line := LLARS_HistoryEncode(s)
     if !IsObject(LLARS_HistoryDecode(line))
         return "failed"
-    FileCreateDir, % settings.folder
+    if (settings.folder = "" || LLARS_StorageReparse(settings.folder) || !LLARS_StorageEnsureDirectory(settings.folder))
+        return "failed"
     name := "session-" . s.ended . "-" . DllCall("GetCurrentProcessId","UInt") . "-" . A_TickCount . "-" . s.id . ".tsv"
     dest := settings.folder . "\" . name
-    if !LLARS_WriteTextAtomic(dest,line)
+    previousCritical := A_IsCritical
+    Critical, On
+    lock := LLARS_StorageLock()
+    if (!lock)
+    {
+        Critical, %previousCritical%
         return "failed"
-    return LLARS_HistoryPrune(settings) ? "saved" : "prune_failed"
+    }
+    try
+    {
+        settings := LLARS_HistoryConfig(root)
+        if !settings.enabled
+            return "off"
+        if !LLARS_WriteTextAtomic(dest,line)
+            return "failed"
+        return LLARS_HistoryPrune(settings) ? "saved" : "prune_failed"
+    }
+    finally
+    {
+        LLARS_StorageUnlock(lock)
+        Critical, %previousCritical%
+    }
 }
 
-LLARS_HistoryRead(root,ByRef rejected)
+LLARS_HistoryRead(root,ByRef rejected,match := "")
 {
     settings := LLARS_HistoryConfig(root), list := [], rejected := 0
+    if (settings.folder = "" || LLARS_StorageReparse(settings.folder))
+        return list
     for _,name in LLARS_HistoryNames(settings.folder)
     {
         if (name="")
@@ -307,9 +344,12 @@ LLARS_HistoryRead(root,ByRef rejected)
             rejected++
             continue
         }
+        if IsObject(match) && !(s.outcome="Completed" && s.variant=match.variant && s.family=match.family
+            && s.scriptType=match.scriptType && LLARS_SameTiming(match,s) && s.ended<=match.started)
+            continue
         s.file := name
         list.Push(s)
-        if (list.Length()>=200)
+        if IsObject(match)
             break
     }
     return list

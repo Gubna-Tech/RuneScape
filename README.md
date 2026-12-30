@@ -116,7 +116,7 @@ Open **Create a Script** in the Launcher to access Creator Studio and build rout
 
 Always follow the instructions for the exact script variant you select. Standard banking and Menu Entry Swapper (MES) variants may require different preset configurations.
 
-LLARS stores settings in the shared `LLARS Config.ini` and script-local `Config.ini` files. Use the setup editors first; open **Setup > Script Config** or **Config Settings** for advanced settings or troubleshooting only. Back up your configuration before editing files manually.
+Manage shared hotkeys, logout, random sleep and other preferences through **Launcher > Settings**. LLARS saves shared settings in Local AppData; activity-specific `Config.ini` files remain with each script. Use the Setup editors and back up your configuration before making changes.
 
 ### Configuration Backup & Restore
 

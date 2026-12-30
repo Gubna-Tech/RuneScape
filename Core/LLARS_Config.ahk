@@ -1,4 +1,612 @@
-﻿; ================================================================
+﻿
+; GUI preferences are per Windows user, independent of the installation directory.
+LLARS_StorageRoot()
+{
+    static folder := ""
+    if (folder != "")
+        return folder
+    EnvGet, base, LOCALAPPDATA
+    if (base = "")
+    {
+        VarSetCapacity(buffer, 520, 0)
+        if DllCall("shell32\SHGetFolderPathW", "Ptr", 0, "Int", 0x1C, "Ptr", 0, "UInt", 0, "Ptr", &buffer, "Int")
+            return ""
+        base := StrGet(&buffer, "UTF-16")
+    }
+    if (base = "")
+        return ""
+    candidate := RTrim(base, "\/") . "\LLARS"
+    if !LLARS_StorageEnsureDirectory(candidate) || LLARS_StorageReparse(candidate)
+        return ""
+    folder := candidate
+    return folder
+}
+
+LLARS_PreferencesFile()
+{
+    root := LLARS_StorageRoot()
+    return root = "" ? "" : root . "\Preferences.ini"
+}
+
+LLARS_IsPreferenceSection(path, section)
+{
+    return path != "" && RegExMatch(path, "i)(^|[\\/])Preferences\.ini$") && path = LLARS_PreferencesFile()
+}
+
+LLARS_StorageLock()
+{
+    handle := DllCall("CreateMutexW", "Ptr", 0, "Int", 0, "WStr", "Local\LLARS-Preferences-v1", "Ptr")
+    if (!handle)
+        return 0
+    result := DllCall("WaitForSingleObject", "Ptr", handle, "UInt", 5000, "UInt")
+    if (result = 0 || result = 0x80)
+        return handle
+    DllCall("CloseHandle", "Ptr", handle)
+    return 0
+}
+
+LLARS_StorageUnlock(handle)
+{
+    DllCall("ReleaseMutex", "Ptr", handle)
+    DllCall("CloseHandle", "Ptr", handle)
+}
+
+LLARS_StorageStageName(path)
+{
+    static serial := 0
+    serial++
+    return path . ".llars-" . DllCall("GetCurrentProcessId", "UInt") . "-" . A_TickCount . "-" . serial . ".tmp"
+}
+
+LLARS_StorageEnsureDirectory(path)
+{
+    if (path = "")
+        return false
+    if InStr(FileExist(path), "D")
+        return true
+    try
+    {
+        FileCreateDir, %path%
+    }
+    catch e
+    {
+        return !!InStr(FileExist(path), "D")
+    }
+    return !!InStr(FileExist(path), "D")
+}
+
+; A committed rename consumes its source. Cleanup must be harmless if that
+; source is absent, and must never replace a transaction's return value.
+LLARS_StorageDeleteTemp(path)
+{
+    if (path = "" || !FileExist(path))
+        return true
+    return !!DllCall("kernel32\DeleteFileW", "WStr", path, "Int") || !FileExist(path)
+}
+
+LLARS_StorageRemoveEmptyDirectory(path)
+{
+    if (path = "" || !FileExist(path))
+        return true
+    return !!DllCall("kernel32\RemoveDirectoryW", "WStr", path, "Int") || !FileExist(path)
+}
+
+LLARS_StorageReplace(stage, path)
+{
+    DllCall("WritePrivateProfileStringW", "Ptr", 0, "Ptr", 0, "Ptr", 0, "WStr", stage)
+    ok := !!DllCall("MoveFileExW", "WStr", stage, "WStr", path, "UInt", 0x9, "Int")
+    if (ok)
+        DllCall("WritePrivateProfileStringW", "Ptr", 0, "Ptr", 0, "Ptr", 0, "WStr", path)
+    return ok
+}
+
+LLARS_PreferencesStage(path, stage)
+{
+    if FileExist(path)
+    {
+        FileCopy, %path%, %stage%, 0
+        return !ErrorLevel
+    }
+    return LLARS_WriteTextAtomic(stage, "[LLARS]" . Chr(13) . Chr(10) . "config_schema=2" . Chr(13) . Chr(10), "UTF-16")
+}
+
+LLARS_PreferencesCommit(changes, ByRef error := "")
+{
+    previousCritical := A_IsCritical
+    Critical, On
+    lock := LLARS_StorageLock()
+    if (!lock)
+    {
+        Critical, %previousCritical%
+        error := "LLARS preferences are busy. Try again."
+        return false
+    }
+    stage := ""
+    ok := false
+    try
+    {
+        path := LLARS_PreferencesFile()
+        if (path = "" || LLARS_StorageReparse(path))
+            return false
+        stage := LLARS_StorageStageName(path)
+        if !LLARS_PreferencesStage(path, stage)
+            return false
+        marker := "__LLARS_PREF_MISSING__"
+        for _, item in changes
+        {
+            if (Trim(item.Section) = "" || RegExMatch(item.Section, "[`r`n\[\]]") || RegExMatch(item.Key, "[`r`n=]") || (!item.Delete && item.Key = ""))
+                return false
+            if (item.Delete)
+            {
+                if (item.Key = "")
+                {
+                    if !LLARS_ConfigSectionExistsFile(stage, item.Section)
+                        continue
+                    IniDelete, %stage%, % item.Section
+                    if LLARS_ConfigSectionExistsFile(stage, item.Section)
+                        return false
+                }
+                else
+                {
+                    IniRead, actual, %stage%, % item.Section, % item.Key, %marker%
+                    if (actual = marker)
+                        continue
+                    IniDelete, %stage%, % item.Section, % item.Key
+                    IniRead, actual, %stage%, % item.Section, % item.Key, %marker%
+                    if (actual != marker)
+                        return false
+                }
+            }
+            else
+            {
+                IniWrite, % item.Value, %stage%, % item.Section, % item.Key
+                if ErrorLevel
+                    return false
+                IniRead, actual, %stage%, % item.Section, % item.Key, %marker%
+                if (actual != item.Value)
+                    return false
+            }
+        }
+        ok := LLARS_StorageReplace(stage, path)
+        if (ok)
+            LLARS_ConfigInvalidateSnapshot(path)
+        return ok
+    }
+    catch e
+    {
+        return false
+    }
+    finally
+    {
+        LLARS_StorageDeleteTemp(stage)
+        LLARS_StorageUnlock(lock)
+        Critical, %previousCritical%
+        error := ok ? "" : "Settings could not be saved in Local AppData. Existing preferences were kept."
+    }
+}
+
+LLARS_StorageReparse(path)
+{
+    attrs := DllCall("GetFileAttributesW", "WStr", path, "UInt")
+    return attrs != 0xFFFFFFFF && (attrs & 0x400)
+}
+
+; Never replace an existing Local file with an older Roaming copy.
+LLARS_StorageMoveLegacy(source, destination, conflict)
+{
+    if !FileExist(source)
+        return true
+    if LLARS_StorageReparse(source)
+        return false
+    if InStr(FileExist(source), "D")
+    {
+        if FileExist(destination) && (!InStr(FileExist(destination), "D") || LLARS_StorageReparse(destination))
+            return false
+        if !LLARS_StorageEnsureDirectory(destination)
+            return false
+        Loop, Files, % source . "\*", FD
+            if !LLARS_StorageMoveLegacy(A_LoopFileFullPath, destination . "\" . A_LoopFileName, conflict . "\" . A_LoopFileName)
+                return false
+        return LLARS_StorageRemoveEmptyDirectory(source)
+    }
+    if FileExist(destination)
+        destination := conflict
+    SplitPath, destination,, parent
+    if !LLARS_StorageEnsureDirectory(parent) || LLARS_StorageReparse(parent)
+        return false
+    ; COPY_ALLOWED permits a redirected Roaming folder on a different drive.
+    return !!DllCall("kernel32\MoveFileExW", "WStr", source, "WStr", destination, "UInt", 0xA, "Int")
+        && !FileExist(source) && !!FileExist(destination)
+}
+
+LLARS_StorageHistoryFolder()
+{
+    root := LLARS_StorageRoot()
+    return root = "" ? "" : root . "\Script Insights History"
+}
+
+LLARS_StorageHistoryName(name)
+{
+    return StrLen(name) <= 120 && RegExMatch(name, "^session-\d{14}-\d+-\d+-\d+\.tsv$")
+}
+
+LLARS_StorageFinalDirectory(path)
+{
+    handle := DllCall("CreateFileW", "WStr", path, "UInt", 0, "UInt", 7, "Ptr", 0, "UInt", 3, "UInt", 0x02000000, "Ptr", 0, "Ptr")
+    if (!handle || handle = -1)
+        return ""
+    VarSetCapacity(buf, 65536, 0)
+    n := DllCall("GetFinalPathNameByHandleW", "Ptr", handle, "Ptr", &buf, "UInt", 32768, "UInt", 0, "UInt")
+    DllCall("CloseHandle", "Ptr", handle)
+    return n && n < 32768 ? StrGet(&buf, n, "UTF-16") : ""
+}
+
+LLARS_StorageSameHistoryFile(a, b)
+{
+    if (LLARS_StorageReparse(a) || LLARS_StorageReparse(b))
+        return false
+    left := FileOpen(a, "r"), right := FileOpen(b, "r")
+    if (!IsObject(left) || !IsObject(right))
+        return false
+    try
+    {
+        size := left.Length
+        if (size != right.Length || size > 65536)
+            return false
+        left.Pos := 0, right.Pos := 0
+        VarSetCapacity(x, size, 0), VarSetCapacity(y, size, 0)
+        return left.RawRead(x, size) = size && right.RawRead(y, size) = size
+            && DllCall("msvcrt\memcmp", "Ptr", &x, "Ptr", &y, "UPtr", size, "CDecl Int") = 0
+    }
+    finally
+    {
+        left.Close()
+        right.Close()
+    }
+}
+
+LLARS_StorageImportHistory(source, move := false)
+{
+    result := {added:0, matched:0, failed:0}
+    destination := LLARS_StorageHistoryFolder()
+    source := RTrim(source, "\/")
+    if (source = "" || destination = "" || LLARS_StorageReparse(source)
+        || !InStr(FileExist(source), "D") || LLARS_StorageReparse(destination))
+    {
+        result.failed++
+        return result
+    }
+    previousCritical := A_IsCritical
+    Critical, On
+    lock := LLARS_StorageLock()
+    if (!lock)
+    {
+        Critical, %previousCritical%
+        result.failed++
+        return result
+    }
+    try
+    {
+        if !LLARS_StorageEnsureDirectory(destination)
+        {
+            result.failed++
+            return result
+        }
+        sourceReal := LLARS_StorageFinalDirectory(source), destReal := LLARS_StorageFinalDirectory(destination)
+        if (sourceReal = "" || destReal = "")
+        {
+            result.failed++
+            return result
+        }
+        if (sourceReal = destReal)
+            return result
+        Loop, Files, % source . "\session-*.tsv", F
+        {
+            name := A_LoopFileName, input := A_LoopFileFullPath
+            if !LLARS_StorageHistoryName(name)
+                continue
+            if (LLARS_StorageReparse(input) || A_LoopFileSize > 65536)
+            {
+                result.failed++
+                continue
+            }
+            target := destination . "\" . name
+            prefix := RegExReplace(name, "-\d+\.tsv$", "")
+            suffix := RegExReplace(name, "^.*-(\d+)\.tsv$", "$1") + 0
+            attempts := 0
+            while FileExist(target)
+            {
+                if LLARS_StorageSameHistoryFile(input, target)
+                    break
+                if (++attempts > 10000 || suffix > 2147483647)
+                    break
+                suffix++
+                target := destination . "\" . prefix . "-" . suffix . ".tsv"
+            }
+            if FileExist(target)
+            {
+                if !LLARS_StorageSameHistoryFile(input, target)
+                {
+                    result.failed++
+                    continue
+                }
+                if (move && !LLARS_StorageDeleteTemp(input))
+                    result.failed++
+                else
+                    result.matched++
+                continue
+            }
+            stage := LLARS_StorageStageName(target)
+            try
+            {
+                if !DllCall("CopyFileW", "WStr", input, "WStr", stage, "Int", 1)
+                    || !LLARS_StorageSameHistoryFile(input, stage)
+                    || !DllCall("MoveFileExW", "WStr", stage, "WStr", target, "UInt", 0x8, "Int")
+                {
+                    result.failed++
+                    continue
+                }
+                result.added++
+                if (move && !LLARS_StorageDeleteTemp(input))
+                    result.failed++
+            }
+            finally
+            {
+                LLARS_StorageDeleteTemp(stage)
+            }
+        }
+        if move
+            LLARS_StorageRemoveEmptyDirectory(source)
+    }
+    catch e
+    {
+        result.failed++
+    }
+    finally
+    {
+        LLARS_StorageUnlock(lock)
+        Critical, %previousCritical%
+    }
+    return result
+}
+
+LLARS_StorageMigrateRoaming(root, old := "")
+{
+    ; A_AppData is the legacy Roaming location; no live files are created there.
+    if (old = "")
+        old := A_AppData . "\LLARS"
+    if (old = root || !FileExist(old))
+        return true
+    if LLARS_StorageReparse(old)
+        return false
+    oldReal := LLARS_StorageFinalDirectory(old), rootReal := LLARS_StorageFinalDirectory(root)
+    if (oldReal = "" || rootReal = "")
+        return false
+    if (oldReal = rootReal)
+        return true
+    conflictRoot := root . "\Migration Conflicts"
+    if LLARS_StorageReparse(conflictRoot)
+        return false
+    conflict := conflictRoot . "\" . A_NowUTC . "-" . DllCall("GetCurrentProcessId", "UInt") . "-" . A_TickCount
+    for _, name in ["HelpCenter.ini", "DeveloperMousePath.ini", "Personal Notes"]
+        if !LLARS_StorageMoveLegacy(old . "\" . name, root . "\" . name, conflict . "\" . name)
+            return false
+    ; Remove only an empty legacy directory; other files are not LLARS-owned by assumption.
+    LLARS_StorageRemoveEmptyDirectory(old)
+    return true
+}
+
+LLARS_SharedDefaults()
+{
+    defaults := []
+    for _, binding in [["Start","F9"],["Information","F10"],["Setup/Pause/Resume","F11"],["Exit","F12"],["Developer Mode","+^d"]]
+    {
+        defaults.Push({Section:binding[1],Key:"type",Value:"hotkey"})
+        defaults.Push({Section:binding[1],Key:"hotkey",Value:binding[2]})
+    }
+    defaults.Push({Section:"Logout",Key:"type",Value:"coordinate"}, {Section:"Logout",Key:"option",Value:"false"})
+    for _, key in ["xmin","xmax","ymin","ymax"]
+        defaults.Push({Section:"Logout",Key:key,Value:""})
+    defaults.Push({Section:"Random Sleep",Key:"option",Value:"false"}, {Section:"Random Sleep",Key:"chance",Value:3}
+        , {Section:"Random Sleep",Key:"min",Value:30000}, {Section:"Random Sleep",Key:"max",Value:285000}
+        , {Section:"Targeting",Key:"Mode",Value:"RuneScape"}, {Section:"Targeting",Key:"Executable",Value:""}
+        , {Section:"LLARS",Key:"config_schema",Value:2})
+    return defaults
+}
+
+LLARS_StorageDefaultsComplete(path)
+{
+    if !FileExist(path)
+        return false
+    for _, item in LLARS_SharedDefaults()
+    {
+        IniRead, value, %path%, % item.Section, % item.Key, __LLARS_PREF_MISSING__
+        if (value = "__LLARS_PREF_MISSING__")
+            return false
+    }
+    return true
+}
+
+LLARS_StorageLegacyRows(path)
+{
+    FileRead, content, %path%
+    if ErrorLevel
+        return ""
+    rows := [], section := ""
+    Loop, Parse, content, `n, `r
+    {
+        line := Trim(StrReplace(A_LoopField, Chr(0xFEFF)))
+        if RegExMatch(line, "^\[([^\]]+)\]$", match)
+        {
+            section := Trim(match1)
+            continue
+        }
+        if (section = "" || line = "" || SubStr(line,1,1) = ";" || SubStr(line,1,1) = "#")
+            continue
+        pos := InStr(line,"=")
+        if (!pos)
+            continue
+        key := Trim(SubStr(line,1,pos-1))
+        if (key = "")
+            continue
+        value := Trim(SubStr(line,pos+1))
+        first := SubStr(value,1,1)
+        if ((first = Chr(34) || first = "'") && SubStr(value,0) = first && StrLen(value) >= 2)
+            value := SubStr(value,2,-1)
+        rows.Push({Section:section,Key:key,Value:value})
+    }
+    return rows
+}
+
+LLARS_StorageMigrateConfig(configPath, path, root)
+{
+    stage := ""
+    try
+    {
+        if (path = "" || root = "" || LLARS_StorageReparse(path))
+            return false
+        legacy := configPath != "" && FileExist(configPath)
+        if (legacy && (LLARS_StorageReparse(configPath) || InStr(FileExist(configPath), "D")))
+            return false
+        for _, source in [path, configPath]
+        {
+            if (source = "" || !FileExist(source))
+                continue
+            IniRead, schema, %source%, LLARS, config_schema, 2
+            if (!RegExMatch(schema, "^\d+$") || schema < 1 || schema > LLARS_ConfigSchemaCurrent())
+                return false
+        }
+        IniRead, activeSchema, %path%, LLARS, config_schema, 0
+        if (!legacy && activeSchema = 2 && LLARS_StorageDefaultsComplete(path))
+            return true
+        stage := LLARS_StorageStageName(path)
+        if !LLARS_PreferencesStage(path, stage)
+            return false
+        marker := "__LLARS_PREF_MISSING__"
+        if (legacy)
+        {
+            rows := LLARS_StorageLegacyRows(configPath)
+            if (!IsObject(rows) || !rows.Length())
+                return false
+            for _, row in rows
+            {
+                section := row.Section, key := row.Key, value := row.Value
+                if (section = "LLARS" && key = "config_schema" && (!RegExMatch(value,"^\d+$") || value < 1 || value > LLARS_ConfigSchemaCurrent()))
+                    return false
+                dest := section = "Script Selector" ? "Launcher" : LLARS_ConfigCanonicalHotkeySection(section)
+                if (section = "Color/Coordinate/Hotkey Hotkey")
+                    dest := "Setup/Pause/Resume"
+                else if (section = "Developer Mode Hotkey")
+                    dest := "Developer Mode"
+                keepGroup := (dest = "Input Backend" || dest = "Targeting" || dest = "Logout" || dest = "Random Sleep")
+                    && LLARS_ConfigSectionExistsFile(path, dest)
+                IniRead, existing, %stage%, %dest%, %key%, %marker%
+                if (existing != marker || keepGroup)
+                    continue
+                IniWrite, %value%, %stage%, %dest%, %key%
+                if ErrorLevel
+                    return false
+                IniRead, verified, %stage%, %dest%, %key%, %marker%
+                if (verified != value)
+                    return false
+            }
+        }
+        IniRead, pointX, %stage%, Logout, x, %marker%
+        IniRead, pointY, %stage%, Logout, y, %marker%
+        if (pointX != marker && pointY != marker && RegExMatch(pointX,"^-?\d+$") && RegExMatch(pointY,"^-?\d+$"))
+        {
+            for _, pair in [["xmin",pointX],["xmax",pointX],["ymin",pointY],["ymax",pointY]]
+            {
+                IniWrite, % pair[2], %stage%, Logout, % pair[1]
+                if ErrorLevel
+                    return false
+            }
+            IniDelete, %stage%, Logout, x
+            IniDelete, %stage%, Logout, y
+        }
+        for _, item in LLARS_SharedDefaults()
+        {
+            IniRead, value, %stage%, % item.Section, % item.Key, %marker%
+            if (value != marker)
+                continue
+            IniWrite, % item.Value, %stage%, % item.Section, % item.Key
+            if ErrorLevel
+                return false
+            IniRead, value, %stage%, % item.Section, % item.Key, %marker%
+            if (value != item.Value)
+                return false
+        }
+        IniWrite, 2, %stage%, LLARS, config_schema
+        if ErrorLevel
+            return false
+        if !LLARS_ConfigHasCurrentHotkeyLayout(stage)
+            return false
+        if !LLARS_StorageReplace(stage, path)
+            return false
+        LLARS_ConfigInvalidateSnapshot(path)
+        if (legacy)
+        {
+            archiveDir := root . "\Migrated Configs"
+            if !LLARS_StorageEnsureDirectory(archiveDir) || LLARS_StorageReparse(archiveDir)
+                return false
+            archive := archiveDir . "\LLARS Config " . A_NowUTC . "-" . DllCall("GetCurrentProcessId","UInt") . "-" . A_TickCount . ".ini"
+            if !DllCall("MoveFileExW", "WStr", configPath, "WStr", archive, "UInt", 0xA, "Int")
+                return false
+            if FileExist(configPath) || !FileExist(archive)
+                return false
+        }
+        return true
+    }
+    catch e
+    {
+        return false
+    }
+    finally
+    {
+        LLARS_StorageDeleteTemp(stage)
+    }
+}
+
+LLARS_StorageInitialize(configPath, oldRoaming := "")
+{
+    imported := ""
+    previousCritical := A_IsCritical
+    Critical, On
+    lock := LLARS_StorageLock()
+    if (!lock)
+    {
+        Critical, %previousCritical%
+        return false
+    }
+    try
+    {
+        root := LLARS_StorageRoot()
+        path := LLARS_PreferencesFile()
+        if !(root != "" && path != "" && LLARS_StorageMigrateRoaming(root, oldRoaming)
+            && LLARS_StorageMigrateConfig(configPath, path, root))
+            return false
+        SplitPath, configPath,, install
+        legacyHistory := install . "\Script Insights History"
+        if (install != "" && FileExist(legacyHistory))
+        {
+            imported := LLARS_StorageImportHistory(legacyHistory, true)
+        }
+        return true
+    }
+    catch e
+    {
+        return false
+    }
+    finally
+    {
+        LLARS_StorageUnlock(lock)
+        Critical, %previousCritical%
+        if IsObject(imported) && imported.failed
+            MsgBox, 262192, LLARS Storage, Some older Script Insights records could not be migrated. They remain in the installation's Script Insights History folder. Use Script Insights > Import history to retry.
+    }
+}
+
+; ================================================================
 ; |     LLARS CONFIGURATION     -     SHARED CONFIGURATION       |
 ; ================================================================
 ; Central owner for low-level INI access, normalized snapshots, schema
@@ -169,6 +777,8 @@ LLARS_ConfigResolveHotkeySection(configPath, section)
 
 LLARS_ConfigReadFile(configPath, section, key, default := "ERROR")
 {
+    if LLARS_IsPreferenceSection(configPath, section)
+        configPath := LLARS_PreferencesFile()
     if !FileExist(configPath)
         return default
 
@@ -181,6 +791,8 @@ LLARS_ConfigReadFile(configPath, section, key, default := "ERROR")
 
 LLARS_ConfigReadSection(configPath, section, default := "ERROR")
 {
+    if LLARS_IsPreferenceSection(configPath, section)
+        configPath := LLARS_PreferencesFile()
     if !FileExist(configPath)
         return default
 
@@ -223,7 +835,7 @@ LLARS_WriteTextAtomic(path, data, encoding := "UTF-8-RAW", replace := false)
     if (ok)
         ok := !!DllCall("MoveFileExW","WStr",temp,"WStr",path,"UInt",replace ? 0x9 : 0x8,"Int")
     if (!ok)
-        FileDelete, %temp%
+        LLARS_StorageDeleteTemp(temp)
     return ok
 }
 
@@ -233,6 +845,8 @@ LLARS_ConfigWriteFile(configPath, section, key, value)
     key := Trim(key)
     if (configPath = "" || section = "" || key = "")
         return false
+    if LLARS_IsPreferenceSection(configPath, section)
+        return LLARS_PreferencesCommit([{Section:section, Key:key, Value:value}])
 
     section := LLARS_ConfigResolveBankSection(configPath, section)
     section := LLARS_ConfigResolveHotkeySection(configPath, section)
@@ -241,7 +855,6 @@ LLARS_ConfigWriteFile(configPath, section, key, value)
     if ErrorLevel
         return false
 
-    LLARS_ConfigEnsureSectionSpacing(configPath)
     LLARS_ConfigInvalidateSnapshot(configPath)
     return true
 }
@@ -251,6 +864,8 @@ LLARS_ConfigDeleteFile(configPath, section, key := "")
     section := Trim(section)
     if (configPath = "" || section = "")
         return false
+    if LLARS_IsPreferenceSection(configPath, section)
+        return LLARS_PreferencesCommit([{Section:section, Key:key, Delete:true}])
 
     section := LLARS_ConfigResolveBankSection(configPath, section)
     section := LLARS_ConfigResolveHotkeySection(configPath, section)
@@ -262,189 +877,14 @@ LLARS_ConfigDeleteFile(configPath, section, key := "")
     if ErrorLevel
         return false
 
-    LLARS_ConfigEnsureSectionSpacing(configPath)
     LLARS_ConfigInvalidateSnapshot(configPath)
     return true
 }
 
-; Only the shared LLARS Config.ini has this presentation contract.
-; Insert missing blank lines before sections (before an attached comment
-; block, if present). Copy the original bytes, including encoding and all
-; values, rather than serializing the INI or re-encoding user comments.
-LLARS_ConfigEnsureSectionSpacing(configPath)
-{
-    SplitPath, configPath, fileName
-    if (fileName!="LLARS Config.ini" || !FileExist(configPath))
-        return true
-    ; Hold an exclusive read/write handle throughout the formatting pass.
-    ; Do not replace a live INI by renaming over another process's handle.
-    ; If another process owns the file, retry on a subsequent config write.
-    source := FileOpen(configPath,"rw -rwd","CP0")
-    if !IsObject(source)
-        return false
-    length := source.Length
-    if (length<1 || length>4194304)
-    {
-        source.Close()
-        return length<1
-    }
-    source.Pos := 0
-    VarSetCapacity(bytes,length,0)
-    if (source.RawRead(bytes,length)!=length)
-    {
-        source.Close()
-        return false
-    }
-    unit := 1
-    start := 0
-    if (length>=2 && NumGet(bytes,0,"UShort")=0xFEFF)
-    {
-        unit := 2
-        start := 2
-    }
-    else if (length>=3 && NumGet(bytes,0,"UChar")=0xEF && NumGet(bytes,1,"UChar")=0xBB && NumGet(bytes,2,"UChar")=0xBF)
-        start := 3
-    else if (length>=2 && NumGet(bytes,0,"UShort")=0xFFFE)
-    {
-        ; Unsupported UTF-16 big-endian: leave the bytes untouched.
-        source.Close()
-        return false
-    }
-    if (Mod(length-start,unit))
-    {
-        source.Close()
-        return false
-    }
-    inserts := []
-    extra := 0
-    pos := start
-    previous := "blank"
-    seenSection := false
-    commentStart := 0
-    commentSeparated := true
-    kindType := unit=2 ? "UShort" : "UChar"
-    while (pos<length)
-    {
-        lineStart := pos
-        while (pos<length && NumGet(bytes,pos,kindType)!=10)
-            pos += unit
-        lineEnd := pos
-        if (lineEnd>lineStart && NumGet(bytes,lineEnd-unit,kindType)=13)
-            lineEnd -= unit
-        first := lineStart
-        last := lineEnd
-        while (first<last)
-        {
-            ch := NumGet(bytes,first,kindType)
-            if (ch!=32 && ch!=9)
-                break
-            first += unit
-        }
-        while (last>first)
-        {
-            ch := NumGet(bytes,last-unit,kindType)
-            if (ch!=32 && ch!=9)
-                break
-            last -= unit
-        }
-        kind := "data"
-        if (first=last)
-            kind := "blank"
-        else
-        {
-            ch := NumGet(bytes,first,kindType)
-            if (ch=59 || ch=35)
-                kind := "comment"
-            else if (ch=91 && last-first>=3*unit && NumGet(bytes,last-unit,kindType)=93)
-                kind := "section"
-        }
-        if (kind="comment" && previous!="comment")
-        {
-            commentStart := lineStart
-            commentSeparated := previous="blank"
-        }
-        if (kind="section")
-        {
-            if (seenSection && previous!="blank" && !(previous="comment" && commentSeparated))
-            {
-                offset := previous="comment" ? commentStart : lineStart
-                ; Reuse the exact newline bytes preceding this insertion.
-                gap := unit
-                if (offset>=start+2*unit && NumGet(bytes,offset-2*unit,kindType)=13)
-                    gap += unit
-                inserts.Push({offset:offset,bytes:gap})
-                extra += gap
-            }
-            seenSection := true
-        }
-        previous := kind
-        if (pos<length)
-            pos += unit
-    }
-    if (!inserts.Length())
-    {
-        source.Close()
-        return true
-    }
-    VarSetCapacity(result,length+extra,0)
-    cursor := 0
-    dest := 0
-    for _, item in inserts
-    {
-        count := item.offset-cursor
-        if (count)
-            DllCall("kernel32\RtlMoveMemory","Ptr",&result+dest,"Ptr",&bytes+cursor,"UPtr",count)
-        dest += count
-        DllCall("kernel32\RtlMoveMemory","Ptr",&result+dest,"Ptr",&bytes+item.offset-item.bytes,"UPtr",item.bytes)
-        dest += item.bytes
-        cursor := item.offset
-    }
-    if (length>cursor)
-        DllCall("kernel32\RtlMoveMemory","Ptr",&result+dest,"Ptr",&bytes+cursor,"UPtr",length-cursor)
-    ; Keep an exact recovery copy before changing the original. The lock
-    ; prevents a concurrent settings writer from losing its update. A failed
-    ; rewrite is restored before releasing the handle; if restoration fails,
-    ; leave the recovery copy intact rather than discarding the original data.
-    temp := configPath . ".spacing-" . DllCall("kernel32\GetCurrentProcessId","UInt") . "-" . A_TickCount . ".bak"
-    staged := FileOpen(temp,"w","CP0")
-    if !IsObject(staged)
-    {
-        source.Close()
-        return false
-    }
-    written := staged.RawWrite(bytes,length)
-    staged.Pos := written
-    backedUp := (written=length && DllCall("kernel32\FlushFileBuffers","Ptr",staged.__Handle,"Int"))
-    staged.Close()
-    if (!backedUp)
-    {
-        source.Close()
-        FileDelete, %temp%
-        return false
-    }
-    source.Pos := 0
-    written := source.RawWrite(result,length+extra)
-    source.Pos := written
-    ok := (written=length+extra && DllCall("kernel32\FlushFileBuffers","Ptr",source.__Handle,"Int"))
-    restored := false
-    if (!ok)
-    {
-        source.Pos := 0
-        restored := source.RawWrite(bytes,length)=length
-        source.Length := length
-        source.Pos := length
-        restored := restored && source.Length=length && DllCall("kernel32\FlushFileBuffers","Ptr",source.__Handle,"Int")
-    }
-    source.Close()
-    if (ok || restored)
-        FileDelete, %temp%
-    if (ok)
-        DllCall("kernel32\WritePrivateProfileStringW","Ptr",0,"Ptr",0,"Ptr",0,"WStr",configPath,"Int")
-    return !!ok
-}
-
 LLARS_ConfigSectionExistsFile(configPath, section)
 {
+    if LLARS_IsPreferenceSection(configPath, section)
+        configPath := LLARS_PreferencesFile()
     section := LLARS_ConfigCanonicalCoordinateSection(LLARS_ConfigCanonicalHotkeySection(LLARS_ConfigCanonicalBankSection(Trim(section))))
     if (section = "")
         return false
@@ -583,28 +1023,27 @@ LLARS_ConfigSchemaCurrent()
     return 2
 }
 
-; Reads the schema directly from a root LLARS configuration file. Configs that
-; predate config_schema are schema 1 without being rewritten.
+; Older explicit schemas are validated before migration. New files use the current hotkey layout.
 LLARS_GetConfigSchemaFromFile(configPath, ByRef schemaExplicit := false, ByRef errorDetail := "")
 {
     schemaExplicit := false
     errorDetail := ""
     if !FileExist(configPath)
     {
-        errorDetail := "LLARS Config.ini is missing."
+        errorDetail := "Shared settings file is missing."
         return 0
     }
 
     FileGetSize, configSize, %configPath%
     if (ErrorLevel || configSize <= 0)
     {
-        errorDetail := "LLARS Config.ini is empty or unreadable."
+        errorDetail := "Shared settings file is empty or unreadable."
         return 0
     }
 
-    schemaValue := LLARS_ConfigReadFile(configPath, "LLARS", "config_schema", "__LLARS_SCHEMA_MISSING__")
+    IniRead, schemaValue, %configPath%, LLARS, config_schema, __LLARS_SCHEMA_MISSING__
     if (schemaValue = "__LLARS_SCHEMA_MISSING__")
-        return 1
+        return LLARS_ConfigHasCurrentHotkeyLayout(configPath) ? LLARS_ConfigSchemaCurrent() : 1
 
     schemaExplicit := true
     schemaValue := Trim(schemaValue)
@@ -620,13 +1059,7 @@ LLARS_GetConfigSchemaFromFile(configPath, ByRef schemaExplicit := false, ByRef e
 ; Reads the framework-wide configuration schema from the LLARS project root.
 LLARS_GetConfigSchema(root := "", ByRef schemaExplicit := false, ByRef errorDetail := "")
 {
-    global LLARS_ROOT
-
-    if (root = "")
-        root := LLARS_ROOT
-    if (root = "")
-        root := A_ScriptDir
-    return LLARS_GetConfigSchemaFromFile(RTrim(root, "\/") . "\LLARS Config.ini", schemaExplicit, errorDetail)
+    return LLARS_GetConfigSchemaFromFile(LLARS_PreferencesFile(), schemaExplicit, errorDetail)
 }
 
 ; Returns normalized INI section names without relying on the Windows profile API
@@ -811,7 +1244,7 @@ LLARS_ConfigCapabilityScan(configPath, scriptPath := "", disabledOverride := "")
     return caps
 }
 
-; Lightweight root-config validation used before backup/migration/restore.
+; Lightweight shared-settings validation used before backup and restore.
 ; Script-local Config.ini files intentionally do not use this schema contract.
 LLARS_ValidateRootConfigFile(configPath, ByRef schema := 0, ByRef errorDetail := "", expectedSchema := 0)
 {
@@ -833,125 +1266,18 @@ LLARS_ValidateRootConfigFile(configPath, ByRef schema := 0, ByRef errorDetail :=
     sectionList := LLARS_ConfigSectionList(configPath)
     if (ErrorLevel || sectionList = "ERROR" || sectionList = "")
     {
-        errorDetail := "LLARS Config.ini does not contain readable sections."
+        errorDetail := "Shared settings do not contain readable sections."
         return false
     }
 
     sectionEnvelope := "`n" . StrReplace(sectionList, "`r") . "`n"
     if (!InStr(sectionEnvelope, "`nStart`n") || !InStr(sectionEnvelope, "`nExit`n"))
     {
-        errorDetail := "LLARS Config.ini is missing required root configuration sections."
+        errorDetail := "Shared settings are missing required hotkey sections."
         return false
     }
 
     errorDetail := ""
-    return true
-}
-
-; No automatic configuration migration is currently supported. Older root
-; configurations must be replaced by the user after backing up their settings.
-LLARS_ApplyConfigMigrationStep(configPath, fromSchema, toSchema, ByRef errorDetail := "")
-{
-    errorDetail := "No LLARS config migration exists from schema " . fromSchema . " to schema " . toSchema . "."
-    return false
-}
-
-; Transaction-like migration dispatcher. The original config is backed up and a
-; temporary copy is migrated/validated before the live file is replaced.
-LLARS_MigrateConfig(oldSchema, targetSchema, root := "", ByRef errorDetail := "")
-{
-    global LLARS_ROOT
-
-    errorDetail := ""
-    if (root = "")
-        root := LLARS_ROOT
-    if (root = "")
-        root := A_ScriptDir
-    root := RTrim(root, "\/")
-
-    if (oldSchema < 1 || targetSchema < 1 || oldSchema > targetSchema)
-    {
-        errorDetail := "Invalid LLARS config migration range."
-        return false
-    }
-    if (oldSchema = targetSchema)
-        return true
-
-    currentSchema := LLARS_ConfigSchemaCurrent()
-    if (targetSchema > currentSchema)
-    {
-        errorDetail := "The requested migration target is newer than this LLARS build supports."
-        return false
-    }
-
-    configPath := root . "\LLARS Config.ini"
-    sourceSchema := 0
-    sourceError := ""
-    if !LLARS_ValidateRootConfigFile(configPath, sourceSchema, sourceError, oldSchema)
-    {
-        errorDetail := sourceError
-        return false
-    }
-
-    backupError := ""
-    if !LLARS_RunConfigBackup(root, true, backupError)
-    {
-        errorDetail := "Pre-migration backup failed: " . backupError
-        return false
-    }
-
-    tempPath := configPath . ".migration.tmp"
-    rollbackPath := configPath . ".migration.rollback"
-    FileDelete, %tempPath%
-    FileDelete, %rollbackPath%
-    FileCopy, %configPath%, %tempPath%, 1
-    if (ErrorLevel || !FileExist(tempPath))
-    {
-        errorDetail := "Could not create the temporary migration copy."
-        return false
-    }
-
-    schemaCursor := oldSchema
-    while (schemaCursor < targetSchema)
-    {
-        nextSchema := schemaCursor + 1
-        stepError := ""
-        if !LLARS_ApplyConfigMigrationStep(tempPath, schemaCursor, nextSchema, stepError)
-        {
-            FileDelete, %tempPath%
-            errorDetail := stepError
-            return false
-        }
-        schemaCursor := nextSchema
-    }
-
-    migratedSchema := 0
-    migratedError := ""
-    if !LLARS_ValidateRootConfigFile(tempPath, migratedSchema, migratedError, targetSchema)
-    {
-        FileDelete, %tempPath%
-        errorDetail := "Migrated config validation failed: " . migratedError
-        return false
-    }
-
-    FileMove, %configPath%, %rollbackPath%, 1
-    if (ErrorLevel)
-    {
-        FileDelete, %tempPath%
-        errorDetail := "Could not stage the original config for replacement."
-        return false
-    }
-
-    FileMove, %tempPath%, %configPath%, 1
-    if (ErrorLevel)
-    {
-        FileMove, %rollbackPath%, %configPath%, 1
-        FileDelete, %tempPath%
-        errorDetail := "Could not commit the migrated config; the original was restored."
-        return false
-    }
-
-    FileDelete, %rollbackPath%
     return true
 }
 
@@ -982,37 +1308,18 @@ LLARS_ConfigHasCurrentHotkeyLayout(configPath, ByRef errorDetail := "")
 ; Refuse invalid, older, or future shared configuration without changing it.
 LLARS_CheckConfigCompatibility(root := "")
 {
-    currentSchema := LLARS_ConfigSchemaCurrent()
-    explicitSchema := false
-    schemaError := ""
-    configSchema := LLARS_GetConfigSchema(root, explicitSchema, schemaError)
-    if (configSchema < 1)
+    configRoot := root != "" ? root : A_ScriptDir
+    if !LLARS_StorageInitialize(RTrim(configRoot, "\/") . "\LLARS Config.ini")
     {
-        MsgBox, 262192, LLARS Configuration, LLARS could not validate the shared configuration.`n`n%schemaError%`n`nRestore a known-good LLARS Config.ini before continuing.
+        MsgBox, 262192, LLARS Storage, LLARS could not initialize your shared settings in Local AppData. Close other LLARS processes and check write access. A newer or unreadable configuration is not replaced. Any legacy file that could not be moved remains in its original location.
         return false
     }
-
-    if (configSchema > currentSchema)
+    path := LLARS_PreferencesFile()
+    if !LLARS_ValidateRootConfigFile(path, schema, detail, LLARS_ConfigSchemaCurrent()) || !LLARS_ConfigHasCurrentHotkeyLayout(path, detail)
     {
-        MsgBox, 262192, LLARS Configuration, This LLARS Config.ini was created by a newer configuration schema.`n`nConfig schema: %configSchema%`nSupported schema: %currentSchema%`n`nUse the matching/newer LLARS version or restore an older configuration backup.
+        MsgBox, 262192, LLARS Configuration, % "LLARS could not validate your shared settings.`n" . detail . "`nRestore a known-good backup using the Backup tools."
         return false
     }
-
-    if (configSchema < currentSchema)
-    {
-        MsgBox, 262192, LLARS Configuration Update Required, % "This LLARS Config.ini uses configuration schema " . configSchema . ", but this LLARS version requires schema " . currentSchema . ".`n`nBack up your existing LLARS Config.ini. Copy Documentation\LLARS Config.ini into the LLARS main folder. Then configure your shared hotkeys and preferences using the LLARS GUI and restart.`n`nThe existing file was not modified. Script-specific Config.ini files do not need replacing."
-        return false
-    }
-
-    configRoot := (root != "") ? root : A_ScriptDir
-    configPath := RTrim(configRoot, "\/") . "\LLARS Config.ini"
-    layoutError := ""
-    if !LLARS_ConfigHasCurrentHotkeyLayout(configPath, layoutError)
-    {
-        MsgBox, 262192, LLARS Configuration Update Required, % "This LLARS version needs the current LLARS Config.ini before startup can continue.`n`n" . layoutError . "`n`nBack up your existing LLARS Config.ini. Copy Documentation\LLARS Config.ini into the LLARS main folder. Then set up your shared hotkeys and preferences in LLARS and restart.`n`nYour existing file was not changed. Script-specific Config.ini files do not need replacing."
-        return false
-    }
-
     return true
 }
 
@@ -1065,7 +1372,7 @@ LLARS_RunConfigTool(root, action, automatic := true, ByRef errorDetail := "")
 LLARS_RunConfigBackup(root, automatic := true, ByRef errorDetail := "")
 {
     root := RTrim(root, "\/")
-    configPath := root . "\LLARS Config.ini"
+    configPath := LLARS_PreferencesFile()
     schema := 0
     validationError := ""
     if !LLARS_ValidateRootConfigFile(configPath, schema, validationError)
@@ -1075,7 +1382,7 @@ LLARS_RunConfigBackup(root, automatic := true, ByRef errorDetail := "")
     }
     if (schema > LLARS_ConfigSchemaCurrent())
     {
-        errorDetail := "The root config uses unsupported future schema " . schema . "."
+        errorDetail := "Shared settings use unsupported future schema " . schema . "."
         return false
     }
     return LLARS_RunConfigTool(root, "backup", automatic, errorDetail)
@@ -1084,7 +1391,9 @@ LLARS_RunConfigBackup(root, automatic := true, ByRef errorDetail := "")
 LLARS_RunConfigRestore(root, automatic := true, ByRef errorDetail := "")
 {
     root := RTrim(root, "\/")
-    backupConfig := root . "\Backup\Config Backup\LLARS Config.ini"
+    backupConfig := root . "\Backup\Config Backup\AppData\Preferences.ini"
+    if FileExist(root . "\Backup\Config Backup\LLARS Config.ini")
+        backupConfig := root . "\Backup\Config Backup\LLARS Config.ini"
     schema := 0
     validationError := ""
     if !LLARS_ValidateRootConfigFile(backupConfig, schema, validationError)

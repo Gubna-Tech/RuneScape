@@ -19,7 +19,7 @@
 ; Loads the LLARS input-backend/bootstrap layer.
 #Include %A_LineFile%\..\LLARS_AHI.ahk
 
-; Shared GUI-managed targeting modes, persisted in root LLARS Config.ini.
+; Shared GUI-managed targeting modes, persisted in Local AppData.
 #Include %A_LineFile%\..\LLARS_Targeting.ahk
 
 ; Loads the shared Core functions used by every LLARS script.

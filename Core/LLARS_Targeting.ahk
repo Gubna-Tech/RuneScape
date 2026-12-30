@@ -1,10 +1,9 @@
 ﻿; Shared GUI-owned window targeting for this LLARS installation.
-; Setup writes [Targeting] in the existing root LLARS Config.ini.
+; Setup writes [Targeting] in the per-user preferences file.
 ; Previous per-script targeting INIs are intentionally ignored (not deleted).
 LLARS_TargetingFile()
 {
-    global LLARS_CONFIG_FILE
-    return LLARS_CONFIG_FILE
+    return LLARS_PreferencesFile()
 }
 
 LLARS_TargetingValidExe(exe)
@@ -221,42 +220,9 @@ LLARS_TargetingSave()
     }
     if (mode != "Specific")
         exe := ""
-    path := LLARS_TargetingFile()
-    ; Preserve every other section in the shared LLARS Config.ini. Keep a
-    ; same-directory temporary copy so failed writes cannot corrupt the original.
-    if (path = "" || !FileExist(path))
+    if !LLARS_PreferencesCommit([{Section:"Targeting", Key:"Mode", Value:mode}
+        , {Section:"Targeting", Key:"Executable", Value:exe}])
         return LLARS_TargetingSaveError()
-    temp := path . ".targeting.tmp"
-    FileDelete, %temp%
-    FileCopy, %path%, %temp%, 1
-    if (ErrorLevel)
-        return LLARS_TargetingSaveError()
-    IniWrite, %mode%, %temp%, Targeting, Mode
-    if (ErrorLevel)
-    {
-        FileDelete, %temp%
-        return LLARS_TargetingSaveError()
-    }
-    IniWrite, %exe%, %temp%, Targeting, Executable
-    if (ErrorLevel)
-    {
-        FileDelete, %temp%
-        return LLARS_TargetingSaveError()
-    }
-    IniRead, savedMode, %temp%, Targeting, Mode, ERROR
-    IniRead, savedExe, %temp%, Targeting, Executable, ERROR
-    if (savedMode != mode || savedExe != exe)
-    {
-        FileDelete, %temp%
-        return LLARS_TargetingSaveError()
-    }
-    FileMove, %temp%, %path%, 1
-    if (ErrorLevel)
-    {
-        FileDelete, %temp%
-        return LLARS_TargetingSaveError()
-    }
-    LLARS_ConfigInvalidateSnapshot(path)
     LLARS_TargetingMode := mode
     LLARS_TargetingExe := exe
     if (mode != "Multiple")
@@ -270,7 +236,7 @@ LLARS_TargetingSave()
 
 LLARS_TargetingSaveError()
 {
-    MsgBox, 48, LLARS Window Targeting, The shared LLARS Config.ini could not be updated. Check installation folder permissions; the previous setting was kept.
+    MsgBox, 48, LLARS Window Targeting, Local AppData preferences could not be updated. Check write permissions; the previous setting was kept.
     return false
 }
 

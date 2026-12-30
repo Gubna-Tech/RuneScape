@@ -231,7 +231,7 @@ LLARS_InsightsOpen(owner := "1", timingMode := "")
     Gui, ScriptInsights:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     listY := s.chartTop+55
     Gui, ScriptInsights:Add, ListView, % "x12 y" . listY . " w" . (w-24) . " h" . (h-94-listY) . " -Hdr -Multi -SortHdr vSIReport hwndSIReportWindow", Measure|This run
-    note := s.archived ? "Saved run   /   " . LLARS_InsightsStamp(s.ended) . "   /   Minute activity is available only in the original session." : s.history="prune_failed" ? "Saved locally. Some older records could not be removed." : s.history="saved" ? "Saved locally. Reopen in Launcher > Settings > Script Insights > Open run." : (s.history="failed" ? "Could not save history. Review this result before closing the script." : "History is off. To save future runs, open Launcher > Settings > Script Insights.")
+    note := s.archived ? "Saved run   /   " . LLARS_InsightsStamp(s.ended) . "   /   Minute activity is available only in the original session." : s.history="prune_failed" ? "Saved in Local AppData. Some older records could not be removed." : s.history="saved" ? "Saved in Local AppData. Reopen in Settings > Script Insights > Open run." : (s.history="failed" ? "Could not save history. Review this result before closing the script." : "History is off. To save future runs, open Launcher > Settings > Script Insights.")
     if s.previousUnavailable
         note := "Prior run lacks per-loop pause data. Choose Elapsed time to compare."
     if (loops && !adjustable && s.pausedMS>0)

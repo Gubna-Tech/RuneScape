@@ -365,7 +365,7 @@ LLARS_VisualFinish("Combo")
 LLARS_DeveloperUIAction("Setup")
 return
 
-; Installation-wide runtime target selector; Setup writes the root LLARS Config.ini.
+; Installation-wide runtime target selector; Setup writes the shared settings.
 LLARS_OpenWindowTargeting:
 LLARS_TargetingShow()
 return
@@ -727,7 +727,7 @@ settingsLayout := LLARS_VisualCompactStackLayout(6)
 LLARS_VisualModalHeader("ConfigSettings", settingsLayout.width, "Config Settings")
 LLARS_VisualCompactStackCard("ConfigSettings", settingsLayout)
 Gui ConfigSettings: Add, Button, % "x" . settingsLayout.buttonX . " y" . settingsLayout.buttonY . " w" . settingsLayout.buttonW . " h" . settingsLayout.buttonH . " gInfoBackupConfig", Backup Config
-Gui ConfigSettings: Add, Button, % "x" . settingsLayout.buttonX . " y" . (settingsLayout.buttonY+settingsLayout.step) . " w" . settingsLayout.buttonW . " h" . settingsLayout.buttonH . " gInfoLLARS", LLARS Config
+Gui ConfigSettings: Add, Button, % "x" . settingsLayout.buttonX . " y" . (settingsLayout.buttonY+settingsLayout.step) . " w" . settingsLayout.buttonW . " h" . settingsLayout.buttonH . " gInfoLLARS", Shared Settings
 Gui ConfigSettings: Add, Button, % "x" . settingsLayout.buttonX . " y" . (settingsLayout.buttonY+2*settingsLayout.step) . " w" . settingsLayout.buttonW . " h" . settingsLayout.buttonH . " gResetConfig", Reset Config
 Gui ConfigSettings: Add, Button, % "x" . settingsLayout.buttonX . " y" . (settingsLayout.buttonY+3*settingsLayout.step) . " w" . settingsLayout.buttonW . " h" . settingsLayout.buttonH . " gInfoRestoreConfig", Restore Config
 Gui ConfigSettings: Add, Button, % "x" . settingsLayout.buttonX . " y" . (settingsLayout.buttonY+4*settingsLayout.step) . " w" . settingsLayout.buttonW . " h" . settingsLayout.buttonH . " gInfoConfig vConfigSettingsScriptButton", Script Config
@@ -1006,14 +1006,14 @@ Loop, Parse, allContents, `n, `r
 	}
 }
 
-; Add a blank space between Config.ini and LLARS Config.ini coordinates.
+; Add a blank space between Config.ini and shared settings coordinates.
 if (configCoordinatesFound)
 	sectionList .= "| "
 
-; Add a section header for LLARS Config.ini coordinates.
+; Add a section header for shared settings coordinates.
 sectionList .= "| ---- LLARS Coordinates ---- "
 
-; Add sections from LLARS Config.ini that are explicitly categorized
+; Add sections from shared settings that are explicitly categorized
 ; as coordinates.
 Loop, Parse, llarsContents, `n, `r
 {
@@ -1175,7 +1175,7 @@ if (CoordinateRButtonDown && !CoordinateRButtonWasDown)
 		LLARS_ConfigWriteFile(configFile, ButtonText, "ymin", ymin)
 		LLARS_ConfigWriteFile(configFile, ButtonText, "ymax", ymax)
 		LLARS_DeveloperAction("Coordinates || " . selectedSection . " || X=" . xmin . "-" . xmax . " || Y=" . ymin . "-" . ymax, false)
-		coordinateConfigDisplay := (configFile = LLARS_CONFIG_FILE) ? "LLARS Config.ini" : "Config.ini"
+		coordinateConfigDisplay := (configFile = LLARS_CONFIG_FILE) ? "shared settings" : "Config.ini"
 		LLARS_VisualConfigNotice("COORDINATES UPDATED", selectedSection, "Saved to " . coordinateConfigDisplay, 1500)
 		LLARS_HideCoordinatePreview()
         LLARS_ConfigCaptureHoverHwnd := 0
@@ -1231,7 +1231,7 @@ if (CoordinateRButtonDown && !CoordinateRButtonWasDown)
 	LLARS_ConfigWriteFile(configFile, ButtonText, "x", x)
 	LLARS_ConfigWriteFile(configFile, ButtonText, "y", y)
 	LLARS_DeveloperAction("Coordinates || " . selectedSection . " || X=" . x . " || Y=" . y, false)
-	coordinateConfigDisplay := (configFile = LLARS_CONFIG_FILE) ? "LLARS Config.ini" : "Config.ini"
+	coordinateConfigDisplay := (configFile = LLARS_CONFIG_FILE) ? "shared settings" : "Config.ini"
 	LLARS_VisualConfigNotice("COORDINATES UPDATED", selectedSection, "Saved to " . coordinateConfigDisplay, 1500)
     LLARS_ConfigCaptureHoverHwnd := 0
     LLARS_ConfigCaptureTargetHwnd := 0
@@ -1809,7 +1809,7 @@ LLARS_DeveloperTrailStop(clearHistory := false)
 }
 
 ; Mouse-path appearance settings are private per-user preferences. No changes to
-; LLARS Config.ini, the mouse backend or any gameplay timing are involved.
+; shared settings, the mouse backend or any gameplay timing are involved.
 LLARS_DeveloperTrailDefaultStyle()
 {
     return {ColorMode:"Heat gradient", LineColor:"54E0FF", EndColor:"FF7448", LineWidth:4, CaptureEnabled:1, HistoryEnabled:1, HistoryLimit:50}
@@ -1817,8 +1817,7 @@ LLARS_DeveloperTrailDefaultStyle()
 
 LLARS_DeveloperTrailSettingsFile()
 {
-    folder := A_AppData . "\LLARS"
-    FileCreateDir, %folder%
+    folder := LLARS_StorageRoot()
     return folder . "\DeveloperMousePath.ini"
 }
 
@@ -2629,7 +2628,7 @@ LLARS_ConfigWriteFile(colorConfigFile, ButtonText, colorKey, color)
 duplicateColors := LLARS_ColorDuplicateSections(colorConfigFile, ButtonText, color)
 LLARS_DeveloperAction("Color || " . ButtonText . " || RGB=" . color . ((duplicateColors != "") ? " || Matches=" . duplicateColors : ""), false)
 LLARS_DeveloperColorConfigAction(ButtonText " | " colorKey " = " color . ((duplicateColors != "") ? " | Matches: " . duplicateColors : ""))
-colorConfigDisplay := (colorConfigFile = LLARS_CONFIG_FILE) ? "LLARS Config.ini" : "Config.ini"
+colorConfigDisplay := (colorConfigFile = LLARS_CONFIG_FILE) ? "shared settings" : "Config.ini"
 LLARS_VisualColorNotice(ButtonText, color, duplicateColors, "Saved to " . colorConfigDisplay, 1800)
 LLARS_DeveloperUIAction("Colors", "Closed")
 Gui, 2: Destroy
@@ -2719,10 +2718,10 @@ Loop, Parse, allContents, `n
 ; LLARS Hotkeys sections.
 sectionList .= "| "
 
-; Add a section header for LLARS Config.ini hotkeys.
+; Add a section header for shared settings hotkeys.
 sectionList .= "| ---- LLARS Hotkeys ---- "
 
-; Add sections from LLARS Config.ini that are explicitly categorized as hotkeys.
+; Add sections from shared settings that are explicitly categorized as hotkeys.
 Loop, Parse, llarsContents, `n
 {
 	currentSection := LLARS_NormalizeConfigSectionName(A_LoopField)
@@ -2845,7 +2844,7 @@ if WinExist("Developer Mode ahk_class AutoHotkeyGUI")
 if (selectedHotkeyConfigFile = LLARS_CONFIG_FILE)
 {
 	LLARS_CheckHotkeyConfig()
-	hotkeyConfigDisplay := "LLARS Config.ini"
+	hotkeyConfigDisplay := "shared settings"
 }
 else
 	hotkeyConfigDisplay := "Config.ini"
@@ -3283,7 +3282,7 @@ return
 ; Opens the LLARS configuration file.
 InfoLLARS:
 EnableHotkey()
-Run %LLARS_CONFIG_FILE%
+MsgBox, 0x40040, Shared Settings, Open Launcher > Settings to change Global Hotkeys or Run Settings. Settings are saved automatically in Local AppData.
 return
 
 ; Uses the existing Backup\Config Backup.bat in automatic mode and keeps all backup
@@ -3298,7 +3297,7 @@ return
 
 ; Restore is intentionally explicit because it overwrites current configuration.
 InfoRestoreConfig:
-MsgBox, 0x40034, LLARS Configuration, Restore the latest LLARS configuration backup now?`n`nSource: Backup\Config Backup`n`nThis overwrites the current shared LLARS Config.ini and any script-local Config.ini files present in that snapshot. Two previous successful snapshots are retained as Config Backup 1 and Config Backup 2.
+MsgBox, 0x40034, LLARS Configuration, Restore the latest LLARS configuration backup now?`n`nSource: Backup\Config Backup`n`nThis overwrites the current shared settings, saved Local AppData preferences, and script-local Config.ini files present in that snapshot. Two previous successful snapshots are retained as Config Backup 1 and Config Backup 2.
 IfMsgBox, No
 	return
 restoreError := ""
@@ -4031,6 +4030,8 @@ LLARS_DeveloperTrailSettingsClose()
 SetTimer, LLARS_DeveloperAutoRefresh, Off
 LLARS_DeveloperSavePosition(DeveloperGuiHwnd)
 LLARS_DeveloperLightweight := !LLARS_DeveloperLightweight
+if !LLARS_PreferencesCommit([{Section:"Developer Mode GUI POS", Key:"lightweight", Value:LLARS_DeveloperLightweight ? 1 : 0}])
+	MsgBox, 262192, LLARS Preferences, Could not save Developer Mode layout. The current layout will still be used for this session.
 Gosub, DeveloperModeDashboard
 return
 

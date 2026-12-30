@@ -122,7 +122,16 @@ try {
         $files = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
         $registry = Join-Path $Root 'Scripts\LLARS Creator Registry.ini'
         Add-Tree $registry $Root $files
-        Add-Tree (Join-Path $Root 'User Files\Tools & Apps.ini') $Root $files
+        $legacyTools = Join-Path $Root 'User Files\Tools & Apps.ini'
+        $local = $env:LOCALAPPDATA
+        if (-not $local) { $local = [Environment]::GetFolderPath('LocalApplicationData') }
+        if (-not $local) { throw 'Local AppData is unavailable.' }
+        $dataRoot = Join-Path $local 'LLARS'
+        $localTools = Join-Path $dataRoot 'Tools & Apps.ini'
+        if (Test-Path -LiteralPath $localTools) {
+            Check-PlainPath $dataRoot $localTools
+            if (Test-Path -LiteralPath $legacyTools) { throw 'Open Launcher to migrate the older My Tools registry before backing up.' }
+        } else { Add-Tree $legacyTools $Root $files }
         Add-Tree (Join-Path $Root 'Scripts\Custom') $Root $files
         foreach ($path in @(Creator-Directories $Root)) { Add-Tree $path $Root $files }
         $assetRoot = Join-Path $Root 'Assets\UI'
@@ -144,6 +153,13 @@ try {
             Copy-SafeFile $source $target
             $hash = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant()
             $lines.Add($hash + "`t" + $relative)
+        }
+        if (Test-Path -LiteralPath $localTools) {
+            if (-not (Test-Path -LiteralPath $localTools -PathType Leaf)) { throw 'Invalid My Tools registry.' }
+            $relative = 'User Files\Tools & Apps.ini'
+            $target = Join-Path $userFiles $relative
+            Copy-SafeFile $localTools $target
+            $lines.Add((Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant() + [char]9 + $relative)
         }
         [IO.File]::WriteAllLines($manifest, $lines.ToArray(), ([Text.UTF8Encoding]::new($false)))
         Write-Output ('Staged {0} registered/user-owned file(s).' -f $lines.Count)

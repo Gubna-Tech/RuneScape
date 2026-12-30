@@ -30,7 +30,7 @@ LLARS_AHI_ConfigPath(projectRoot := "")
 {
     if (projectRoot = "")
         return ""
-    return projectRoot . "\LLARS Config.ini"
+    return LLARS_PreferencesFile()
 }
 
 ; A historical Standard setting is NOT proof the user intentionally opted out:
@@ -75,11 +75,9 @@ LLARS_AHI_SetMode(projectRoot, mode)
         return LLARS_ConfigWriteFile(configPath, "Input Backend", "mode", "standard")
     }
 
-    if !LLARS_ConfigWriteFile(configPath, "Input Backend", "mode", "ahi")
-        return false
-    ; Switching back to AHI revokes the previous Standard opt-in.
-    LLARS_ConfigWriteFile(configPath, "Input Backend", "standard_opt_in", "no")
-    return true
+    ; Switching back to AHI revokes the previous Standard opt-in atomically.
+    return LLARS_PreferencesCommit([{Section:"Input Backend", Key:"mode", Value:"ahi"}
+        , {Section:"Input Backend", Key:"standard_opt_in", Value:"no"}])
 }
 
 LLARS_AHI_SetStandardExplicit(projectRoot)
@@ -87,12 +85,8 @@ LLARS_AHI_SetStandardExplicit(projectRoot)
     configPath := LLARS_AHI_ConfigPath(projectRoot)
     if (configPath = "")
         return false
-    if !LLARS_ConfigWriteFile(configPath, "Input Backend", "standard_opt_in", "yes")
-        return false
-    if LLARS_AHI_SetMode(projectRoot, "standard")
-        return true
-    LLARS_ConfigWriteFile(configPath, "Input Backend", "standard_opt_in", "no")
-    return false
+    return LLARS_PreferencesCommit([{Section:"Input Backend", Key:"standard_opt_in", Value:"yes"}
+        , {Section:"Input Backend", Key:"mode", Value:"standard"}])
 }
 
 

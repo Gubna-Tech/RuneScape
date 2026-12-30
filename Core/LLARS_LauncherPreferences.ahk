@@ -14,7 +14,7 @@ LLARS_LauncherPref(key)
     defaults := LLARS_LauncherPrefDefaults()
     if !defaults.HasKey(key)
         return ""
-    value := LLARS_ConfigReadFile(A_ScriptDir . "\LLARS Config.ini", "Launcher", key, defaults[key])
+    value := LLARS_ConfigReadFile(LLARS_PreferencesFile(), "Launcher", key, defaults[key])
     if (key = "startup_page")
         return LLARS_LauncherChoice(value, "Home|Script Library|Favorites|My Scripts|My Tools|Settings|Last visited page", defaults[key])
     if (key = "last_page")
@@ -42,60 +42,9 @@ LLARS_LauncherChoice(value, choices, fallback)
     return fallback
 }
 
-; Stage all changed keys in a sibling INI. A failed write never replaces the
-; active configuration, nor does resetting preferences recreate the whole INI.
 LLARS_LauncherCommitPreferences(changes, ByRef error)
 {
-    error := ""
-    previousCritical := A_IsCritical
-    Critical, On
-    path := A_ScriptDir . "\LLARS Config.ini"
-    stage := path . ".prefs-" . DllCall("GetCurrentProcessId", "UInt") . "-" . A_TickCount . ".ini"
-    FileCopy, %path%, %stage%, 0
-    if ErrorLevel
-    {
-        error := "Could not prepare the settings file. Check folder permissions."
-        Critical, %previousCritical%
-        return false
-    }
-    ok := true
-    for _, item in changes
-    {
-        if (item.Delete)
-        {
-            marker := "__LLARS_PREF_MISSING__"
-            if (LLARS_ConfigReadFile(stage, item.Section, item.Key, marker) != marker)
-                ok := LLARS_ConfigDeleteFile(stage, item.Section, item.Key)
-            if (ok)
-                ok := (LLARS_ConfigReadFile(stage, item.Section, item.Key, marker) = marker)
-        }
-        else
-        {
-            ok := LLARS_ConfigWriteFile(stage, item.Section, item.Key, item.Value)
-            if (ok)
-                ok := (LLARS_ConfigReadFile(stage, item.Section, item.Key, "__LLARS_PREF_MISSING__") = item.Value)
-        }
-        if (!ok)
-            break
-    }
-    if (ok)
-    {
-        ; Flush the Windows profile cache before replacing the file.
-        DllCall("kernel32\WritePrivateProfileStringW", "Ptr", 0, "Ptr", 0, "Ptr", 0, "WStr", stage)
-        ok := !!DllCall("kernel32\MoveFileExW", "WStr", stage, "WStr", path, "UInt", 0x9, "Int")
-    }
-    if (!ok)
-    {
-        FileDelete, %stage%
-        error := "Settings could not be saved. The existing configuration was not replaced."
-        Critical, %previousCritical%
-        return false
-    }
-    DllCall("kernel32\WritePrivateProfileStringW", "Ptr", 0, "Ptr", 0, "Ptr", 0, "WStr", path)
-    LLARS_ConfigEnsureSectionSpacing(path)
-    LLARS_ConfigInvalidateSnapshot(path)
-    Critical, %previousCritical%
-    return true
+    return LLARS_PreferencesCommit(changes, error)
 }
 
 LLARS_LauncherPrefChanges(values)
@@ -329,7 +278,7 @@ LLARS_LauncherAppearanceShow()
     names := ""
     for _, item in catalog
         names .= (names = "" ? "" : "|") . item.Name
-    path := A_ScriptDir . "\LLARS Config.ini"
+    path := LLARS_PreferencesFile()
     mode := LLARS_LauncherChoice(LLARS_ConfigReadFile(path, "GUI Header", "mode", "sequential"), "sequential|random|fixed", "sequential")
     index := (mode = "fixed") ? LLARS_VisualHeaderIndex(catalog, LLARS_ConfigReadFile(path, "GUI Header", "fixed_theme", "")) : 0
     if (!index)

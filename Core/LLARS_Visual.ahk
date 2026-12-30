@@ -2,23 +2,7 @@
 
 LLARS_VisualConfigPath()
 {
-    global LLARS_CONFIG_FILE, LLARS_ROOT
-    configPath := ""
-    if (LLARS_CONFIG_FILE != "" && FileExist(LLARS_CONFIG_FILE))
-        return LLARS_CONFIG_FILE
-    if (LLARS_ROOT != "")
-    {
-        configPath := LLARS_ROOT . "\LLARS Config.ini"
-        if FileExist(configPath)
-            return configPath
-    }
-    configPath := A_ScriptDir . "\LLARS Config.ini"
-    if FileExist(configPath)
-        return configPath
-    configPath := A_ScriptDir . "\..\LLARS Config.ini"
-    if FileExist(configPath)
-        return configPath
-    return ""
+    return LLARS_PreferencesFile()
 }
 
 LLARS_VisualHeaderFolder()
@@ -272,8 +256,8 @@ LLARS_VisualHeaderVariantName()
     LLARS_VisualHeaderVariantSelected := items[index].Id
     if (mode != "fixed" && configPath != "")
     {
-        LLARS_ConfigWriteFile(configPath, "GUI Header", "last_variant", index)
-        LLARS_ConfigWriteFile(configPath, "GUI Header", "last_name", LLARS_VisualHeaderVariantSelected)
+        LLARS_PreferencesCommit([{Section:"GUI Header", Key:"last_variant", Value:index}
+            , {Section:"GUI Header", Key:"last_name", Value:LLARS_VisualHeaderVariantSelected}])
     }
     return LLARS_VisualHeaderVariantSelected
 }
@@ -296,45 +280,16 @@ LLARS_VisualHeaderSavePreferences(mode, fixedTheme, ByRef error)
     configPath := LLARS_VisualConfigPath()
     if (configPath = "")
     {
-        error := "The shared LLARS Config.ini was not found."
+        error := "The shared settings file was not found."
         return false
     }
     previousMode := LLARS_ConfigReadFile(configPath, "GUI Header", "mode", "sequential")
     previousFixed := LLARS_ConfigReadFile(configPath, "GUI Header", "fixed_theme", "")
-    ; Protect the existing INI from partial writes or failed read-back.
-    ; Cancel never calls this function.
-    rollback := configPath . ".headerprefs.rollback"
-    FileCopy, %configPath%, %rollback%, 1
-    if ErrorLevel
-    {
-        error := "Could not prepare a configuration rollback."
+    changes := [{Section:"GUI Header", Key:"mode", Value:mode}]
+    if (mode = "fixed")
+        changes.Push({Section:"GUI Header", Key:"fixed_theme", Value:fixedTheme})
+    if !LLARS_PreferencesCommit(changes, error)
         return false
-    }
-    ok := LLARS_ConfigWriteFile(configPath, "GUI Header", "mode", mode)
-    if (ok && mode = "fixed")
-        ok := LLARS_ConfigWriteFile(configPath, "GUI Header", "fixed_theme", fixedTheme)
-    ; A successful API call alone is not proof that the new setting persisted.
-    if (ok)
-    {
-        savedMode := LLARS_ConfigReadFile(configPath, "GUI Header", "mode", "")
-        savedFixed := LLARS_ConfigReadFile(configPath, "GUI Header", "fixed_theme", "")
-        ok := (savedMode = mode && (mode != "fixed" || savedFixed = fixedTheme))
-    }
-    if (!ok)
-    {
-        FileCopy, %rollback%, %configPath%, 1
-        restoreFailed := ErrorLevel
-        LLARS_ConfigInvalidateSnapshot(configPath)
-        if (restoreFailed)
-            error := "Preference save failed. Restore the original from " . rollback
-        else
-        {
-            error := "Could not save the header preference; original configuration was restored."
-            FileDelete, %rollback%
-        }
-        return false
-    }
-    FileDelete, %rollback%
     ; A saved change applies when a new script is launched from Selector.
     ; The already-created GUI keeps its current image.
     if (previousMode != mode || (mode = "fixed" && previousFixed != fixedTheme))

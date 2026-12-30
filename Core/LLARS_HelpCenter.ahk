@@ -411,6 +411,8 @@ LLARS_HelpClose()
         Gui, Combo:Show
     else if (restoreGui = "21")
         Gui, 21:Show
+    else if (restoreGui = "RunSettings")
+        Gui, RunSettings:Show
 }
 
 ; Read search text from the native Edit HWND to avoid stale values when the
@@ -1137,8 +1139,7 @@ LLARS_HelpPointerUp(wParam, lParam, msg, hwnd)
 ; directory. They never alter the default public configuration or scripts.
 LLARS_HelpPreferenceFile()
 {
-    folder := A_AppData . "\LLARS"
-    FileCreateDir, %folder%
+    folder := LLARS_StorageRoot()
     return folder . "\HelpCenter.ini"
 }
 

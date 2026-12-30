@@ -1,11 +1,12 @@
 ﻿; LLARS Tools & Apps: explicit local launch links to non-AHK files and applications.
-; Entries are stored in User Files (not in the official script catalog).
+; Entries are stored per Windows user, outside the official script catalog.
 ; Registering, changing a version and removing an entry never install, copy,
 ; modify, download or execute third-party files.
 
 LLARS_ToolsDataPath()
 {
-    return A_ScriptDir . "\User Files\Tools & Apps.ini"
+    root := LLARS_StorageRoot()
+    return root = "" ? "" : root . "\Tools & Apps.ini"
 }
 
 ; Tools & Apps can register any existing non-AHK file. The Windows file
@@ -61,75 +62,201 @@ LLARS_ToolsEncodeText(value)
 
 LLARS_ToolsDecodeText(value)
 {
-    if (value = "ERROR")
-        return ""
     value := StrReplace(value, "%0A", "`r`n")
     return StrReplace(value, "%25", "%")
 }
 
-LLARS_ToolsLoad()
+LLARS_ToolsRead(ini)
 {
-    global LLARSTools
-    LLARSTools := []
-    ini := LLARS_ToolsDataPath()
+    items := []
+    if (ini = "" || LLARS_StorageReparse(ini))
+        return ""
     if !FileExist(ini)
-        return
-    IniRead, count, %ini%, Tools, Count, 0
-    count := Max(0, Min(100, Floor(count + 0)))
+        return items
+    IniRead, count, %ini%, Tools, Count, invalid
+    if (!RegExMatch(count, "^\d+$") || count > 100)
+        return ""
     Loop, %count%
     {
         section := "Tool" . A_Index
-        IniRead, name, %ini%, %section%, Name,
-        IniRead, target, %ini%, %section%, Path,
-        IniRead, previous, %ini%, %section%, PreviousPath,
-        IniRead, description, %ini%, %section%, Description,
-        IniRead, instructions, %ini%, %section%, Instructions,
-        if (name = "ERROR" || target = "ERROR" || name = "" || target = "")
-            continue
-        LLARSTools.Push({Name:name, Path:target, PreviousPath:(previous = "ERROR" ? "" : previous), Description:LLARS_ToolsDecodeText(description), Instructions:LLARS_ToolsDecodeText(instructions)})
+        IniRead, name, %ini%, %section%, Name, %A_Space%
+        IniRead, target, %ini%, %section%, Path, %A_Space%
+        IniRead, previous, %ini%, %section%, PreviousPath, %A_Space%
+        IniRead, description, %ini%, %section%, Description, %A_Space%
+        IniRead, instructions, %ini%, %section%, Instructions, %A_Space%
+        if (Trim(name) = "" || Trim(target) = "")
+            return ""
+        items.Push({Name:name, Path:target, PreviousPath:(previous = A_Space ? "" : previous), Description:LLARS_ToolsDecodeText(description = A_Space ? "" : description), Instructions:LLARS_ToolsDecodeText(instructions = A_Space ? "" : instructions)})
     }
+    return items
+}
+
+LLARS_ToolsLoad()
+{
+    global LLARSTools, LLARSToolsLoaded
+    LLARSToolsLoaded := LLARS_ToolsRead(LLARS_ToolsDataPath())
+    LLARSTools := []
+    if IsObject(LLARSToolsLoaded)
+        for _,item in LLARSToolsLoaded
+            LLARSTools.Push(item.Clone())
+    return IsObject(LLARSToolsLoaded)
+}
+
+LLARS_ToolsSame(a,b)
+{
+    for _,field in ["Name","Path","PreviousPath","Description","Instructions"]
+        if !(a[field] == b[field])
+            return false
+    return true
+}
+
+LLARS_ToolsSameList(a,b)
+{
+    if (!IsObject(a) || !IsObject(b) || a.Length() != b.Length())
+        return false
+    for i,item in a
+        if !LLARS_ToolsSame(item,b[i])
+            return false
+    return true
 }
 
 LLARS_ToolsSave(items)
 {
-    if (items.Length() > 100)
-        return false
-    ini := LLARS_ToolsDataPath()
-    SplitPath, ini,, folder
-    FileCreateDir, %folder%
-    if ErrorLevel
-        return false
-    temp := ini . "." . DllCall("GetCurrentProcessId","UInt") . "-" . A_TickCount . ".new"
-    if FileExist(temp)
-        return false
-    IniWrite, % items.Length(), %temp%, Tools, Count
-    if ErrorLevel
+    global LLARSToolsLoaded
+    previousCritical := A_IsCritical
+    Critical, On
+    lock := LLARS_StorageLock()
+    if (!lock)
     {
-        FileDelete, %temp%
+        Critical, %previousCritical%
         return false
     }
-    for index, item in items
+    try
     {
-        section := "Tool" . index
-        description := LLARS_ToolsEncodeText(item.HasKey("Description") ? item.Description : "")
-        instructions := LLARS_ToolsEncodeText(item.HasKey("Instructions") ? item.Instructions : "")
-        for _, field in [["Name",item.Name],["Path",item.Path],["PreviousPath",item.PreviousPath],["Description",description],["Instructions",instructions]]
+        ini := LLARS_ToolsDataPath()
+        if !LLARS_ToolsSameList(LLARSToolsLoaded, LLARS_ToolsRead(ini))
+            return false
+        if !LLARS_ToolsCommit(items,ini)
+            return false
+        LLARSToolsLoaded := LLARS_ToolsRead(ini)
+        return true
+    }
+    finally
+    {
+        LLARS_StorageUnlock(lock)
+        Critical, %previousCritical%
+    }
+}
+
+LLARS_ToolsCommit(items,ini)
+{
+    if (ini = "" || items.Length() > 100 || LLARS_StorageReparse(ini))
+        return false
+    temp := LLARS_StorageStageName(ini)
+    try
+    {
+        if !LLARS_WriteTextAtomic(temp,"[Tools]" . Chr(13) . Chr(10),"UTF-16")
+            return false
+        IniWrite, % items.Length(), %temp%, Tools, Count
+        if ErrorLevel
+            return false
+        for index, item in items
         {
-            IniWrite, % field[2], %temp%, %section%, % field[1]
-            if ErrorLevel
+            section := "Tool" . index
+            description := LLARS_ToolsEncodeText(item.HasKey("Description") ? item.Description : "")
+            instructions := LLARS_ToolsEncodeText(item.HasKey("Instructions") ? item.Instructions : "")
+            for _, field in [["Name",item.Name],["Path",item.Path],["PreviousPath",item.PreviousPath],["Description",description],["Instructions",instructions]]
             {
-                FileDelete, %temp%
-                return false
+                IniWrite, % field[2], %temp%, %section%, % field[1]
+                if ErrorLevel
+                    return false
             }
         }
+        DllCall("WritePrivateProfileStringW","Ptr",0,"Ptr",0,"Ptr",0,"WStr",temp)
+        verified := LLARS_ToolsRead(temp), normalized := []
+        for _,item in items
+        {
+            row := item.Clone()
+            row.Description := LLARS_ToolsDecodeText(LLARS_ToolsEncodeText(row.Description))
+            row.Instructions := LLARS_ToolsDecodeText(LLARS_ToolsEncodeText(row.Instructions))
+            normalized.Push(row)
+        }
+        if !LLARS_ToolsSameList(normalized,verified)
+            return false
+        return LLARS_StorageReplace(temp,ini)
     }
-    DllCall("WritePrivateProfileStringW","Ptr",0,"Ptr",0,"Ptr",0,"WStr",temp)
-    if !DllCall("MoveFileExW","WStr",temp,"WStr",ini,"UInt",0x9,"Int")
+    catch e
     {
-        FileDelete, %temp%
         return false
     }
-    return true
+    finally
+    {
+        LLARS_StorageDeleteTemp(temp)
+    }
+}
+
+LLARS_ToolsMigrate(root)
+{
+    old := root . "\User Files\Tools & Apps.ini"
+    if !FileExist(old)
+        return true
+    if (LLARS_StorageReparse(root . "\User Files") || LLARS_StorageReparse(old))
+        return false
+    previousCritical := A_IsCritical
+    Critical, On
+    lock := LLARS_StorageLock()
+    if (!lock)
+    {
+        Critical, %previousCritical%
+        return false
+    }
+    try
+    {
+        ini := LLARS_ToolsDataPath()
+        current := LLARS_ToolsRead(ini), legacy := LLARS_ToolsRead(old)
+        if (!IsObject(current) || !IsObject(legacy))
+            return false
+        for _,item in legacy
+        {
+            base := item.Name, candidate := item.Clone(), suffix := 1
+            Loop
+            {
+                found := false
+                for _,active in current
+                    if LLARS_ToolsNamesEqual(active.Name,candidate.Name)
+                    {
+                        found := true
+                        break
+                    }
+                if (!found)
+                {
+                    current.Push(candidate)
+                    break
+                }
+                if LLARS_ToolsSame(active,candidate)
+                    break
+                suffix++
+                label := " (" . suffix . ")"
+                candidate.Name := SubStr(base,1,80-StrLen(label)) . label
+            }
+        }
+        if !LLARS_ToolsCommit(current,ini)
+            return false
+        archiveDir := LLARS_StorageRoot() . "\Migrated Tools"
+        if !LLARS_StorageEnsureDirectory(archiveDir) || LLARS_StorageReparse(archiveDir)
+            return false
+        archive := archiveDir . "\Tools & Apps-" . A_NowUTC . "-" . DllCall("GetCurrentProcessId","UInt") . "-" . A_TickCount . ".ini"
+        return LLARS_StorageMoveLegacy(old,archive,archive . ".conflict")
+    }
+    catch e
+    {
+        return false
+    }
+    finally
+    {
+        LLARS_StorageUnlock(lock)
+        Critical, %previousCritical%
+    }
 }
 
 LLARS_ToolsNameValid(name)
@@ -173,7 +300,11 @@ LLARS_ToolsShow(mode := "Browse", pick := 0)
         LLARSToolsWindow := 0
     }
     LLARSToolsMode := mode
-    LLARS_ToolsLoad()
+    if !LLARS_ToolsLoad()
+    {
+        MsgBox, 48, LLARS - Tools & Apps, The Local AppData tool registry could not be read. Existing registrations were kept. Close other LLARS windows and check the registry or restore a backup before adding or editing tools.
+        return
+    }
     LLARSToolsSelectedIndex := 0
     LLARSToolsPendingPath := ""
     title := (mode = "Add") ? "ADD A TOOL" : "EDIT TOOLS"
@@ -369,7 +500,7 @@ GuiControlGet, instructions, ToolsHub:, LLARSToolsInstructions
 newList.Push({Name:name, Path:LLARSToolsPendingPath, PreviousPath:"", Description:SubStr(description, 1, 3000), Instructions:SubStr(instructions, 1, 12000)})
 if !LLARS_ToolsSave(newList)
 {
-    MsgBox, 0x40010, LLARS Tools & Apps, Could not save the app shortcut. Check folder permissions.
+    MsgBox, 0x40010, LLARS Tools & Apps, Could not save the app shortcut. Reopen My Tools to refresh any changes from another LLARS window; check Local AppData permissions.
     return
 }
 LLARS_ToolsShow("Browse", newList.Length())
@@ -496,7 +627,7 @@ for index, item in LLARSTools
         newList.Push(item)
 if !LLARS_ToolsSave(newList)
 {
-    MsgBox, 0x40010, LLARS Tools & Apps, Could not save the updated tool list.
+    MsgBox, 0x40010, LLARS Tools & Apps, Could not save the updated tool list. Reopen My Tools and try again.
     return
 }
 LLARS_ToolsShow("Browse")
