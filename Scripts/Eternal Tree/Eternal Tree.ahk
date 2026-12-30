@@ -11,9 +11,6 @@ SetBatchLines, -1
 LLARS_SCRIPT_TYPE := "Timer"
 LLARS_DISABLE_SCRIPT_CONFIG := true
 
-if !LLARS_FrameworkAvailable()
-	LLARS_FrameworkError()
-
 LLARS_Initialize()
 
 return
@@ -77,9 +74,7 @@ Goto, FinishTimedSession
 ; |     >>> BEGIN SCRIPT EDITING <<<     >>> BEGIN SCRIPT EDITING <<<     |
 ; =========================================================================
 
-; ================================================================
 ; SCRIPT_EDIT_BEGIN_4C4C415253
-; ================================================================
 
 EternalTreeTick:
 if (!LLARS_RUNNING)
@@ -411,9 +406,7 @@ if (LLARS_RUNNING)
 	SetTimer, EternalTreeTick, 250
 return
 
-; ================================================================
 ; SCRIPT_EDIT_END_4C4C415253
-; ================================================================
 
 ; ==================================================================
 ; |     >>> END SCRIPT EDITING <<<     >>> END SCRIPT EDITING <<<  |
@@ -498,43 +491,5 @@ EternalTree_IsHighContrastTrackingColor(rgb)
 		&& Abs(blue - green) <= 40)
 }
 
-LLARS_FrameworkAvailable()
-{
-	dir := A_ScriptDir
-
-	Loop, 12
-	{
-		if (FileExist(dir . "\Core\LLARS.ahk") && FileExist(dir . "\VERSION"))
-			return true
-
-		SplitPath, dir,, parentDir
-
-		if (parentDir = "" || parentDir = dir)
-			break
-
-		dir := parentDir
-	}
-
-	return false
-}
-
-LLARS_FrameworkError()
-{
-	Menu, Tray, NoIcon
-
-	MsgBox, 4112, LLARS Error, The complete LLARS project could not be found.`n`nIf you opened this script from a ZIP, RAR, or 7Z archive, extract the entire LLARS folder before running it.
-
-	ExitApp
-}
-
-; Automatically searches upward for the LLARS Core bootstrap.
-#Include *i %A_ScriptDir%\..\..\Core\LLARS_ScriptBootstrap.ahk
-#Include *i %A_ScriptDir%\..\..\..\Core\LLARS_ScriptBootstrap.ahk
-#Include *i %A_ScriptDir%\..\..\..\..\Core\LLARS_ScriptBootstrap.ahk
-#Include *i %A_ScriptDir%\..\..\..\..\..\Core\LLARS_ScriptBootstrap.ahk
-#Include *i %A_ScriptDir%\..\..\..\..\..\..\Core\LLARS_ScriptBootstrap.ahk
-#Include *i %A_ScriptDir%\..\..\..\..\..\..\..\Core\LLARS_ScriptBootstrap.ahk
-#Include *i %A_ScriptDir%\..\..\..\..\..\..\..\..\Core\LLARS_ScriptBootstrap.ahk
-#Include *i %A_ScriptDir%\..\..\..\..\..\..\..\..\..\Core\LLARS_ScriptBootstrap.ahk
-#Include *i %A_ScriptDir%\..\..\..\..\..\..\..\..\..\..\Core\LLARS_ScriptBootstrap.ahk
-#Include *i %A_ScriptDir%\..\..\..\..\..\..\..\..\..\..\..\Core\LLARS_ScriptBootstrap.ahk
+; Loads the required LLARS Core bootstrap.
+#Include %A_ScriptDir%\..\..\Core\LLARS_ScriptBootstrap.ahk
