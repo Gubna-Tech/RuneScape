@@ -601,7 +601,7 @@ LLARS_LauncherResetApply()
 ; machine names and installation paths.
 LLARS_LauncherSystemReport()
 {
-    global LLARS_OpenTimes
+    global LLARS_OpenTimes, LLARSSelectorHwnd
     global ScriptTotal
     regPath := "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion"
     RegRead, build, %regPath%, CurrentBuildNumber
@@ -646,6 +646,11 @@ LLARS_LauncherSystemReport()
         report .= "Physical memory: " . Round(NumGet(memory, 8, "UInt64") / 1073741824, 1) . " GiB`r`n"
     report .= "`r`nDISPLAYS`r`n"
     report .= "System DPI: " . A_ScreenDPI . " (" . Round(A_ScreenDPI / 96 * 100) . "% scale)`r`n"
+    report .= "DPI awareness (thread): " . LLARS_DpiAwarenessText() . "`r`n"
+    report .= "DPI awareness (Launcher): " . LLARS_DpiAwarenessText(LLARSSelectorHwnd) . "`r`n"
+    windowDpi := LLARS_DpiWindowDpi(LLARSSelectorHwnd)
+    report .= "Launcher window DPI: " . (windowDpi ? windowDpi : "Unavailable") . "`r`n"
+    report .= "Cursor coordinate check: " . LLARS_DpiPointerSpace() . "`r`n"
     SysGet, monitorCount, MonitorCount
     SysGet, primary, MonitorPrimary
     report .= "Connected monitors: " . monitorCount . "`r`n"
@@ -656,6 +661,11 @@ LLARS_LauncherSystemReport()
         height := monitorBottom - monitorTop
         report .= "Monitor " . A_Index . (A_Index = primary ? " (primary)" : "") . ": " . width . " x " . height . "`r`n"
         report .= "  Desktop bounds: (" . monitorLeft . ", " . monitorTop . ") to (" . monitorRight . ", " . monitorBottom . ")`r`n"
+        VarSetCapacity(point,8,0)
+        NumPut(monitorLeft+Floor(width/2),point,0,"Int"), NumPut(monitorTop+Floor(height/2),point,4,"Int")
+        mh := DllCall("user32\MonitorFromPoint","Int64",NumGet(point,0,"Int64"),"UInt",2,"Ptr")
+        monitorScale := LLARS_DpiScalePercent(mh)
+        report .= "  Monitor scale: " . (monitorScale ? monitorScale . "%" : "Unavailable") . "`r`n"
     }
     report .= "`r`nINPUT BACKEND`r`n"
     mode := LLARS_AHI_Mode(A_ScriptDir)
@@ -676,7 +686,7 @@ LLARS_LauncherSystemReport()
     report .= "Startup page: " . LLARS_LauncherPref("startup_page") . "`r`n"
     for _, field in [{Key:"always_on_top", Label:"Always on top"}, {Key:"remember_position", Label:"Remember position"}, {Key:"remember_filters", Label:"Remember filters"}, {Key:"confirm_exit", Label:"Confirm exit"}]
         report .= field.Label . ": " . (LLARS_LauncherPref(field.Key) ? "Yes" : "No") . "`r`n"
-    report .= "`r`nSystem DPI is the Launcher process's reported DPI, not a per-monitor measurement. Use Verify LLARS Files for a full installation integrity check."
+    report .= "`r`nSystem DPI is the AHK layout basis; monitor scale is a separate Windows Shell reading. Cursor comparison is a passive snapshot, not a click or overlay test. Restart LLARS after changing Windows display scaling; verify setup coordinates before resuming scripts."
     return report
 }
 

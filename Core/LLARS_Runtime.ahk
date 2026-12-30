@@ -215,22 +215,10 @@ CalculateScriptRuntime()
 
 	if (!ResolvedByMetadata)
 	{
-		; Compatibility path: parse only the section marked for LLARS editing.
+		; Parse only the editable body, excluding startup and shared includes.
 		FileRead, ScriptContents, %A_ScriptFullPath%
-
-		BeginMarker := "SCRIPT_EDIT_" . "BEGIN_4C4C415253"
-		EndMarker := "SCRIPT_EDIT_" . "END_4C4C415253"
-		StartPos := InStr(ScriptContents, "; " . BeginMarker)
-		if (!StartPos)
+		if (ErrorLevel || !LLARS_RuntimeScriptSection(ScriptContents, ScriptSection, ScriptSectionLineOffset))
 			return false
-
-		EndSearchPos := StartPos + StrLen("; " . BeginMarker)
-		EndPos := InStr(ScriptContents, "; " . EndMarker, false, EndSearchPos)
-		if (!EndPos)
-			return false
-
-		ScriptSection := SubStr(ScriptContents, EndSearchPos, EndPos - EndSearchPos)
-		ScriptSectionLineOffset := StrLen(SubStr(ScriptContents, 1, EndSearchPos)) - StrLen(StrReplace(SubStr(ScriptContents, 1, EndSearchPos), "`n", ""))
 		if (!ParseLLARSRuntime(ScriptSection, ScriptSectionLineOffset, FirstLoopAverage, FollowingLoopAverage, FirstLoopMin, FirstLoopMax, FollowingLoopMin, FollowingLoopMax, FirstFinalSleepID, FollowingFinalSleepID, ParserSource, ParserConfidence))
 			return false
 
@@ -277,6 +265,60 @@ CalculateScriptRuntime()
 	EstRuntimeCalculated := true
 	if IsFunc("LLARS_DeveloperAction")
 		LLARS_DeveloperAction("Runtime Estimate || " . LLARS_RuntimeEstimateSource . " || " . LLARS_RuntimeEstimateConfidence . " || " . Round(EstConfiguredLoopAverage) . " ms")
+	return true
+}
+
+; Isolates the editable body for runtime estimation. Coded markers are the
+; primary contract; readable headings support older manually edited copies.
+LLARS_RuntimeScriptSection(ScriptContents, ByRef ScriptSection, ByRef ScriptSectionLineOffset)
+{
+	ScriptSection := ""
+	ScriptSectionLineOffset := 0
+	BeginMarker := "; SCRIPT_EDIT_" . "BEGIN_4C4C415253"
+	EndMarker := "; SCRIPT_EDIT_" . "END_4C4C415253"
+	; Keep the established marker path independent of regex newline settings.
+	StartPos := InStr(ScriptContents, BeginMarker)
+	if (StartPos)
+	{
+		EndSearchPos := StartPos + StrLen(BeginMarker)
+		EndPos := InStr(ScriptContents, EndMarker, false, EndSearchPos)
+		if (InStr(ScriptContents, BeginMarker, false, EndSearchPos)
+			|| InStr(ScriptContents, EndMarker) != EndPos
+			|| (EndPos && InStr(ScriptContents, EndMarker, false, EndPos + StrLen(EndMarker))))
+			return false
+	}
+	else
+	{
+		if InStr(ScriptContents, EndMarker)
+			return false
+		; The AHK regex engine's multiline convention varies with line endings.
+		; Read one physical line at a time instead of matching multiline anchors.
+		ScriptContents := StrReplace(StrReplace(ScriptContents, "`r`n", "`n"), "`r", "`n")
+		StartPos := 0, EndPos := 0, EndSearchPos := 0, pos := 1
+		Loop, Parse, ScriptContents, `n
+		{
+			line := A_LoopField
+			if RegExMatch(line, "^[ \t]*;[ \t]*\|[ \t]*>>> BEGIN SCRIPT EDITING <<<")
+			{
+				if (StartPos)
+					return false
+				StartPos := pos
+				EndSearchPos := pos + StrLen(line)
+			}
+			else if RegExMatch(line, "^[ \t]*;[ \t]*\|[ \t]*>>> END SCRIPT EDITING <<<")
+			{
+				if (EndPos)
+					return false
+				EndPos := pos
+			}
+			pos += StrLen(A_LoopField) + 1
+		}
+	}
+	if (!StartPos || EndPos <= EndSearchPos)
+		return false
+	ScriptSection := SubStr(ScriptContents, EndSearchPos, EndPos - EndSearchPos)
+	Prefix := SubStr(ScriptContents, 1, EndSearchPos - 1)
+	ScriptSectionLineOffset := StrLen(Prefix) - StrLen(StrReplace(Prefix, "`n", ""))
 	return true
 }
 

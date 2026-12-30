@@ -1,4 +1,5 @@
 ﻿#Include %A_LineFile%\..\LLARS_Theme.ahk
+#Include %A_LineFile%\..\LLARS_Dpi.ahk
 
 LLARS_VisualConfigPath()
 {
@@ -827,7 +828,13 @@ LLARS_VisualFinish(guiName)
     Gui, %guiName%:+LastFound
     hwnd := WinExist()
     if (hwnd)
+    {
         LLARS_VisualWindow(hwnd)
+        ; Only presentation windows opt into the scroll fallback; screen
+        ; coordinate overlays and pixel-based movement canvases never do.
+        if guiName in LauncherPrefs,ThemeEditor,RunSettings,LicenseView,CreatorFlow,FVLog,InsightsHistory,ScriptInsights,InsightsCycles,Dev,HeaderPrefs,LauncherHotkeys,SetupCheck,Targeting,ShareLibrary,ToolsHub,TimerHelper,TimerSetup,ConfigSettings,ScriptBackups,ScriptBackupPreview,Combo,20,21,Audit,Instructions,SetupReview,LauncherAdd,EditScripts,GitHubUrl,GitHubPick,GitHubLink,GitHubUpdate,CustomGuide,Identity,Guide,Preview,Banking,Starter,APIHelp,ActionEdit,FlowEdit,CustomEdit,KeyPick,ConfigMgr,ConfigEdit,Requirements,RuntimeEstimate
+            LLARS_DpiViewportBind(hwnd,guiName)
+    }
 }
 
 ; The selector normally uses Windows-native buttons so captions never depend

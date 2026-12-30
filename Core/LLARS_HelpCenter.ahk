@@ -154,21 +154,27 @@ LLARS_HelpOpen(startTopic := "welcome", returnGui := "")
 
     ; Script windows may hide their primary GUI: do not own Help to a hidden parent.
     if (returnGui = "Motion")
-        Gui, LLARSHelp:New, +Owner1 +OwnDialogs +AlwaysOnTop +Resize +MinSize980x690 +HwndLLARS_HelpHwnd, LLARS Help Center
+        Gui, LLARSHelp:New, +Owner1 +OwnDialogs +AlwaysOnTop +Resize +MinSize920x570 +HwndLLARS_HelpHwnd, LLARS Help Center
     else if (returnGui = "")
-        Gui, LLARSHelp:New, +Owner1 +OwnDialogs +Resize +MinSize980x690 +HwndLLARS_HelpHwnd, LLARS Help Center
+        Gui, LLARSHelp:New, +Owner1 +OwnDialogs +Resize +MinSize920x570 +HwndLLARS_HelpHwnd, LLARS Help Center
     else
-        Gui, LLARSHelp:New, +OwnDialogs +Resize +MinSize980x690 +HwndLLARS_HelpHwnd, LLARS Help Center
+        Gui, LLARSHelp:New, +OwnDialogs +Resize +MinSize920x570 +HwndLLARS_HelpHwnd, LLARS Help Center
     Gui, LLARSHelp:Margin, 0, 0
     LLARS_VisualPrepare("LLARSHelp")
     Gui, LLARSHelp:Color, % LLARS_ThemeWindow("F3F6FB"), % LLARS_ThemeWindow("FFFFFF",true)
 
     ; The same shared banner and panel artwork used across LLARS. The left rail
     ; owns navigation; the article card begins directly below the banner.
+    global LLARS_HelpBannerWidth, LLARS_HelpBannerPath
+    LLARS_HelpBannerWidth := 1180
+    LLARS_HelpBannerPath := ""
     bannerAssetPath := LLARS_VisualHeaderAsset("banner")
     panelAssetPath := LLARS_VisualAsset("panel.png")
     if (bannerAssetPath != "" && FileExist(bannerAssetPath))
+    {
+        LLARS_HelpBannerPath := bannerAssetPath
         Gui, LLARSHelp:Add, Picture, x0 y0 w1180 h88 vLLARSHelpBanner, %bannerAssetPath%
+    }
     if (panelAssetPath != "" && FileExist(panelAssetPath))
     {
         Gui, LLARSHelp:Add, Picture, x20 y99 w356 h600 vLLARSHelpLeftPanel, % LLARS_ThemeArtwork(panelAssetPath,356,600)
@@ -263,10 +269,16 @@ LLARS_HelpOpen(startTopic := "welcome", returnGui := "")
     Gui, LLARSHelp:Font, % LLARS_ThemeFont("s9 Bold c24324A"), Segoe UI
     Gui, LLARSHelp:Add, Button, x1050 y709 w108 h40 vLLARSHelpClose gLLARSHelpClose +HwndLLARS_HelpCloseHwnd, Close
 
-    Gui, LLARSHelp:Show, w1180 h765 Center, LLARS Help Center
+    Gui, 1:+LastFound
+    area := LLARS_DpiWorkArea(WinExist())
+    helpW := Min(1180,Max(920,area.logicalW-36))
+    helpH := Min(765,Max(570,area.logicalH-55))
+    LLARS_HelpResize(helpW,helpH,0)
+    Gui, LLARSHelp:Show, % "w" . helpW . " h" . helpH . " Center", LLARS Help Center
     WinRestore, % "ahk_id " . LLARS_HelpHwnd
     WinActivate, % "ahk_id " . LLARS_HelpHwnd
     LLARS_VisualFinish("LLARSHelp")
+    LLARS_DpiViewportBind(LLARS_HelpHwnd,"Help Center")
     ; Register exactly the two themed actions. All other Help buttons remain
     ; ordinary Windows controls with OS-rendered captions, native focus and
     ; reliable mouse/keyboard events. Failed registration leaves a functional
@@ -609,14 +621,19 @@ LLARS_HelpBuildTree()
         preview := "BEST MATCH: " . matchTopic.Title . "`n" . matchTopic.Summary
         GuiControl, LLARSHelp:, LLARSHelpSearchPreview, %preview%
         GuiControl, LLARSHelp:Show, LLARSHelpSearchPreview
-        GuiControl, LLARSHelp:Move, LLARSHelpTree, x38 y424 w318 h240
         LLARS_HelpSearchPreviewVisible := true
     }
     else
     {
         GuiControl, LLARSHelp:Hide, LLARSHelpSearchPreview
-        GuiControl, LLARSHelp:Move, LLARSHelpTree, x38 y370 w318 h294
         LLARS_HelpSearchPreviewVisible := false
+    }
+    global LLARS_HelpLayoutSize
+    if IsObject(LLARS_HelpLayoutSize)
+    {
+        treeY := LLARS_HelpSearchPreviewVisible ? 424 : 370
+        treeH := LLARS_HelpLayoutSize.h - 471 - (LLARS_HelpSearchPreviewVisible ? 54 : 0)
+        LLARS_DpiGuiMove("LLARSHelp","LLARSHelpTree","y" . treeY . " h" . treeH)
     }
     GuiControl, LLARSHelp:, LLARSHelpStatus, %statusText%
     LLARS_HelpLastSearchText := rawQuery
@@ -1303,9 +1320,14 @@ LLARS_HelpShortcutAction(key := "")
 
 LLARS_HelpResize(width, height, eventInfo)
 {
-    if (eventInfo = 1 || width < 980 || height < 690)
+    global LLARS_HelpLayoutSize, LLARS_HelpHwnd
+    viewport := LLARS_DpiViewportState(LLARS_HelpHwnd)
+    if (eventInfo = 1 || width < 920 || height < 570 || (IsObject(viewport) && (viewport.busy || viewport.needX || viewport.needY)))
         return
-    leftW := Max(338, Min(398, Floor(width * 0.302)))
+    LLARS_HelpLayoutSize := {w:width,h:height}
+    if IsObject(viewport)
+        viewport.contentW := Round(width*A_ScreenDPI/96), viewport.contentH := Round(height*A_ScreenDPI/96)
+    leftW := Max(318, Min(398, Floor(width * 0.302)))
     rightX := leftW + 36
     rightW := width - rightX - 20
     innerX := rightX + 22
@@ -1321,6 +1343,14 @@ LLARS_HelpResize(width, height, eventInfo)
     footerY := height - 48
     closeY := height - 56
     GuiControl, LLARSHelp:Move, LLARSHelpBanner, % "w" . width
+    ; Reload the banner raster at its new native size rather than clipping a
+    ; fixed-width bitmap when the Help window grows or shrinks.
+    global LLARS_HelpBannerWidth, LLARS_HelpBannerPath
+    if (LLARS_HelpBannerWidth!=width && LLARS_HelpBannerPath!="")
+    {
+        GuiControl, LLARSHelp:, LLARSHelpBanner, % "*w" . Round(width*A_ScreenDPI/96) . " *h" . Round(88*A_ScreenDPI/96) . " " . LLARS_HelpBannerPath
+        LLARS_HelpBannerWidth := width
+    }
     GuiControl, LLARSHelp:Move, LLARSHelpBannerTitle, % "w" . width
     GuiControl, LLARSHelp:Move, LLARSHelpBannerSubtitle, % "w" . width
     GuiControl, LLARSHelp:Move, LLARSHelpBannerDetail, % "w" . width

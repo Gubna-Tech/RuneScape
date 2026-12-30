@@ -307,7 +307,7 @@ try {
     if ($Mode -eq 'Stage' -and $legacy) {
         $oldNotes = Join-Path $legacy 'Personal Notes'
         if (Test-Path -LiteralPath $oldNotes) {
-            if (Test-Path -LiteralPath $notesRoot) { throw 'Open LLARS 2.4.14 once to merge Local and Roaming notes before backup.' }
+            if (Test-Path -LiteralPath $notesRoot) { throw 'Open the current LLARS Launcher once to merge Local and Roaming notes before backup.' }
             $notesRoot = $oldNotes
         }
     }

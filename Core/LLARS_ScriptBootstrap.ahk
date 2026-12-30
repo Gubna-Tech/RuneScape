@@ -2,7 +2,7 @@
 ; |     LLARS SCRIPT BOOTSTRAP     -     LLARS SCRIPT BOOTSTRAP  |
 ; ================================================================
 
-; Loads the shared Core functions and GUI/runtime libraries.
+; Loads shared libraries. LLARS_Initialize owns installation validation and startup.
 #Include %A_LineFile%\..\LLARS.ahk
 
 ; Loads the shared label library.

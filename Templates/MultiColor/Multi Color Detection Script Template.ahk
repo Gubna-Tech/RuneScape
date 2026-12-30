@@ -10,9 +10,6 @@ SetBatchLines, -1
 
 LLARS_SCRIPT_TYPE := "Timer"
 
-if !LLARS_FrameworkAvailable()
-	LLARS_FrameworkError()
-
 LLARS_Initialize()
 
 return
@@ -209,35 +206,6 @@ LLARS_TimerStopAll()
 LLARS_FinishTimedSession()
 
 return
-
-LLARS_FrameworkAvailable()
-{
-	dir := A_ScriptDir
-
-	Loop, 12
-	{
-		if (FileExist(dir . "\Core\LLARS.ahk") && FileExist(dir . "\VERSION"))
-			return true
-
-		SplitPath, dir,, parentDir
-
-		if (parentDir = "" || parentDir = dir)
-			break
-
-		dir := parentDir
-	}
-
-	return false
-}
-
-LLARS_FrameworkError()
-{
-	Menu, Tray, NoIcon
-
-	MsgBox, 4112, LLARS Error, The complete LLARS project could not be found.`n`nIf you opened this script from a ZIP, RAR, or 7Z archive, extract the entire LLARS folder before running it.
-
-	ExitApp
-}
 
 ; Automatically searches upward for the LLARS Core bootstrap.
 #Include *i %A_ScriptDir%\..\..\Core\LLARS_ScriptBootstrap.ahk

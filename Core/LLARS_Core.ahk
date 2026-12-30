@@ -951,7 +951,7 @@ LLARS_Initialize()
 	global LLARS_DeveloperLightweight, LLARS_DeveloperLastInputEngine, LLARS_DeveloperLastLightweightDebug
 	global LLARS_DiagnosticWarnings, LLARS_DiagnosticErrors, LLARS_DiagnosticRecoveries, LLARS_LastDiagnostic
 	global LLARS_SupportEvents, LLARS_SupportEventMax, LLARS_SupportEventSerial
-global LLARS_DetectionName, LLARS_DetectionState, LLARS_DetectionConfidence, LLARS_DetectionThreshold, LLARS_DetectionDetail, LLARS_DetectionTick, LLARS_DetectionSignature
+	global LLARS_DetectionName, LLARS_DetectionState, LLARS_DetectionConfidence, LLARS_DetectionThreshold, LLARS_DetectionDetail, LLARS_DetectionTick, LLARS_DetectionSignature
 	global LLARS_AHI_GateStartTick, LLARS_AHI_GateReady, LLARS_AHI_GateElapsed
 	global LLARS_AHI_InitStartTick, LLARS_AHI_InitElapsed, LLARS_AHI_FullyReady
 	global EstimationRunCount
@@ -961,13 +961,15 @@ global LLARS_DetectionName, LLARS_DetectionState, LLARS_DetectionConfidence, LLA
 	CoordMode, Mouse, Client
 	LLARS_SCRIPT_DIR := A_ScriptDir
 	LLARS_ROOT := LLARS_FindRoot()
+	; Validate the installation once before initializing settings, input or GUI state.
+	if (LLARS_ROOT = "" || !FileExist(LLARS_ROOT . "\VERSION"))
+	{
+		Menu, Tray, NoIcon
+		MsgBox, 4112, LLARS Error, The complete LLARS project could not be found.`n`nIf you opened this script from a ZIP, RAR, or 7Z archive, extract the entire LLARS folder before running it.
+		ExitApp
+	}
 	LLARS_VisualEnsureIcon(LLARS_ROOT)
 	LLARS_CONFIG_FILE := LLARS_PreferencesFile()
-	if (LLARS_ROOT = "")
-	{
-		MsgBox, 262192, LLARS Error, Unable to locate the LLARS Core folder.`n`nThe script must be located somewhere inside the LLARS Scripts folder.
-		return false
-	}
 
 	SetWorkingDir, %LLARS_SCRIPT_DIR%
 	CloseOtherLLARS()
@@ -984,7 +986,10 @@ global LLARS_DetectionName, LLARS_DetectionState, LLARS_DetectionConfidence, LLA
 	LLARS_ConfigSnapshotReload(LLARS_CONFIG_FILE)
 	scriptConfigPath := LLARS_SCRIPT_DIR . "\Config.ini"
 	if FileExist(scriptConfigPath)
+	{
 		LLARS_ConfigSnapshotReload(scriptConfigPath)
+		LLARS_ScriptBackupInitialize()
+	}
 
     LLARS_BeginUpdateCheck()
     LLARS_StartupStage("Opening script", "Checking keyboard and mouse access")
@@ -1089,6 +1094,8 @@ global LLARS_DetectionName, LLARS_DetectionState, LLARS_DetectionConfidence, LLA
 	OnMessage(0x0232, "WM_EXITSIZEMOVE")
 	LLARS_DeveloperRefreshHotkeyMap(true)
 	SetTimer, CheckLLARSConfig, 1000
+	; Offer recovery after initialization and the main GUI are ready.
+	SetTimer, LLARS_ScriptBackupOfferRecovery, -1
 	return true
 }
 
@@ -1715,16 +1722,10 @@ LLARS_ShowMissingConfigFile(fileName)
 	LLARS_VisualFinish("Error")
 }
 
-; Checks that the script and shared LLARS configuration files are present.
+; Checks script-local configuration after shared installation validation.
 LLARS_CheckStartupFiles()
 {
-	global LLARS_DISABLE_SCRIPT_CONFIG, LLARS_ROOT
-
-	if !FileExist(LLARS_ROOT "\VERSION")
-	{
-		MsgBox, 262192, LLARS Files Missing, LLARS is missing VERSION.`n`nRe-extract or redownload the complete LLARS release before continuing.
-		return false
-	}
+	global LLARS_DISABLE_SCRIPT_CONFIG
 
 	if (!LLARS_DISABLE_SCRIPT_CONFIG)
 	{

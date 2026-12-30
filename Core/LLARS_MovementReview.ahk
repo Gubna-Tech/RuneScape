@@ -30,7 +30,7 @@ LLARS_ReviewOpen()
     Gui, StudioReview:Margin, 0, 0
     LLARS_VisualPrepare("StudioReview")
     width := 920
-    height := Min(636,Max(572,lab.area.h-64))
+    height := Min(636,Max(572,LLARS_DpiWorkArea(owner).fitH-64))
     state.w := 600
     state.h := height-258
     LLARS_VisualBanner("StudioReview",width,73)
@@ -893,7 +893,7 @@ LLARS_ValidationOpen()
     owner := lab.wide ? lab.wideHwnd : lab.hwnd
     ownerGui := lab.wide ? "LabWide" : "Motion"
     state := {owner:owner,ownerGui:ownerGui,details:[]}
-    height := Min(616,Max(500,lab.area.h-64))
+    height := Min(616,Max(500,LLARS_DpiWorkArea(owner).fitH-64))
     lab.validation := state
     Gui, StudioValidation:New, % "+Owner" . owner . " +OwnDialogs +AlwaysOnTop -DPIScale +HwndvalidationHwnd", Movement Studio - Validation
     state.hwnd := validationHwnd

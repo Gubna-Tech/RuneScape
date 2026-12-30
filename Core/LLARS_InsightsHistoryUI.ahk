@@ -4,8 +4,9 @@
     global LLARS_HistorySearch, LLARS_HistoryOutcome, LLARS_HistoryEnabled, LLARS_HistoryRetention, LLARS_HistoryReadout, LLARS_HistoryStatus
     settings := LLARS_HistoryConfig(root)
     Gui, InsightsHistory:Destroy
-    SysGet, work, MonitorWorkArea
-    winH := Max(476,Min(600,Floor((workBottom-workTop)*96/A_ScreenDPI)-52))
+    Gui, 1:+LastFound
+    work := LLARS_DpiWorkArea(WinExist())
+    winH := Max(476,Min(600,work.logicalH-52))
     plotH := Max(98,Min(140,winH-430))
     plotY := winH-59-plotH
     actionY := winH-46
@@ -41,7 +42,7 @@
     Gui, InsightsHistory:Add, DropDownList, x395 y164 w165 vLLARS_HistoryOutcome gLLARS_HistoryFilter, All outcomes||Completed|Interrupted|Error|Stopped
     Gui, InsightsHistory:Add, Button, x570 y164 w108 h28 vIHRefresh gLLARS_HistoryReload, Refresh
     Gui, InsightsHistory:Add, Button, x688 y164 w180 h28 vIHCompare gIHCompareNow, Compare with older
-    Gui, InsightsHistory:Add, ListView, x12 y203 w856 h%listH% vLLARS_HistoryList gLLARS_HistorySelect AltSubmit -SortHdr, Script|Finished (local)|Outcome|Elapsed (s)|Loops
+    Gui, InsightsHistory:Add, ListView, x12 y203 w856 h%listH% vLLARS_HistoryList gLLARS_HistorySelect AltSubmit -SortHdr, Script|Finished (local)|Outcome|Elapsed time|Loops
     Gui, InsightsHistory:Add, Text, x14 y%statusY% w645 h22 +0x4000 vLLARS_HistoryStatus BackgroundTrans
     Gui, InsightsHistory:Add, DropDownList, x669 y%statusY% w199 r3 vIHTiming gIHTimingChanged, Uninterrupted only||Active time|Elapsed time
     Gui, InsightsHistory:Add, Picture, x12 y%plotY% w487 h%plotH% hwndLLARS_HistoryChartHwnd
@@ -91,9 +92,9 @@ LLARS_HistoryPage()
     ; An empty list can mean corrupt records or a run saved by another process.
     ; Recovery controls remain available even when no records decode.
     if (empty)
-        GuiControl, InsightsHistory:Move, IHRefresh, % "x12 y" . LLARS_HistoryState.actionY . " w138 h32"
+        LLARS_DpiGuiMove("InsightsHistory","IHRefresh","x12 y" . LLARS_HistoryState.actionY . " w138 h32")
     else
-        GuiControl, InsightsHistory:Move, IHRefresh, x570 y164 w108 h28
+        LLARS_DpiGuiMove("InsightsHistory","IHRefresh","x570 y164 w108 h28")
     GuiControl, InsightsHistory:Show, IHRefresh
     GuiControl, % "InsightsHistory:" . ((empty && !LLARS_HistoryState.rejected) ? "Hide" : "Show"), IHClear
     GuiControl, % "InsightsHistory:" . (cfg.folder != "" ? "Enable" : "Disable"), IHFolder
@@ -123,9 +124,9 @@ LLARS_HistoryPopulate()
         if (outcome!="All outcomes" && outcome!=s.outcome)
             continue
         LLARS_HistoryState.visible.Push(s)
-        LV_Add("",s.title,stamp,s.outcome,Format("{:.1f}",s.elapsedMS/1000),s.family="RunCount" ? s.cycles : "N/A")
+        LV_Add("",s.title,stamp,s.outcome,LLARS_InsightsDuration(s.elapsedMS,true),s.family="RunCount" ? s.cycles : "N/A")
     }
-    for i,w in [270,196,122,112,105]
+    for i,w in [245,196,115,150,105]
         LV_ModifyCol(i,w)
     if LLARS_HistoryState.visible.Length()
         LV_Modify(1,"Select Focus")
@@ -156,8 +157,19 @@ LLARS_HistoryComparisonOK(a,b)
 
 LLARS_HistoryMetricName(key)
 {
-    static names := {elapsedMS:"Elapsed (ms)",pausedMS:"Paused (ms)",requestedRuns:"Requested runs",requestedMS:"Requested duration (ms)",cycles:"Completed loops",minCycle:"Shortest loop (ms)",maxCycle:"Longest loop (ms)",sleeps:"Scheduled random sleeps",scheduledSleepMS:"Scheduled sleep (ms)",warnings:"Warnings",errors:"Errors"}
+    static names := {elapsedMS:"Elapsed time",pausedMS:"Paused time",requestedRuns:"Requested runs",requestedMS:"Requested duration",cycles:"Completed loops",minCycle:"Shortest loop",maxCycle:"Longest loop",sleeps:"Scheduled random sleeps",scheduledSleepMS:"Scheduled sleep",warnings:"Warnings",errors:"Errors"}
     return names.HasKey(key) ? names[key] : key
+}
+
+LLARS_HistoryMetricValue(key,value,signed := false)
+{
+    if (StrLen(value . "")=0)
+        return "N/A"
+    if (key="minCycle" || key="maxCycle")
+        return LLARS_InsightsCycleDuration(value,signed)
+    if (key="elapsedMS" || key="pausedMS" || key="requestedMS" || key="scheduledSleepMS")
+        return LLARS_InsightsDuration(value,true,signed)
+    return signed && value>0 ? "+" . value : value
 }
 
 LLARS_HistoryDetail(s)
@@ -167,7 +179,12 @@ LLARS_HistoryDetail(s)
     {
         if ((key="cycles" || key="requestedRuns" || key="minCycle" || key="maxCycle") && s.family!="RunCount")
             continue
-        text .= LLARS_HistoryMetricName(key) . ": " . (StrLen(s[key] . "")=0 ? "N/A" : s[key]) . "`r`n"
+        if (key="requestedMS" && s.family="RunCount")
+            continue
+        value := (key="minCycle" || key="maxCycle") && !LLARS_TimedLoops(s) ? "" : s[key]
+        text .= LLARS_HistoryMetricName(key) . ": " . (key="requestedMS" && s.family="UntilDone" && StrLen(value . "")=0 ? "Until completion" : LLARS_HistoryMetricValue(key,value)) . "`r`n"
+        if (key="pausedMS")
+            text .= "Time excluding pauses: " . LLARS_InsightsDuration(s.elapsedMS-s.pausedMS,true) . "`r`n"
     }
     if (s.family="RunCount")
         text := "Timing: " . s.timingMode . "`r`nAnalyzed loops: " . LLARS_TimedLoops(s) . " of " . (s.cycles-s.HasKey("primeMS")) . "`r`n" . text
@@ -208,7 +225,8 @@ LLARS_HistorySelection()
         requestedTiming := "Uninterrupted only"
     if !LLARS_HistoryState.records.Length()
     {
-        GuiControl, InsightsHistory:, LLARS_HistoryStatus, % LLARS_HistoryState.rejected ? "Some records could not be read. Open the folder to review them." : ""
+        GuiControl, InsightsHistory:, LLARS_HistoryStatus,
+        GuiControl, InsightsHistory:, IHExample, % LLARS_HistoryState.rejected ? "Example only   /   " . LLARS_HistoryState.rejected . " unreadable record(s); open folder to review." : "Example only   /   Six loops from a sample run"
         GuiControl, InsightsHistory:, LLARS_HistoryReadout, % "Reading the example`r`n`r`nLoop 4 took 8 seconds. The others took 3 to 4 seconds. Peaks show slower loops.`r`n`r`nTimed runs may have no loop chart."
         LLARS_InsightsChart("InsightsHistory",LLARS_HistoryChartHwnd,[3000,4000,3500,8000,3200,3800])
         return
@@ -244,7 +262,7 @@ LLARS_HistorySelection()
         }
         status := completed . "/" . total . " completed"
         if cycles
-            status .= "  |  " . cycles . " loops, avg " . Format("{:.2f}",ms/cycles/1000) . " s"
+            status .= "  |  " . cycles . " loops, avg " . LLARS_InsightsCycleDuration(ms/cycles)
         if skipped
             status .= "  |  " . skipped . " older omitted"
         if (groupMode!=requestedTiming)
@@ -266,7 +284,7 @@ LLARS_HistorySelection()
         FormatTime, newer, % b.ended, MM/dd/yyyy HH:mm:ss
         text := "A: " . older . " (" . a.outcome . ")`r`nB: " . newer . " (" . b.outcome . ")`r`nOlder / newer (change from older)`r`n"
         for _,key in ["elapsedMS","pausedMS","sleeps","scheduledSleepMS","warnings","errors"]
-            text .= LLARS_HistoryMetricName(key) . ": " . a[key] . " / " . b[key] . " (Δ " . Round(b[key]-a[key],2) . ")" . "`r`n"
+            text .= LLARS_HistoryMetricName(key) . ": " . LLARS_HistoryMetricValue(key,a[key]) . " / " . LLARS_HistoryMetricValue(key,b[key]) . " (Δ " . LLARS_HistoryMetricValue(key,b[key]-a[key],true) . ")`r`n"
         if (a.family="RunCount")
         {
             text := "Timing: " . timingMode . (timingMode!=requestedTiming ? " (older data)" : "") . "`r`n" . "Analyzed loops: " . LLARS_TimedLoops(a) . " / " . LLARS_TimedLoops(b) . "`r`n" . text
@@ -276,7 +294,7 @@ LLARS_HistorySelection()
             if (LLARS_TimedLoops(a) && LLARS_TimedLoops(b))
             {
                 av := a.cycleMS/LLARS_TimedLoops(a), bv := b.cycleMS/LLARS_TimedLoops(b)
-                text .= LLARS_TimingBasis(a) . " loop average (" . timingMode . "): " . LLARS_InsightsCycleDuration(av) . " / " . LLARS_InsightsCycleDuration(bv) . " (Δ " . LLARS_InsightsCycleDuration(bv-av) . ")`r`n"
+                text .= LLARS_TimingBasis(a) . " loop average (" . timingMode . "): " . LLARS_InsightsCycleDuration(av) . " / " . LLARS_InsightsCycleDuration(bv) . " (Δ " . LLARS_InsightsCycleDuration(bv-av,true) . ")`r`n"
             }
         }
         for _,itemA in a.custom

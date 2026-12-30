@@ -120,6 +120,7 @@ LLARS_TimerSetupSaveSelected()
         MsgBox, 262192, LLARS Timer, Could not update the timer maximum. The previous minimum was restored where possible.
         return
     }
+    LLARS_ScriptBackupFlush()
     LLARS_UpdateConfigStatus()
     LLARS_VisualConfigNotice("Timer Updated", section . " saved: " . minValue . "-" . maxValue . " ms", "Timer")
 }

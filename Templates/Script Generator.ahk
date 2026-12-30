@@ -138,6 +138,7 @@ Gui, Font, % LLARS_ThemeFont("s11 Bold c24324A"), Segoe UI
 Gui, 1:Add, Button, x605 y621 w167 h40 +HwndGeneratorStartCloseHwnd gGeneratorClose, Close
 Gui, Show, w790 h676, LLARS Creator Studio
 LLARS_VisualFinish("1")
+LLARS_DpiViewportBind(GeneratorGuiHWND,"Creator Studio")
 GuiControl, Focus, GeneratorScriptName
 SendMessage, 0xB1, -1, -1,, % "ahk_id " . GeneratorScriptNameHwnd
 if (GeneratorRequestedScript != "")
@@ -761,7 +762,19 @@ return
 
 GeneratorSequenceSize:
 if (A_EventInfo != 1)
-    Generator_ResizeBuilder(A_GuiHeight)
+{
+    viewport := LLARS_DpiViewportState(GeneratorSequenceHWND)
+    if IsObject(viewport)
+    {
+        ; User height changes above the minimum are retained. A constrained
+        ; viewport keeps the full 770-unit content instead of collapsing rows.
+        if (!viewport.busy && !viewport.needX && !viewport.needY && A_GuiHeight>=770)
+            viewport.contentH := Round(A_GuiHeight*A_ScreenDPI/96)
+        Generator_ResizeBuilder(Max(770,Round(viewport.contentH*96/A_ScreenDPI)))
+    }
+    else
+        Generator_ResizeBuilder(A_GuiHeight)
+}
 return
 
 GeneratorSequenceClose:
@@ -2528,6 +2541,7 @@ Generator_ShowSequenceBuilder()
         GuiControl, Sequence:Hide, %control%
     Gui, Sequence:Show, w1250 h770, LLARS Guided Script Builder
     LLARS_VisualFinish("Sequence")
+    LLARS_DpiViewportBind(GeneratorSequenceHWND,"Creator builder")
     LLARS_VisualWindow(GeneratorSequenceHWND)
     Generator_UpdateBuilderNavigation(1)
     GuiControl, Sequence:Focus, GeneratorSequenceScriptName
@@ -2800,7 +2814,7 @@ Generator_LayoutActionToolbar(showAdvanced := false)
             , GeneratorSequenceLiveCodeButton:[1085,129]}
     }
     for name, pos in positions
-        GuiControl, Sequence:Move, %name%, % "x" . pos[1] . " w" . pos[2]
+        LLARS_DpiGuiMove("Sequence",name,"x" . pos[1] . " w" . pos[2])
     for _, name in ["GeneratorSequenceCustomCode", "GeneratorSequenceTestButton"]
     {
         if (showAdvanced)
@@ -2838,17 +2852,14 @@ Generator_SetCodeDock(show)
     ; The right dock is clipped by the normal 1,250-wide window when closed.
     ; Expand the SAME HWND, so the user can continue editing without another GUI.
     width := GeneratorDockVisible ? 1810 : 1250
-    Gui, Sequence:Show, % "w" . width . " NoActivate", LLARS Guided Script Builder
-    ; Keep the expanded right edge in the monitor work area when possible.
-    SysGet, creatorWork, MonitorWorkArea
-    WinGetPos, px, py, pw, ph, % "ahk_id " . GeneratorSequenceHWND
-    if (GeneratorDockVisible && px + pw > creatorWorkRight)
+    viewport := LLARS_DpiViewportState(GeneratorSequenceHWND)
+    if IsObject(viewport)
     {
-        targetX := creatorWorkRight - pw
-        if (targetX < creatorWorkLeft)
-            targetX := creatorWorkLeft
-        WinMove, % "ahk_id " . GeneratorSequenceHWND,, %targetX%, %py%
+        viewport.contentW := Round(width*A_ScreenDPI/96)
+        LLARS_DpiViewportFit(GeneratorSequenceHWND)
     }
+    else
+        Gui, Sequence:Show, % "w" . width . " NoActivate", LLARS Guided Script Builder
     ; When screen space is limited, the window is still one movable workspace;
     ; there is never an unrelated floating code window covering the Builder.
     if (GeneratorDockVisible)
@@ -2934,7 +2945,7 @@ Generator_ResizeBuilder(height)
         , GeneratorSequenceScriptNameLabel:724, GeneratorSequenceScriptName:718
         , GeneratorSequenceIdentityButton:717
         , GeneratorSequenceTopDivider:710, GeneratorProjectStatus:687}
-        GuiControl, Sequence:Move, %control%, % "y" . (y + extra)
+        LLARS_DpiGuiMove("Sequence",control,"y" . (y + extra))
 }
 
 ; The starter picker consumes the catalog-defined patterns; no Creator API

@@ -15,6 +15,10 @@ The tools preserve:
 
 The latest successful snapshot is stored under the runtime-created `Backup\Config Backup` folder beside these tools. LLARS also retains up to two previous successful snapshots as `Backup\Config Backup 1` and `Backup\Config Backup 2`. Script folder structure is preserved inside each snapshot under `Scripts\` and, when present, `Scripts - Menu Entry Swapper\`, while shared settings are stored as `AppData\Preferences.ini`.
 
+## Saved script configurations
+
+The script dashboard's **Config Settings > Saved Configurations** offers separate recovery of per-script setup. LLARS keeps modified Config.ini files and earlier distinct copies under `%LOCALAPPDATA%\LLARS\Script Config Backups`. Untouched distributed defaults and formatting-only changes are skipped automatically; partially filled settings and customized timings are protected. Open Launcher in an installation with your existing settings before replacing or deleting it. LLARS cannot recover a configuration that was lost before it was saved. Older factory snapshots remain available with Show factory copies. A new installation does not automatically replace a previous configured copy. Open the same script folder, select a saved version, and choose View and compare to see current versus saved values and read-only INI contents. When an unconfigured script is opened and a useful saved copy exists, LLARS offers to open Saved Configurations. Use Rename selected to label a snapshot without modifying its INI. Restore only compatible values; the current file is protected first. If either file changes during review, refresh and compare again before restoring. Folder identity includes the normal/MES family. This is same-PC recovery, not a replacement for the portable snapshot below. Copy the automatic recovery folder separately if you need its history on another computer.
+
 ## Config Backup
 
 Run `Backup\Config Backup.bat` to create a new configuration snapshot. The tool builds the complete new snapshot in a staging folder first. Only after staging succeeds does it rotate the previous successful snapshots, so a failed backup does not intentionally replace the last known-good `Config Backup`.
@@ -37,7 +41,7 @@ The restore tool first verifies the `User Files` snapshot and restores only miss
 
 ## Upgrading an older shared configuration
 
-LLARS 2.4.14 initializes all shared settings in `%LOCALAPPDATA%\LLARS\Preferences.ini`. On initial upgrade from an existing installation, missing settings are imported from the old `LLARS Config.ini`; its exact original bytes are moved to `Migrated Configs` inside the Local AppData folder. Existing Local values win during automatic migration. Close older LLARS processes before upgrading. Explicitly restoring a legacy backup imports its shared settings into Local AppData instead of recreating a root file. Existing script-local `Config.ini` files remain activity-specific. If migration is blocked, keep the original file and contact support through Help Center.
+LLARS 2.4.14 and later initialize all shared settings in `%LOCALAPPDATA%\LLARS\Preferences.ini`. On initial upgrade from an existing installation, missing settings are imported from the old `LLARS Config.ini`; its exact original bytes are moved to `Migrated Configs` inside the Local AppData folder. Existing Local values win during automatic migration. Close older LLARS processes before upgrading. Explicitly restoring a legacy backup imports its shared settings into Local AppData instead of recreating a root file. Existing script-local `Config.ini` files remain activity-specific. If migration is blocked, keep the original file and contact support through Help Center.
 
 ## Updates
 

@@ -19,6 +19,8 @@ required	Core/LLARS_MovementAnalysis.ahk
 required	Core/LLARS_MovementTools.ahk
 required	Core/LLARS_MovementReview.ahk
 required	Core/LLARS_Config.ahk
+required	Core/LLARS_FactoryConfigs.manifest
+required	Core/LLARS_FactoryConfigValues.manifest
 required	Backup/Config Backup.bat
 required	Backup/Config Restore.bat
 required	Backup/User Files Snapshot.ps1
@@ -47,6 +49,7 @@ required	Core/LLARS_GitHubUpdate.ps1
 required	Core/LLARS_OfficialScripts.manifest
 required	Core/LLARS_CreatorAPI.ahk
 required	Core/LLARS_Visual.ahk
+required	Core/LLARS_Dpi.ahk
 required	Core/LLARS_Theme.ahk
 required	Assets/UI/dashboard_setup.png
 required	Assets/UI/dashboard_running.png

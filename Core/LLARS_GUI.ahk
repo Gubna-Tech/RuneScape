@@ -193,6 +193,7 @@ LLARS_GUIPresent(title, height, hwnd, root, hasPosition := false, x := "", y := 
     else
         Gui, 1:Show, % "w432 h" . height, %title%
     LLARS_VisualWindow(hwnd)
+    LLARS_DpiViewportBind(hwnd,"Script dashboard")
     ; Use native fully opaque dashboard rendering for reliable text and panel painting.
     WinSet, Transparent, Off, % "ahk_id " . hwnd
     CheckPOS(hwnd)

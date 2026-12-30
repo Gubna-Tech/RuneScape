@@ -327,10 +327,10 @@ LLARS_LabOpen()
     LLARS_VisualPrepare("Motion")
     Gui, Motion:Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true)
     ; Use the same banner, centered titles and typography as Input Settings.
-    SysGet, primary, MonitorPrimary
-    SysGet, work, MonitorWorkArea, %primary%
-    width := Min(1460,Max(1180,workRight-workLeft-68))
-    height := Min(1020,Max(628,workBottom-workTop-66))
+    Gui, 1:+LastFound
+    work := LLARS_DpiWorkArea(WinExist())
+    width := Min(1460,Max(1180,work.fitW-68))
+    height := Min(1020,Max(628,work.fitH-66))
     top := Round(73*A_ScreenDPI/96)
     compact := top>height-523 || height<720 || height-116-(top+194)<266
     if (compact)
@@ -509,7 +509,9 @@ LLARS_LabOpen()
     Gui, 1:+Disabled
     ; Register all owner-drawn controls while still hidden, before first paint.
     LLARS_VisualStyleControls(studioHwnd)
-    Gui, Motion:Show, % "w" . width . " h" . height . " Center", LLARS - Movement Studio
+    x := work.x+Max(0,Floor((work.fitW-width)/2))
+    y := work.y+Max(0,Floor((work.fitH-height-36)/2))
+    Gui, Motion:Show, % "w" . width . " h" . height . " x" . x . " y" . y, LLARS - Movement Studio
     LLARS_VisualFinish("Motion")
     ; Older/unsupported subclass paths retain the existing fallback repaint.
     if (!lab.paintHook)
@@ -1212,7 +1214,8 @@ LLARS_LabExpand()
     lab := LLARS_Lab
     if (!IsObject(lab) || !lab.valid || lab.wide)
         return
-    area := lab.area
+    area := LLARS_DpiWorkArea(lab.hwnd)
+    area.w := area.fitW, area.h := area.fitH
     lab.w := area.w-44
     lab.wideHeight := area.h-70
     narrow := lab.w<1040

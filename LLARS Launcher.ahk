@@ -170,6 +170,7 @@ LLARS_StartupStage("Opening Launcher", "Loading your workspace")
 ; The validated LLARS catalog and existing action handlers remain authoritative.
 LLARS_HubBuild()
 LLARS_OpenTimes.ready := LLARS_NowMS()
+LLARS_ScriptBackupScanStart(LLARS_SelectorRegistry, A_ScriptDir)
 SetBatchLines, %LLARS_LaunchBatch%
 ; Scope these shortcuts to Launcher itself. Owned dialogs (including Help
 ; Center) retain their native Escape handling and their own shortcut contexts.

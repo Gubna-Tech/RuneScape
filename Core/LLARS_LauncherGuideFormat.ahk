@@ -117,18 +117,8 @@ LLARS_LauncherInfoFormat(textHwnd, infoText)
 LLARS_LauncherDocumentLayout()
 {
     global LLARSSelectorHwnd
-    width := 760, height := 620
-    monitor := DllCall("user32\MonitorFromWindow","Ptr",LLARSSelectorHwnd,"UInt",2,"Ptr")
-    VarSetCapacity(info,40,0)
-    NumPut(40,info,0,"UInt")
-    if (monitor && DllCall("user32\GetMonitorInfoW","Ptr",monitor,"Ptr",&info))
-    {
-        workW := NumGet(info,28,"Int")-NumGet(info,20,"Int")
-        workH := NumGet(info,32,"Int")-NumGet(info,24,"Int")
-        width := Min(width,Max(480,Floor(workW*96/A_ScreenDPI)-36))
-        height := Min(height,Max(320,Floor(workH*96/A_ScreenDPI)-70))
-    }
-    return {w:width,h:height}
+    area := LLARS_DpiWorkArea(LLARSSelectorHwnd)
+    return {w:Min(760,Max(480,area.logicalW-36)),h:Min(620,Max(320,area.logicalH-70))}
 }
 
 LLARS_LauncherDocumentText(source,view)

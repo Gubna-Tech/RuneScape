@@ -723,7 +723,7 @@ DisableHotkey()
 Gui ConfigSettings: Destroy
 Gui ConfigSettings: +LastFound +OwnDialogs +AlwaysOnTop +HwndLLARSSettingsGuiHwnd
 LLARS_VisualPrepare("ConfigSettings")
-settingsLayout := LLARS_VisualCompactStackLayout(6)
+settingsLayout := LLARS_VisualCompactStackLayout(7, 320)
 LLARS_VisualModalHeader("ConfigSettings", settingsLayout.width, "Config Settings")
 LLARS_VisualCompactStackCard("ConfigSettings", settingsLayout)
 Gui ConfigSettings: Add, Button, % "x" . settingsLayout.buttonX . " y" . settingsLayout.buttonY . " w" . settingsLayout.buttonW . " h" . settingsLayout.buttonH . " gInfoBackupConfig", Backup Config
@@ -733,6 +733,9 @@ Gui ConfigSettings: Add, Button, % "x" . settingsLayout.buttonX . " y" . (settin
 Gui ConfigSettings: Add, Button, % "x" . settingsLayout.buttonX . " y" . (settingsLayout.buttonY+4*settingsLayout.step) . " w" . settingsLayout.buttonW . " h" . settingsLayout.buttonH . " gInfoConfig vConfigSettingsScriptButton", Script Config
 if !FileExist(LLARS_SCRIPT_DIR . "\Config.ini")
     GuiControl, ConfigSettings:Disable, ConfigSettingsScriptButton
+Gui ConfigSettings: Add, Button, % "x" . settingsLayout.buttonX . " y" . (settingsLayout.buttonY+5*settingsLayout.step) . " w" . settingsLayout.buttonW . " h" . settingsLayout.buttonH . " gLLARS_OpenScriptBackups vLLARSSavedConfigButton", Saved Configurations
+if !FileExist(LLARS_SCRIPT_DIR . "\Config.ini")
+    GuiControl, ConfigSettings:Disable, LLARSSavedConfigButton
 Gui ConfigSettings: Add, Button, % "x" . settingsLayout.buttonX . " y" . settingsLayout.footerButtonY . " w" . settingsLayout.buttonW . " h" . settingsLayout.buttonH . " gCloseConfigSettings", Close Config Settings
 Gui ConfigSettings: -ToolWindow +E0x40000
 Gui ConfigSettings: -caption
@@ -747,6 +750,396 @@ Gui ConfigSettings: Destroy
 Gui 1: Show
 EnableHotkey()
 return
+
+; Offer review only once per opening, and never apply a configuration automatically.
+LLARS_ScriptBackupOfferRecovery:
+if (LLARS_RUNNING || LLARS_CONTROLS_LOCKED || LLARS_DISABLE_SCRIPT_CONFIG)
+    return
+LLARSScriptBackupPreferred := LLARS_ScriptBackupRecoveryCandidate()
+if (LLARSScriptBackupPreferred = "")
+    return
+DisableHotkey()
+Gui 1: +OwnDialogs
+MsgBox, 262180, Saved Configuration Found, LLARS found a saved configuration for this script in Local AppData. Your current settings are unconfigured.`n`nWould you like to review a saved copy and choose whether to restore it?`n`nNothing will be changed without your approval.
+IfMsgBox, Yes
+{
+    Gosub, ConfigSettings
+    Gosub, LLARS_OpenScriptBackups
+}
+else
+{
+    LLARSScriptBackupPreferred := ""
+    EnableHotkey()
+}
+return
+
+; Saved configurations are scoped to the currently open script folder.
+LLARS_OpenScriptBackups:
+LLARS_ScriptBackupFlush()
+LLARS_ScriptBackupCapture(false)
+Gui ConfigSettings: Hide
+Gui ScriptBackups: Destroy
+Gui ScriptBackups: +AlwaysOnTop +OwnDialogs +HwndLLARSScriptBackupsHwnd
+LLARS_VisualPrepare("ScriptBackups")
+LLARS_VisualModalHeader("ScriptBackups", 760, "Saved Configurations")
+LLARS_VisualCard("ScriptBackups", 14, 85, 732, 104)
+Gui ScriptBackups: Font, % LLARS_ThemeFont("s11 Bold"), Segoe UI
+Gui ScriptBackups: Add, Text, x29 y97 w699 h24 BackgroundTrans, % LLARS_DisplayScriptName()
+Gui ScriptBackups: Font, % LLARS_ThemeFont("s10 Norm"), Segoe UI
+Gui ScriptBackups: Add, Text, x29 y124 w699 h53 BackgroundTrans, Modified configurations are saved across releases. Select an earlier copy to compare with the current settings before choosing what to restore.
+LLARS_VisualCard("ScriptBackups", 14, 200, 732, 278)
+Gui ScriptBackups: Font, % LLARS_ThemeFont("s10 Bold"), Segoe UI
+Gui ScriptBackups: Add, Text, x29 y211 w250 h20 BackgroundTrans, Saved copies
+Gui ScriptBackups: Font, % LLARS_ThemeFont("s10 Norm"), Segoe UI
+Gui ScriptBackups: Add, Checkbox, x487 y209 w244 h24 BackgroundTrans vLLARSScriptBackupShowFactory gLLARS_ScriptBackupRefresh, Show factory copies
+Gui ScriptBackups: Add, ListView, x29 y240 w702 h180 -Multi NoSortHdr AltSubmit vLLARSScriptBackupList gLLARS_ScriptBackupSelect, Name|Copy|File modified|Status
+Gui ScriptBackups: Add, Text, x29 y430 w702 h36 vLLARSScriptBackupStatus BackgroundTrans, Select a saved configuration.
+Gui ScriptBackups: Add, Button, x29 y492 w226 h38 vLLARSScriptBackupViewButton gLLARS_ScriptBackupViewSelected Disabled, View and compare
+Gui ScriptBackups: Add, Button, x267 y492 w226 h38 vLLARSScriptBackupRenameButton gLLARS_ScriptBackupRenameSelected Disabled, Rename selected
+Gui ScriptBackups: Add, Button, x505 y492 w226 h38 vLLARSScriptBackupRestoreButton gLLARS_ScriptBackupRestoreSelected Disabled, Restore selected
+Gui ScriptBackups: Add, Button, x29 y540 w346 h36 gLLARS_ScriptBackupSaveCurrent, Save current backup
+Gui ScriptBackups: Add, Button, x385 y540 w346 h36 gLLARS_ScriptBackupOpenFolder, Open backup folder
+Gui ScriptBackups: Add, Button, x287 y588 w186 h36 gLLARS_CloseScriptBackups, Close
+Gui ScriptBackups: Show, w760 h638 Center, Saved Configurations
+Gosub, LLARS_ScriptBackupRefresh
+LLARS_VisualFinish("ScriptBackups")
+return
+
+LLARS_ScriptBackupRefresh:
+Gui ScriptBackups: Default
+GuiControlGet, showFactory, ScriptBackups:, LLARSScriptBackupShowFactory
+Gui, ListView, LLARSScriptBackupList
+LV_Delete()
+LLARSScriptBackupRows := [], LLARSScriptBackupDigests := []
+LLARSScriptBackupCurrentDigest := ""
+LLARSScriptBackupHidden := 0
+LLARSScriptBackupPaths := LLARS_ScriptBackupPaths()
+if IsObject(LLARSScriptBackupPaths)
+{
+    LLARSScriptBackupCurrentDigest := LLARS_ScriptBackupDigest(LLARSScriptBackupPaths.Local)
+    if LLARS_ScriptBackupValid(LLARSScriptBackupPaths.Latest)
+    {
+        savedPath := LLARSScriptBackupPaths.Latest
+        savedKind := "Latest backup"
+        Gosub, LLARS_ScriptBackupAddRow
+    }
+    savedNames := ""
+    Loop, Files, % LLARSScriptBackupPaths.History . "\*.ini", F
+        if (LLARS_ScriptBackupHistoryName(A_LoopFileName) && LLARS_ScriptBackupValid(A_LoopFileFullPath))
+            savedNames .= A_LoopFileName . "`n"
+    Sort, savedNames, R
+    Loop, Parse, savedNames, `n, `r
+    {
+        if (A_LoopField = "")
+            continue
+        savedPath := LLARSScriptBackupPaths.History . "\" . A_LoopField
+        savedKind := "Saved version"
+        Gosub, LLARS_ScriptBackupAddRow
+    }
+}
+LV_ModifyCol(1, 208)
+LV_ModifyCol(2, 106)
+LV_ModifyCol(3, 166)
+LV_ModifyCol(4, 196)
+GuiControl, ScriptBackups:Disable, LLARSScriptBackupRenameButton
+GuiControl, ScriptBackups:Disable, LLARSScriptBackupViewButton
+GuiControl, ScriptBackups:Disable, LLARSScriptBackupRestoreButton
+if (LLARSScriptBackupRows.Length())
+{
+    selectIndex := 1
+    if (LLARSScriptBackupPreferred != "")
+    {
+        for rowIndex, rowPath in LLARSScriptBackupRows
+            if (rowPath = LLARSScriptBackupPreferred)
+            {
+                selectIndex := rowIndex
+                break
+            }
+    }
+    LLARSScriptBackupPreferred := ""
+    LV_Modify(selectIndex, "Select Focus Vis")
+    Gosub, LLARS_ScriptBackupSelect
+}
+else if (LLARSScriptBackupHidden)
+    GuiControl, ScriptBackups:, LLARSScriptBackupStatus, No modified backups. Select Show factory copies to review older default copies.
+else
+    GuiControl, ScriptBackups:, LLARSScriptBackupStatus, No saved copies yet. Modified settings will be saved automatically.
+return
+
+LLARS_ScriptBackupAddRow:
+savedFactory := LLARS_ScriptBackupFactory(LLARSScriptBackupPaths, savedPath)
+if (savedFactory = 1 && !showFactory)
+{
+    LLARSScriptBackupHidden++
+    return
+}
+FileGetTime, savedTime, %savedPath%, M
+FormatTime, savedDate, %savedTime%, yyyy-MM-dd HH:mm:ss
+savedStatus := LLARS_ScriptBackupSame(savedPath, LLARSScriptBackupPaths.Local) ? "Matches current" : "Different from current"
+if (savedFactory = 1)
+    savedStatus := "Unconfigured / " . savedStatus
+savedDigest := LLARS_ScriptBackupDigest(savedPath)
+if (savedDigest = "")
+    return
+LLARSScriptBackupRows.Push(savedPath)
+LLARSScriptBackupDigests.Push(savedDigest)
+savedLabel := LLARS_ScriptBackupName(LLARSScriptBackupPaths, savedPath, savedDigest)
+LV_Add("", savedLabel = "" ? "(Unnamed)" : savedLabel, savedKind, savedDate, savedStatus)
+return
+
+LLARS_ScriptBackupSelect:
+Gui ScriptBackups: Default
+Gui, ListView, LLARSScriptBackupList
+savedIndex := LV_GetNext()
+if (!savedIndex || !LLARSScriptBackupRows.HasKey(savedIndex))
+{
+    GuiControl, ScriptBackups:Disable, LLARSScriptBackupRenameButton
+    GuiControl, ScriptBackups:Disable, LLARSScriptBackupViewButton
+    GuiControl, ScriptBackups:Disable, LLARSScriptBackupRestoreButton
+    return
+}
+savedPath := LLARSScriptBackupRows[savedIndex]
+GuiControl, ScriptBackups:Enable, LLARSScriptBackupViewButton
+GuiControl, ScriptBackups:Enable, LLARSScriptBackupRenameButton
+savedChanges := LLARS_ScriptBackupChanges(LLARSScriptBackupPaths.Local, savedPath)
+if (!IsObject(savedChanges))
+{
+    GuiControl, ScriptBackups:, LLARSScriptBackupStatus, Current or saved INI could not be compared. View the selected copy to inspect it.
+    GuiControl, ScriptBackups:Disable, LLARSScriptBackupRestoreButton
+}
+else if (!savedChanges.Length())
+{
+    GuiControl, ScriptBackups:, LLARSScriptBackupStatus, No compatible values differ. View and compare to inspect the saved copy.
+    GuiControl, ScriptBackups:Disable, LLARSScriptBackupRestoreButton
+}
+else
+{
+    GuiControl, ScriptBackups:, LLARSScriptBackupStatus, % savedChanges.Length() . " compatible value(s) differ. View and compare before restoring."
+    GuiControl, ScriptBackups:Enable, LLARSScriptBackupRestoreButton
+}
+return
+
+LLARS_ScriptBackupSaveCurrent:
+Gui ScriptBackups: +OwnDialogs
+if LLARS_ScriptBackupCapture(true, "", "", true)
+{
+    LLARS_ScriptBackupPending := false
+    ; An explicitly saved default remains accessible through the factory filter.
+    if (IsObject(LLARSScriptBackupPaths) && LLARS_ScriptBackupFactory(LLARSScriptBackupPaths, LLARSScriptBackupPaths.Local) = 1)
+        GuiControl, ScriptBackups:, LLARSScriptBackupShowFactory, 1
+    Gosub, LLARS_ScriptBackupRefresh
+    GuiControl, ScriptBackups:, LLARSScriptBackupStatus, Current configuration saved. Earlier distinct copies have been retained.
+}
+else
+    MsgBox, 262192, Script Config Backup, The backup could not be saved. Check Local AppData permissions and the current Config.ini.
+return
+
+LLARS_ScriptBackupRenameSelected:
+Gui ScriptBackups: Default
+Gui, ListView, LLARSScriptBackupList
+savedIndex := LV_GetNext()
+if (!savedIndex || !LLARSScriptBackupRows.HasKey(savedIndex) || !IsObject(LLARSScriptBackupPaths))
+    return
+renamePath := LLARSScriptBackupRows[savedIndex]
+renameDigest := LLARSScriptBackupDigests[savedIndex]
+if (renameDigest = "" || LLARS_ScriptBackupDigest(renamePath) != renameDigest)
+{
+    MsgBox, 262192, Rename Saved Configuration, The selected configuration could not be read. Refresh the list and try again.
+    return
+}
+oldName := LLARS_ScriptBackupName(LLARSScriptBackupPaths, renamePath, renameDigest)
+Gui ScriptBackups: +OwnDialogs
+InputBox, newName, Rename Saved Configuration, Give this configuration a descriptive name (up to 80 characters). Leave blank to remove the name.,, 440, 170,,,,, %oldName%
+if ErrorLevel
+    return
+if (StrLen(Trim(newName)) > 80 || RegExMatch(newName, "[\x00-\x1F]"))
+{
+    MsgBox, 262192, Rename Saved Configuration, Use a single-line name of no more than 80 characters.
+    return
+}
+if !LLARS_ScriptBackupSetName(renamePath, renameDigest, newName)
+{
+    MsgBox, 262192, Rename Saved Configuration, The name could not be saved. The selected copy may have changed; refresh the list and try again.
+    return
+}
+LLARSScriptBackupPreferred := renamePath
+Gosub, LLARS_ScriptBackupRefresh
+return
+
+LLARS_ScriptBackupViewSelected:
+Gui ScriptBackups: Default
+Gui, ListView, LLARSScriptBackupList
+savedIndex := LV_GetNext()
+if (!savedIndex || !LLARSScriptBackupRows.HasKey(savedIndex) || !IsObject(LLARSScriptBackupPaths))
+    return
+previewPath := LLARSScriptBackupRows[savedIndex]
+if (!LLARS_ScriptBackupSelectionAllowed(LLARSScriptBackupPaths, previewPath)
+    || LLARS_ScriptBackupDigest(previewPath) != LLARSScriptBackupDigests[savedIndex]
+    || LLARS_ScriptBackupDigest(LLARSScriptBackupPaths.Local) != LLARSScriptBackupCurrentDigest)
+{
+    MsgBox, 262192, Compare Configurations, A configuration changed. The list will refresh; select the copy again.
+    Gosub, LLARS_ScriptBackupRefresh
+    return
+}
+LV_GetText(previewName, savedIndex, 1)
+LV_GetText(previewKind, savedIndex, 2)
+LV_GetText(previewDate, savedIndex, 3)
+LLARSScriptBackupComparison := LLARS_ScriptBackupCompare(LLARSScriptBackupPaths.Local, previewPath)
+FileRead, LLARSScriptBackupSavedText, %previewPath%
+if ErrorLevel
+    LLARSScriptBackupSavedText := "The saved file could not be read."
+if LLARS_ScriptBackupValid(LLARSScriptBackupPaths.Local)
+{
+    FileRead, LLARSScriptBackupCurrentText, % LLARSScriptBackupPaths.Local
+    if ErrorLevel
+        LLARSScriptBackupCurrentText := "The current file could not be read."
+}
+else
+    LLARSScriptBackupCurrentText := "The current file is unavailable or invalid."
+if (LLARS_ScriptBackupDigest(previewPath) != LLARSScriptBackupDigests[savedIndex]
+    || LLARS_ScriptBackupDigest(LLARSScriptBackupPaths.Local) != LLARSScriptBackupCurrentDigest)
+{
+    MsgBox, 262192, Compare Configurations, A configuration changed while it was being read. The list will refresh.
+    Gosub, LLARS_ScriptBackupRefresh
+    return
+}
+Gui ScriptBackups: Hide
+Gui ScriptBackupPreview: Destroy
+Gui ScriptBackupPreview: +AlwaysOnTop +OwnDialogs
+LLARS_VisualPrepare("ScriptBackupPreview")
+LLARS_VisualModalHeader("ScriptBackupPreview", 840, "Compare configurations")
+LLARS_VisualCard("ScriptBackupPreview", 14, 85, 812, 108)
+Gui ScriptBackupPreview: Font, % LLARS_ThemeFont("s12 Bold"), Segoe UI
+Gui ScriptBackupPreview: Add, Text, x29 y95 w782 h24 BackgroundTrans, % LLARS_DisplayScriptName()
+Gui ScriptBackupPreview: Font, % LLARS_ThemeFont("s10 Norm"), Segoe UI
+Gui ScriptBackupPreview: Add, Text, x29 y122 w782 h20 BackgroundTrans, % previewName . "  /  " . previewKind . "  /  " . previewDate
+Gui ScriptBackupPreview: Font, % LLARS_ThemeFont("s11 Bold"), Segoe UI
+previewSummary := IsObject(LLARSScriptBackupComparison) ? LLARSScriptBackupComparison.Changes.Length() . " to restore   /   " . LLARSScriptBackupComparison.Unchanged . " unchanged   /   " . LLARSScriptBackupComparison.Kept . " other differences (not restored)" : "Comparison unavailable. Raw files can still be viewed."
+Gui ScriptBackupPreview: Add, Text, x29 y153 w782 h26 BackgroundTrans, %previewSummary%
+Gui ScriptBackupPreview: Font, % LLARS_ThemeFont("s10 Norm"), Segoe UI
+Gui ScriptBackupPreview: Add, DropDownList, x14 y204 w210 h30 vLLARSScriptBackupPreviewMode gLLARS_ScriptBackupPreviewRefresh Choose1, Differences only|All settings|Saved INI|Current INI
+Gui ScriptBackupPreview: Add, Text, x239 y207 w587 h34 BackgroundTrans vLLARSScriptBackupPreviewHint, Values marked Will restore change only if you confirm Restore selected.
+Gui ScriptBackupPreview: Add, ListView, x14 y243 w812 h284 -Multi NoSortHdr AltSubmit vLLARSScriptBackupCompareList gLLARS_ScriptBackupPreviewSelect, Section|Setting|Current value|Saved value|Result
+Gui ScriptBackupPreview: Add, Edit, x14 y536 w812 h83 ReadOnly -Wrap vLLARSScriptBackupCompareDetail
+Gui ScriptBackupPreview: Font, % LLARS_ThemeFont("s10 Norm"), Consolas
+Gui ScriptBackupPreview: Add, Edit, x14 y243 w812 h376 ReadOnly -Wrap HScroll Hidden vLLARSScriptBackupRaw
+Gui ScriptBackupPreview: Font, % LLARS_ThemeFont("s10 Norm"), Segoe UI
+Gui ScriptBackupPreview: Add, Button, x327 y632 w186 h36 gLLARS_CloseScriptBackupPreview, Back to saved copies
+Gui ScriptBackupPreview: Show, w840 h682 Center, Compare configurations
+Gosub, LLARS_ScriptBackupPreviewRefresh
+LLARS_VisualFinish("ScriptBackupPreview")
+return
+
+LLARS_ScriptBackupPreviewRefresh:
+Gui ScriptBackupPreview: Default
+GuiControlGet, previewMode, ScriptBackupPreview:, LLARSScriptBackupPreviewMode
+if (previewMode = "Saved INI" || previewMode = "Current INI")
+{
+    GuiControl, ScriptBackupPreview:Hide, LLARSScriptBackupCompareList
+    GuiControl, ScriptBackupPreview:Hide, LLARSScriptBackupCompareDetail
+    GuiControl, ScriptBackupPreview:, LLARSScriptBackupRaw, % previewMode = "Saved INI" ? LLARSScriptBackupSavedText : LLARSScriptBackupCurrentText
+    GuiControl, ScriptBackupPreview:Show, LLARSScriptBackupRaw
+    GuiControl, ScriptBackupPreview:, LLARSScriptBackupPreviewHint, Read-only file contents. You can select and copy text.
+    return
+}
+GuiControl, ScriptBackupPreview:Hide, LLARSScriptBackupRaw
+GuiControl, ScriptBackupPreview:Show, LLARSScriptBackupCompareList
+GuiControl, ScriptBackupPreview:Show, LLARSScriptBackupCompareDetail
+GuiControl, ScriptBackupPreview:, LLARSScriptBackupPreviewHint, Values marked Will restore change only if you confirm Restore selected.
+Gui, ListView, LLARSScriptBackupCompareList
+LV_Delete()
+LLARSScriptBackupCompareRows := []
+if IsObject(LLARSScriptBackupComparison)
+{
+    for _, entry in LLARSScriptBackupComparison.Rows
+    {
+        if (previewMode = "Differences only" && entry.Status = "Unchanged")
+            continue
+        LLARSScriptBackupCompareRows.Push(entry)
+        LV_Add("", entry.Section, entry.Key, LLARS_ScriptBackupPreviewValue(entry.Current, entry.HasCurrent), LLARS_ScriptBackupPreviewValue(entry.Saved, entry.HasSaved), entry.Status)
+    }
+}
+LV_ModifyCol(1, 174)
+LV_ModifyCol(2, 112)
+LV_ModifyCol(3, 180)
+LV_ModifyCol(4, 180)
+LV_ModifyCol(5, 140)
+if (LLARSScriptBackupCompareRows.Length())
+{
+    LV_Modify(1, "Select Focus Vis")
+    Gosub, LLARS_ScriptBackupPreviewSelect
+}
+else
+    GuiControl, ScriptBackupPreview:, LLARSScriptBackupCompareDetail, % IsObject(LLARSScriptBackupComparison) ? "No differences found in the settings. Choose an INI view to inspect the complete file." : "Unable to compare the files. Choose Saved INI or Current INI to inspect them."
+return
+
+LLARS_ScriptBackupPreviewSelect:
+Gui ScriptBackupPreview: Default
+Gui, ListView, LLARSScriptBackupCompareList
+previewIndex := LV_GetNext()
+if (!previewIndex || !LLARSScriptBackupCompareRows.HasKey(previewIndex))
+    return
+entry := LLARSScriptBackupCompareRows[previewIndex]
+previewDetail := "[" . entry.Section . "] " . entry.Key . "  /  " . entry.Status . "`r`nCurrent: " . LLARS_ScriptBackupPreviewValue(entry.Current, entry.HasCurrent)
+    . "`r`nSaved: " . LLARS_ScriptBackupPreviewValue(entry.Saved, entry.HasSaved)
+GuiControl, ScriptBackupPreview:, LLARSScriptBackupCompareDetail, %previewDetail%
+return
+
+ScriptBackupPreviewGuiEscape:
+ScriptBackupPreviewGuiClose:
+LLARS_CloseScriptBackupPreview:
+Gui ScriptBackupPreview: Destroy
+LLARSScriptBackupComparison := "", LLARSScriptBackupCompareRows := ""
+LLARSScriptBackupSavedText := "", LLARSScriptBackupCurrentText := ""
+Gui ScriptBackups: Show
+return
+
+LLARS_ScriptBackupRestoreSelected:
+Gui ScriptBackups: Default
+Gui, ListView, LLARSScriptBackupList
+savedIndex := LV_GetNext()
+if (!savedIndex || !LLARSScriptBackupRows.HasKey(savedIndex))
+    return
+selectedBackup := LLARSScriptBackupRows[savedIndex]
+restoreSavedDigest := LLARSScriptBackupDigests[savedIndex]
+restoreCurrentDigest := LLARSScriptBackupCurrentDigest
+Gui ScriptBackups: +OwnDialogs
+MsgBox, 262180, Restore Saved Configuration, Restore compatible settings from the selected copy? The current configuration will be saved first. LLARS will reload after restoring.`n`nCheck all restored hotkeys and screen coordinates before starting.
+IfMsgBox, No
+    return
+if !LLARS_ScriptBackupRestore(selectedBackup, restoredValues, restoreError, restoreSavedDigest, restoreCurrentDigest)
+{
+    MsgBox, 262192, Script Config Backup, % restoreError != "" ? restoreError : "The configuration could not be restored. The current file was not replaced."
+    Gosub, LLARS_ScriptBackupRefresh
+    return
+}
+if (!restoredValues)
+{
+    GuiControl, ScriptBackups:, LLARSScriptBackupStatus, No compatible values needed restoring.
+    return
+}
+LLARS_ScriptBackupPending := false
+restoreMessage := restoredValues . " compatible value(s) restored. LLARS will reload. Review Setup before starting."
+if (restoreError != "")
+    restoreMessage .= "`n`n" . restoreError
+MsgBox, 262208, Script Config Backup, %restoreMessage%
+Reload
+return
+
+LLARS_ScriptBackupOpenFolder:
+savedFolder := LLARS_StorageRoot()
+if (savedFolder != "" && InStr(FileExist(savedFolder . "\Script Config Backups"), "D"))
+    Run, % savedFolder . "\Script Config Backups"
+return
+
+ScriptBackupsGuiEscape:
+ScriptBackupsGuiClose:
+LLARS_CloseScriptBackups:
+Gui ScriptBackups: Destroy
+LLARSScriptBackupPreferred := ""
+Gui ConfigSettings: Show
+return
+
 
 ; The two helpers open directly from Setup.
 CoordinateVerifierGuiClose:
@@ -901,6 +1294,7 @@ if !LLARS_ResetConfigItem("Config.ini", resetSection, resetType)
 	return
 }
 
+LLARS_ScriptBackupFlush()
 LLARS_DeveloperAction("Config Reset || " . resetTypeDisplay . " || " . resetSection)
 LLARS_UpdateConfigStatus()
 LLARS_VisualConfigNotice("CONFIGURATION RESET", resetTypeDisplay . " [ " . resetSection . " ]", "Cleared from Config.ini", 1500)
@@ -943,6 +1337,7 @@ if !resetChanged
 	return
 }
 
+LLARS_ScriptBackupFlush()
 LLARS_DeveloperAction("Config Reset || Clear All")
 LLARS_UpdateConfigStatus()
 LLARS_VisualConfigNotice("CONFIGURATION RESET", "All saved Hotkeys, Coordinates, and Colors cleared", "Saved to Config.ini", 1500)
@@ -1174,6 +1569,7 @@ if (CoordinateRButtonDown && !CoordinateRButtonWasDown)
 		LLARS_ConfigWriteFile(configFile, ButtonText, "xmax", xmax)
 		LLARS_ConfigWriteFile(configFile, ButtonText, "ymin", ymin)
 		LLARS_ConfigWriteFile(configFile, ButtonText, "ymax", ymax)
+		LLARS_ScriptBackupFlush()
 		LLARS_DeveloperAction("Coordinates || " . selectedSection . " || X=" . xmin . "-" . xmax . " || Y=" . ymin . "-" . ymax, false)
 		coordinateConfigDisplay := (configFile = LLARS_CONFIG_FILE) ? "shared settings" : "Config.ini"
 		LLARS_VisualConfigNotice("COORDINATES UPDATED", selectedSection, "Saved to " . coordinateConfigDisplay, 1500)
@@ -1230,6 +1626,7 @@ if (CoordinateRButtonDown && !CoordinateRButtonWasDown)
 	LLARS_ConfigDeleteFile(configFile, ButtonText, "ymax")
 	LLARS_ConfigWriteFile(configFile, ButtonText, "x", x)
 	LLARS_ConfigWriteFile(configFile, ButtonText, "y", y)
+	LLARS_ScriptBackupFlush()
 	LLARS_DeveloperAction("Coordinates || " . selectedSection . " || X=" . x . " || Y=" . y, false)
 	coordinateConfigDisplay := (configFile = LLARS_CONFIG_FILE) ? "shared settings" : "Config.ini"
 	LLARS_VisualConfigNotice("COORDINATES UPDATED", selectedSection, "Saved to " . coordinateConfigDisplay, 1500)
@@ -2625,6 +3022,7 @@ LLARS_ConfigCaptureActive := ""
 StringUpper, color, color
 colorKey := LLARS_GetColorKey(colorConfigFile, ButtonText)
 LLARS_ConfigWriteFile(colorConfigFile, ButtonText, colorKey, color)
+LLARS_ScriptBackupFlush()
 duplicateColors := LLARS_ColorDuplicateSections(colorConfigFile, ButtonText, color)
 LLARS_DeveloperAction("Color || " . ButtonText . " || RGB=" . color . ((duplicateColors != "") ? " || Matches=" . duplicateColors : ""), false)
 LLARS_DeveloperColorConfigAction(ButtonText " | " colorKey " = " color . ((duplicateColors != "") ? " | Matches: " . duplicateColors : ""))
@@ -2838,6 +3236,7 @@ if !LLARS_IsValidConfigHotkey(ChosenHotkey)
 ; Use the locked section and configuration file instead of whatever
 ; the dropdown may currently be highlighting.
 LLARS_ConfigWriteFile(selectedHotkeyConfigFile, selectedHotkeySection, "Hotkey", ChosenHotkey)
+LLARS_ScriptBackupFlush()
 LLARS_DeveloperAction("Hotkey Config || " . selectedHotkeySection . " || " . ChosenHotkey, false)
 if WinExist("Developer Mode ahk_class AutoHotkeyGUI")
 	Gosub, LLARS_DeveloperAutoRefresh

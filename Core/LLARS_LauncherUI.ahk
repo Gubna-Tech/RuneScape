@@ -593,6 +593,7 @@ LLARS_HubBuild()
     LLARS_VisualWindow(LLARSSelectorHwnd)
     LLARS_HideUpdateCheckSplash()
     LLARS_VisualMainIcon(LLARSSelectorHwnd, A_ScriptDir)
+    LLARS_DpiViewportBind(LLARSSelectorHwnd,"Launcher")
     CheckPOS(LLARSSelectorHwnd)
     LLARS_SelectorSavePosition(LLARSSelectorHwnd)
     LLARS_HubPaintActionButtons()
@@ -1744,7 +1745,7 @@ LLARS_HubPreviewLoadReader(rec)
     ; Keep space between the reader and footer for the GitHub quick action.
     isGitHubMyScript := (currentView = "My Scripts" && LLARS_GitHubUpdateCandidate(rec))
     readerHeight := isGitHubMyScript ? 289 : (LLARS_HubPreviewTab = 3 ? 333 : 379)
-    GuiControl, 1:Move, HubPreviewReader, % "x621 y" . (385 + delta) . " w402 h" . Max(190, readerHeight - delta)
+    LLARS_DpiGuiMove("1","HubPreviewReader","x621 y" . (385 + delta) . " w402 h" . Max(190, readerHeight - delta))
     GuiControl, 1:Show, HubPreviewReader
     doc := rec.Name . "|" . LLARS_HubPreviewTab
     if (LLARS_HubPreviewTab = 1)
@@ -1867,7 +1868,7 @@ LLARS_HubPreviewArrange(rec)
     ; The long-title delta is borrowed from the scrollable document only.
     titleHeight := Max(46, Min(76, LLARS_SelectorDescriptionHeight(rec.Name, 395, 16, 700)))
     delta := titleHeight - 46
-    GuiControl, 1:Move, HubPreviewName, % "x621 y105 w402 h" . titleHeight
+    LLARS_DpiGuiMove("1","HubPreviewName","x621 y105 w402 h" . titleHeight)
     positions := [{name:"HubPreviewSource", y:154, h:19}
         , {name:"HubPreviewAuthor", y:177, h:22}
         , {name:"HubPreviewCategory", y:200, h:22}
@@ -1896,7 +1897,7 @@ LLARS_HubPreviewArrange(rec)
             h := Max(190, h - delta)
         x := rect.HasKey("x") ? rect.x : 621
         w := rect.HasKey("w") ? rect.w : 402
-        GuiControl, 1:Move, % rect.name, % "x" . x . " y" . (rect.y + delta) . " w" . w . " h" . h
+        LLARS_DpiGuiMove("1",rect.name,"x" . x . " y" . (rect.y + delta) . " w" . w . " h" . h)
     }
 }
 

@@ -518,6 +518,43 @@ LLARS_LoopRange(a)
     return r
 }
 
+; Format stored milliseconds for people, without changing the saved values.
+; Short intervals retain fractional seconds; long totals use compact hours/minutes.
+LLARS_InsightsDuration(ms, detailed := false, signed := false, precision := 2)
+{
+    if (StrLen(ms . "")=0)
+        return "N/A"
+    value := Abs(ms), digits := value<1000 ? 3 : ((value<60000 || detailed) ? precision : 0)
+    scale := 10**digits
+    units := Round(value*scale/1000)
+    prefix := ms<0 ? "-" : (signed && ms>0 ? "+" : "")
+    if (!units)
+        return value ? prefix . "<0.001 s" : "0 s"
+    whole := Floor(units/scale)
+    hours := Floor(whole/3600), minutes := Mod(Floor(whole/60),60)
+    seconds := Format("{:." . digits . "f}",Mod(units,60*scale)/scale)
+    if digits
+        seconds := RTrim(RTrim(seconds,"0"),".")
+    if (!hours && !minutes)
+        return prefix . seconds . " s"
+    return prefix . (hours ? hours . "h " : "") . minutes . "m " . seconds . "s"
+}
+
+LLARS_InsightsCycleDuration(ms, signed := false)
+{
+    return LLARS_InsightsDuration(ms,true,signed)
+}
+
+; All ticks on one chart use the same unit. Precision follows the tick spacing
+; so closely spaced, long loops still have distinguishable tick labels.
+LLARS_InsightsAxisUnit(maximum,step)
+{
+    divisor := maximum>=3600000 ? 3600000 : (maximum>=60000 ? 60000 : 1000)
+    label := divisor=3600000 ? "h" : (divisor=60000 ? "min" : "s")
+    digits := Min(7,Max(2,Ceil(Log(divisor/Max(1,step)))+1))
+    return {divisor:divisor,label:label,digits:digits}
+}
+
 LLARS_LoopAxis(lo,hi,rows)
 {
     pad := Max(2,(hi-lo)*0.07,hi=lo ? hi*0.01 : 0)
@@ -588,6 +625,7 @@ LLARS_InsightsChart(guiName,hwnd,a,b:="",offset:=1,selected:=0,numbers:="",numbe
     }
     rows := Min(5,Max(2,Floor((bottom-top)/(17*k))))
     axis := LLARS_LoopAxis(lo,hi,rows)
+    unit := LLARS_InsightsAxisUnit(axis.low+axis.span,axis.step)
     plotW := right-left, plotH := bottom-top
     numberSpan := Max(1,finalNumber-firstNumber)
     grid := LLARS_ThemeBlend(p.panel,p.muted,0.26)
@@ -598,14 +636,14 @@ LLARS_InsightsChart(guiName,hwnd,a,b:="",offset:=1,selected:=0,numbers:="",numbe
     {
         y := bottom-plotH*(A_Index-1)/rows
         ms := axis.low+axis.step*(A_Index-1)
-        tick := Format("{:.3f}",ms/1000.0)
+        tick := Format("{:." . unit.digits . "f}",ms/unit.divisor)
         tick := RTrim(RTrim(tick,"0"),".")
         LLARS_ReportLine(dc,left,y,right,y,grid)
         LLARS_ReportText(dc,0,y-9*k,left-7*k,18*k,tick,0x26)
     }
     if comparison
     {
-        LLARS_ReportText(dc,left,0,plotW,21*k,offset=2 ? "Main loop time (s)" : "Loop time (s)")
+        LLARS_ReportText(dc,left,0,plotW,21*k,(offset=2 ? "Main loop time" : "Loop time") . " (" . unit.label . ")")
         for i,col in [p.accent,secondary]
         {
             x := right-(3-i)*57*k
@@ -616,15 +654,17 @@ LLARS_InsightsChart(guiName,hwnd,a,b:="",offset:=1,selected:=0,numbers:="",numbe
     else
     {
         median := LLARS_LoopStats(a).median
-        header := selected ? "Loop " . (IsObject(numbers) ? numbers[selected-offset+1] : selected) . "    " . Format("{:.3f}",a[selected-offset+1]/1000) . " s" : (offset=2 ? "Main loop time (s)" : "Loop time (s)")
-        if (guiName="ScriptInsights" && plotW>420*k)
+        header := selected ? "Axis (" . unit.label . ")  |  #" . (IsObject(numbers) ? numbers[selected-offset+1] : selected) . "  " . LLARS_InsightsDuration(a[selected-offset+1],true,false,3) : ((offset=2 ? "Main loop time" : "Loop time") . " (" . unit.label . ")")
+        caption := "Median  " . LLARS_InsightsCycleDuration(median)
+        ; Reserve space for the median label rather than painting over the title.
+        medianW := Min(Floor(plotW*0.47),Round((StrLen(caption)*7+12)*k))
+        showMedian := plotW>295*k && (!selected || plotW>460*k)
+        titleW := showMedian ? plotW-medianW-6*k : plotW
+        if (guiName="ScriptInsights" && titleW>330*k && !selected)
             header .= "     ·     Click to inspect"
-        LLARS_ReportText(dc,left,0,plotW,21*k,header)
-        if (plotW>340*k || !selected)
-        {
-            caption := "Median  " . Format("{:.3f}",median/1000) . " s"
-            LLARS_ReportText(dc,left,0,plotW,21*k,caption,0x26)
-        }
+        LLARS_ReportText(dc,left,0,titleW,21*k,header)
+        if showMedian
+            LLARS_ReportText(dc,right-medianW,0,medianW,21*k,caption,0x26)
         y := bottom-plotH*(median-axis.low)/axis.span
         x := left
         while (x<right)
