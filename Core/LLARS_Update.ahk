@@ -183,7 +183,7 @@ LLARS_UpdateCachePath()
 
 LLARS_BeginUpdateCheck(force := false)
 {
-    global LLARS_ReleaseRequest
+    global LLARS_ReleaseRequest, LLARS_ReleaseObservation
     EnvGet, inherited, LLARS_UPDATE_CHECKED
     if (IsObject(LLARS_ReleaseRequest) || (!force && inherited="1"))
         return
@@ -198,6 +198,7 @@ LLARS_BeginUpdateCheck(force := false)
             EnvSub, age, %checked%, Seconds
             if (StrLen(age . "") && age>=0 && age<(fields[3]="current" ? 3600 : 300))
             {
+                LLARS_ReleaseObservation := {State:fields[3],Tag:""}
                 EnvSet, LLARS_UPDATE_CHECKED, 1
                 return
             }
@@ -305,9 +306,9 @@ LLARS_HideUpdateCheckSplash()
 }
 
 ; Updater MsgBox options include MB_TOPMOST (0x40000 / 262144) so they stay above LLARS GUIs.
-LLARS_CheckForUpdates(showCurrentMessage := false)
+LLARS_CheckForUpdates(showCurrentMessage := false, reviewOnly := false)
 {
-    global LLARS_ReleaseRequest
+    global LLARS_ReleaseRequest, LLARS_ReleaseObservation
     static busy := false
     if busy
         return false
@@ -324,6 +325,7 @@ LLARS_CheckForUpdates(showCurrentMessage := false)
         LLARS_ReleaseRequest := ""
         EnvSet, LLARS_UPDATE_CHECKED, 1
         latestVersion := RegExReplace(latestTag, "i)^v")
+        LLARS_ReleaseObservation := {Tag:latestTag,State:latestTag="" ? "offline" : (LLARS_VersionCompare(latestVersion,currentVersion)>0 ? "available" : "current")}
         if (latestTag="" || LLARS_VersionCompare(latestVersion,currentVersion)<=0)
         {
             if (path!="")
@@ -331,7 +333,7 @@ LLARS_CheckForUpdates(showCurrentMessage := false)
                 result := currentVersion . "|" . A_NowUTC . "|" . (latestTag="" ? "offline" : "current")
                 IniWrite, %result%, %path%, Startup, Result
             }
-            if showCurrentMessage
+            if (showCurrentMessage && !reviewOnly)
             {
                 if (latestTag="")
                     MsgBox, 262192, LLARS Update Check, Unable to check for updates.
@@ -342,6 +344,8 @@ LLARS_CheckForUpdates(showCurrentMessage := false)
         }
         if (path!="")
             IniDelete, %path%, Startup, Result
+        if reviewOnly
+            return true
         updateOwnerHwnd := LLARS_GetUpdateOwnerHwnd()
         ; Don't cover an update decision with a lingering startup indicator.
         LLARS_HideUpdateCheckSplash()

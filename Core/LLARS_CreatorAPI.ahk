@@ -1139,7 +1139,9 @@ LLARS_Sleep(section, final := false, scope := "script")
 		Gosub, UpdateEstimatedTime
 	}
 
+	timelineWait := LLARS_TimelineWaitBegin("W",sleepAmount)
 	Sleep, %sleepAmount%
+	LLARS_TimelineWaitEnd(timelineWait,"V")
 	if (LLARS_RunActive() && !LLARS_TargetingIsUnlocked())
 	{
 		if !LLARS_WaitForRuneScape("Sleep " . section)
@@ -1480,124 +1482,130 @@ LLARS_CreatorPrepareKeyboardInput(action := "Keyboard")
 ; Dispatches keyboard input only while the exact RuneScape HWND captured by the focus gate is still the foreground window.
 LLARS_CreatorSendInput(sendSequence, action := "Keyboard")
 {
-	global LLARS_InsightsActive
-	session := LLARS_InsightsActive
-	global LLARS_AHI_LAST_KEY_HOLD_MS, LLARS_CreatorExplicitKeyHolds, LLARS_ROOT
-	if !IsObject(LLARS_CreatorExplicitKeyHolds)
-		LLARS_CreatorExplicitKeyHolds := {}
+    global LLARS_InsightsActive
+    global LLARS_AHI_LAST_KEY_HOLD_MS, LLARS_CreatorExplicitKeyHolds, LLARS_ROOT
+    timelineSpan := LLARS_TimelineSpanBegin()
+    try
+    {
+        session := LLARS_InsightsActive
+        if !IsObject(LLARS_CreatorExplicitKeyHolds)
+            LLARS_CreatorExplicitKeyHolds := {}
 
-	Loop
-	{
-		runeScapeHwnd := LLARS_CreatorPrepareKeyboardInput(action)
-		if (!runeScapeHwnd)
-			return false
+        Loop
+        {
+            runeScapeHwnd := LLARS_CreatorPrepareKeyboardInput(action)
+            if (!runeScapeHwnd)
+                return false
 
-		; A small lead-in varies the gap before the physical key transition.
-		if IsFunc("LLARS_HumanTiming")
-			leadIn := LLARS_HumanTiming(7, 31, "Keyboard.LeadIn", 0.025, 38, 72)
-		else
-		{
-			Random, leadIn, 7, 31
-		}
-		Sleep, %leadIn%
+            ; A small lead-in varies the gap before the physical key transition.
+            if IsFunc("LLARS_HumanTiming")
+                leadIn := LLARS_HumanTiming(7, 31, "Keyboard.LeadIn", 0.025, 38, 72)
+            else
+            {
+                Random, leadIn, 7, 31
+            }
+            Sleep, %leadIn%
 
-		; GetForegroundWindow is checked immediately before SendEvent.
-		if (DllCall("GetForegroundWindow", "Ptr") != runeScapeHwnd)
-		{
-			continue
-		}
+            ; GetForegroundWindow is checked immediately before SendEvent.
+            if (DllCall("GetForegroundWindow", "Ptr") != runeScapeHwnd)
+            {
+                continue
+            }
 
-		if IsFunc("LLARS_HumanTiming")
-		{
-			keyDelay := LLARS_HumanTiming(11, 34, "Keyboard.InterKey", 0.020, 38, 58)
-			keyHold := LLARS_HumanTiming(43, 112, "Keyboard.Hold", 0.055, 120, 188)
-		}
-		else
-		{
-			Random, keyDelay, 11, 34
-			Random, keyHold, 43, 112
-		}
+            if IsFunc("LLARS_HumanTiming")
+            {
+                keyDelay := LLARS_HumanTiming(11, 34, "Keyboard.InterKey", 0.020, 38, 58)
+                keyHold := LLARS_HumanTiming(43, 112, "Keyboard.Hold", 0.055, 120, 188)
+            }
+            else
+            {
+                Random, keyDelay, 11, 34
+                Random, keyHold, 43, 112
+            }
 
-		if IsFunc("LLARS_HumanizeTimingEnding")
-		{
-			keyHoldMinimum := (keyHold >= 120) ? 120 : 43
-			keyHoldMaximum := (keyHold >= 120) ? 188 : 112
-			keyHold := LLARS_HumanizeTimingEnding(keyHold, keyHoldMinimum, keyHoldMaximum, "Keyboard.Hold")
-		}
-		else
-		{
-			keyHoldMinimum := 43
-			keyHoldMaximum := 112
-		}
-		if IsFunc("LLARS_HumanDistinctTiming")
-			keyHold := LLARS_HumanDistinctTiming(keyHold, keyHoldMinimum, keyHoldMaximum, "Keyboard.Hold.Final")
+            if IsFunc("LLARS_HumanizeTimingEnding")
+            {
+                keyHoldMinimum := (keyHold >= 120) ? 120 : 43
+                keyHoldMaximum := (keyHold >= 120) ? 188 : 112
+                keyHold := LLARS_HumanizeTimingEnding(keyHold, keyHoldMinimum, keyHoldMaximum, "Keyboard.Hold")
+            }
+            else
+            {
+                keyHoldMinimum := 43
+                keyHoldMaximum := 112
+            }
+            if IsFunc("LLARS_HumanDistinctTiming")
+                keyHold := LLARS_HumanDistinctTiming(keyHold, keyHoldMinimum, keyHoldMaximum, "Keyboard.Hold.Final")
 
-		sentWithAHI := false
-		if IsFunc("LLARS_AHI_SendSequence")
-			sentWithAHI := LLARS_AHI_SendSequence(sendSequence, keyHold, keyDelay)
+            sentWithAHI := false
+            if IsFunc("LLARS_AHI_SendSequence")
+                sentWithAHI := LLARS_AHI_SendSequence(sendSequence, keyHold, keyDelay)
 
-		; AHI mode fails closed: unsupported forms or an unavailable AHI route do
-		; not bypass Interception through SendEvent. Explicit Standard mode retains
-		; the legacy compatibility path for installations that intentionally chose it.
-		if (!sentWithAHI)
-		{
-			ahiMode := IsFunc("LLARS_AHI_Mode") ? LLARS_AHI_Mode(LLARS_ROOT) : "ahi"
-			if (ahiMode = "ahi")
-			{
-				if IsFunc("LLARS_AHI_LogTransportFailure")
-					LLARS_AHI_LogTransportFailure("Keyboard", "Creator send unavailable", sendSequence)
-				return false
-			}
+            ; AHI mode fails closed: unsupported forms or an unavailable AHI route do
+            ; not bypass Interception through SendEvent. Explicit Standard mode retains
+            ; the legacy compatibility path for installations that intentionally chose it.
+            if (!sentWithAHI)
+            {
+                ahiMode := IsFunc("LLARS_AHI_Mode") ? LLARS_AHI_Mode(LLARS_ROOT) : "ahi"
+                if (ahiMode = "ahi")
+                {
+                    if IsFunc("LLARS_AHI_LogTransportFailure")
+                        LLARS_AHI_LogTransportFailure("Keyboard", "Creator send unavailable", sendSequence)
+                    return false
+                }
 
-			previousKeyDelay := A_KeyDelay
-			previousKeyDuration := A_KeyDuration
-			SetKeyDelay, %keyDelay%, %keyHold%
-			SendEvent, %sendSequence%
-			SetKeyDelay, %previousKeyDelay%, %previousKeyDuration%
-		}
+                previousKeyDelay := A_KeyDelay
+                previousKeyDuration := A_KeyDuration
+                SetKeyDelay, %keyDelay%, %keyHold%
+                SendEvent, %sendSequence%
+                SetKeyDelay, %previousKeyDelay%, %previousKeyDuration%
+            }
 
-		if (IsObject(session) && session.counting && session == LLARS_InsightsActive && !RegExMatch(sendSequence,"i)^\{(?:Wheel(?:Up|Down|Left|Right)|[^{}]+\s+up)\}$"))
-			LLARS_InsightsActivity(session,"sends")
+            if (IsObject(session) && session.counting && session == LLARS_InsightsActive && !RegExMatch(sendSequence,"i)^\{(?:Wheel(?:Up|Down|Left|Right)|[^{}]+\s+up)\}$"))
+                LLARS_InsightsActivity(session,"sends")
 
-		; Developer timing must be recorded at the send path. Interception-injected
-		; keys are not guaranteed to round-trip through LLARS' low-level keyboard
-		; hook, so relying on that hook can hide key hold duration from the log.
-		; Wheel events are mouse input and keep their existing Mouse Wheel logging.
-		if RegExMatch(sendSequence, "i)^\{(?:WheelUp|WheelDown|WheelLeft|WheelRight)\}$")
-		{
-			; No keyboard hold applies.
-		}
-		else if RegExMatch(sendSequence, "i)^\{([^{}]+)\s+(down|up)\}$", keyStateMatch)
-		{
-			stateKey := Trim(keyStateMatch1)
-			stateDirection := keyStateMatch2
-			StringLower, stateDirection, stateDirection
-			stateVK := GetKeyVK(stateKey)
-			if (stateVK && IsFunc("LLARS_DeveloperScriptKey"))
-				LLARS_DeveloperScriptKey(stateVK, stateDirection = "up")
+            ; Developer timing must be recorded at the send path. Interception-injected
+            ; keys are not guaranteed to round-trip through LLARS' low-level keyboard
+            ; hook, so relying on that hook can hide key hold duration from the log.
+            ; Wheel events are mouse input and keep their existing Mouse Wheel logging.
+            if RegExMatch(sendSequence, "i)^\{(?:WheelUp|WheelDown|WheelLeft|WheelRight)\}$")
+            {
+                ; No keyboard hold applies.
+            }
+            else if RegExMatch(sendSequence, "i)^\{([^{}]+)\s+(down|up)\}$", keyStateMatch)
+            {
+                stateKey := Trim(keyStateMatch1)
+                stateDirection := keyStateMatch2
+                StringLower, stateDirection, stateDirection
+                stateVK := GetKeyVK(stateKey)
+                if (stateVK && IsFunc("LLARS_DeveloperScriptKey"))
+                    LLARS_DeveloperScriptKey(stateVK, stateDirection = "up")
 
-			stateKeyId := stateKey
-			StringLower, stateKeyId, stateKeyId
-			if (stateDirection = "down")
-				LLARS_CreatorExplicitKeyHolds[stateKeyId] := {Tick:LLARS_NowMS(), Transport:(sentWithAHI ? "AHI" : "Standard AHK"), Name:stateKey}
-			else if LLARS_CreatorExplicitKeyHolds.HasKey(stateKeyId)
-			{
-				heldState := LLARS_CreatorExplicitKeyHolds[stateKeyId]
-				LLARS_CreatorExplicitKeyHolds.Delete(stateKeyId)
-				explicitHoldMs := LLARS_NowMS() - heldState.Tick
-				if (explicitHoldMs < 0)
-					explicitHoldMs += 4294967296
-				LLARS_DeveloperAction("Key Hold || " . stateKey . " || Hold=" . explicitHoldMs . " ms || " . (heldState.Transport = "AHI" ? "AutoHotInterception" : "Standard AutoHotkey"))
-			}
-		}
-		else
-		{
-			timingName := (SubStr(sendSequence, 1, 5) = "{Raw}") ? action : sendSequence
-			actualKeyHold := (sentWithAHI && LLARS_AHI_LAST_KEY_HOLD_MS != "") ? LLARS_AHI_LAST_KEY_HOLD_MS : keyHold
-			LLARS_DeveloperAction("Key Press || " . timingName . " || Hold=" . actualKeyHold . " ms || Delay=" . keyDelay . " ms || " . (sentWithAHI ? "AutoHotInterception" : "Standard AutoHotkey"))
-		}
-		return true
-	}
+                stateKeyId := stateKey
+                StringLower, stateKeyId, stateKeyId
+                if (stateDirection = "down")
+                    LLARS_CreatorExplicitKeyHolds[stateKeyId] := {Tick:LLARS_NowMS(), Transport:(sentWithAHI ? "AHI" : "Standard AHK"), Name:stateKey}
+                else if LLARS_CreatorExplicitKeyHolds.HasKey(stateKeyId)
+                {
+                    heldState := LLARS_CreatorExplicitKeyHolds[stateKeyId]
+                    LLARS_CreatorExplicitKeyHolds.Delete(stateKeyId)
+                    explicitHoldMs := LLARS_NowMS() - heldState.Tick
+                    if (explicitHoldMs < 0)
+                        explicitHoldMs += 4294967296
+                    LLARS_DeveloperAction("Key Hold || " . stateKey . " || Hold=" . explicitHoldMs . " ms || " . (heldState.Transport = "AHI" ? "AutoHotInterception" : "Standard AutoHotkey"))
+                }
+            }
+            else
+            {
+                timingName := (SubStr(sendSequence, 1, 5) = "{Raw}") ? action : sendSequence
+                actualKeyHold := (sentWithAHI && LLARS_AHI_LAST_KEY_HOLD_MS != "") ? LLARS_AHI_LAST_KEY_HOLD_MS : keyHold
+                LLARS_DeveloperAction("Key Press || " . timingName . " || Hold=" . actualKeyHold . " ms || Delay=" . keyDelay . " ms || " . (sentWithAHI ? "AutoHotInterception" : "Standard AutoHotkey"))
+            }
+            return true
+        }
+    }
+    finally
+        LLARS_TimelineSpanEnd(timelineSpan,"I")
 }
 
 ; A generated RunCount callback must never silently advance after a key action
@@ -1944,7 +1952,13 @@ LLARS_PixelColor(coordinateSection, scope := "script")
 	if !LLARS_WaitForRuneScapePixelRead("Pixel read " . coordinateSection)
 		return ""
 
-	PixelGetColor, currentColor, %x%, %y%, RGB
+    token := LLARS_DeveloperDetectionClientPoint(x,y)
+    if (token=-1)
+        return ""
+    try
+        PixelGetColor, currentColor, %x%, %y%, RGB
+    finally
+        LLARS_DeveloperDetectionResumeAfterCapture(token)
 	StringUpper, currentColor, currentColor
 	return currentColor
 }
@@ -2481,6 +2495,18 @@ LLARS_CreatorPrintFrameHasScene(bits, width, height)
 ; Renders a full target-window client into a top-down DIB and samples the requested pixel afterward.
 LLARS_CreatorPrintWindowPixel(hWnd, clientX, clientY, ByRef captureMethod := "", ByRef verifiedDark := "", checkDarkContent := false)
 {
+    captureMethod := "", verifiedDark := false
+    token := LLARS_DeveloperDetectionSuspendForCapture("target")
+    if (token=-1)
+        return ""
+    try
+        return LLARS_CreatorPrintWindowPixelImpl(hWnd, clientX, clientY, captureMethod, verifiedDark, checkDarkContent)
+    finally
+        LLARS_DeveloperDetectionResumeAfterCapture(token)
+}
+
+LLARS_CreatorPrintWindowPixelImpl(hWnd, clientX, clientY, ByRef captureMethod := "", ByRef verifiedDark := "", checkDarkContent := false)
+{
 	captureMethod := ""
 	verifiedDark := false
 	if (!hWnd || clientX < 0 || clientY < 0)
@@ -2570,20 +2596,31 @@ LLARS_CreatorPrintWindowPixel(hWnd, clientX, clientY, ByRef captureMethod := "",
 	}
 
 	; A window DC is a final non-interactive fallback for layered or GPU-backed clients.
-	hClientDC := DllCall("GetDC", "Ptr", hWnd, "Ptr")
-	if (hClientDC)
-	{
-		colorRef := DllCall("gdi32\GetPixel", "Ptr", hClientDC, "Int", clientX, "Int", clientY, "UInt")
-		DllCall("ReleaseDC", "Ptr", hWnd, "Ptr", hClientDC)
-		if (colorRef != 0xFFFFFFFF)
-		{
-			captureMethod := "Window DC fallback"
-			red := colorRef & 0xFF
-			green := (colorRef >> 8) & 0xFF
-			blue := (colorRef >> 16) & 0xFF
-			return Format("0x{:02X}{:02X}{:02X}", red, green, blue)
-		}
-	}
+    if LLARS_DeveloperTrailGeometry(hWnd,sx,sy,cw,ch)
+        token := LLARS_DeveloperDetectionSuspendForCapture("point",sx+clientX,sy+clientY)
+    else
+        token := LLARS_DeveloperDetectionSuspendForCapture()
+    if (token=-1)
+        return ""
+    try
+    {
+    	hClientDC := DllCall("GetDC", "Ptr", hWnd, "Ptr")
+    	if (hClientDC)
+    	{
+    		colorRef := DllCall("gdi32\GetPixel", "Ptr", hClientDC, "Int", clientX, "Int", clientY, "UInt")
+    		DllCall("ReleaseDC", "Ptr", hWnd, "Ptr", hClientDC)
+    		if (colorRef != 0xFFFFFFFF)
+    		{
+    			captureMethod := "Window DC fallback"
+    			red := colorRef & 0xFF
+    			green := (colorRef >> 8) & 0xFF
+    			blue := (colorRef >> 16) & 0xFF
+    			return Format("0x{:02X}{:02X}{:02X}", red, green, blue)
+    		}
+    	}
+    }
+    finally
+        LLARS_DeveloperDetectionResumeAfterCapture(token)
 
 	if (printed)
 	{
@@ -3002,6 +3039,31 @@ LLARS_CreatorShuffleArray(ByRef values, stream := "LLARS.Shuffle")
 ; Captures the visible RuneScape client into a top-down 32-bit DIB.
 LLARS_CreatorCaptureClientPixels(runeScapeHwnd, clientWidth, clientHeight)
 {
+    token := LLARS_DeveloperDetectionSuspendForCapture("frame",runeScapeHwnd,"",snapshot)
+    if (token=-1)
+        return ""
+    try
+    {
+        capture := LLARS_CreatorCaptureClientPixelsImpl(runeScapeHwnd,clientWidth,clientHeight)
+        if (IsObject(capture) && LLARS_DeveloperDetectionFrameUnsafe(capture,snapshot))
+        {
+            LLARS_CreatorReleaseCapture(capture)
+            hidden := LLARS_DeveloperDetectionSuspendForCapture()
+            if (hidden=-1)
+                return ""
+            try
+                capture := LLARS_CreatorCaptureClientPixelsImpl(runeScapeHwnd,clientWidth,clientHeight)
+            finally
+                LLARS_DeveloperDetectionResumeAfterCapture(hidden)
+        }
+        return capture
+    }
+    finally
+        LLARS_DeveloperDetectionResumeAfterCapture(token)
+}
+
+LLARS_CreatorCaptureClientPixelsImpl(runeScapeHwnd, clientWidth, clientHeight)
+{
 	if (!runeScapeHwnd || clientWidth <= 0 || clientHeight <= 0)
 		return ""
 
@@ -3052,7 +3114,7 @@ LLARS_CreatorCaptureClientPixels(runeScapeHwnd, clientWidth, clientHeight)
 		return ""
 	}
 
-	return {Bits: bits, Width: clientWidth, Height: clientHeight, MemoryDC: hMemoryDC, Bitmap: hBitmap, OldBitmap: oldBitmap}
+	return {Bits: bits, Width: clientWidth, Height: clientHeight, MemoryDC: hMemoryDC, Bitmap: hBitmap, OldBitmap: oldBitmap, Hwnd:runeScapeHwnd, ScreenX:screenX, ScreenY:screenY}
 }
 
 LLARS_CreatorReleaseCapture(ByRef capture)
@@ -3438,6 +3500,18 @@ LLARS_ColorCaptureHasContent(bits, width, height)
 ; Captures one full client frame through PrintWindow.
 LLARS_ColorCaptureBackgroundClient(hWnd, clientWidth, clientHeight, ByRef captureMethod := "")
 {
+    captureMethod := ""
+    token := LLARS_DeveloperDetectionSuspendForCapture("target")
+    if (token=-1)
+        return ""
+    try
+        return LLARS_ColorCaptureBackgroundClientImpl(hWnd, clientWidth, clientHeight, captureMethod)
+    finally
+        LLARS_DeveloperDetectionResumeAfterCapture(token)
+}
+
+LLARS_ColorCaptureBackgroundClientImpl(hWnd, clientWidth, clientHeight, ByRef captureMethod := "")
+{
 	captureMethod := ""
 	if (!hWnd || clientWidth <= 0 || clientHeight <= 0)
 		return ""
@@ -3491,7 +3565,7 @@ LLARS_ColorCaptureBackgroundClient(hWnd, clientWidth, clientHeight, ByRef captur
 		return ""
 	}
 
-	return {Bits:bits, Width:clientWidth, Height:clientHeight, MemoryDC:hMemoryDC, Bitmap:hBitmap, OldBitmap:oldBitmap, Method:captureMethod}
+	return {Bits:bits, Width:clientWidth, Height:clientHeight, MemoryDC:hMemoryDC, Bitmap:hBitmap, OldBitmap:oldBitmap, Method:captureMethod, Hwnd:hWnd}
 }
 
 ; Counts matcher-qualified pixels around a point using a configurable sample grid.
@@ -3528,6 +3602,11 @@ LLARS_ColorDensity(capture, matcher, centerX, centerY, radius := 32, sampleStep 
 ; Finds the large matcher-qualified cluster nearest the client center and chooses
 ; a dense interior point rather than an edge/background pixel.
 LLARS_ColorFindLargeClusterFromCapture(capture, matcher, ByRef foundX, ByRef foundY, ByRef targetScore, ByRef targetDensity, minimumClusterSamples := 260, sampleStep := 4, cellSize := 48, minimumPointDensity := 30, pointDensityRadius := 8, pointDensityStep := 2, targetDensityRadius := 32, targetDensityStep := 4, selectionMode := "spread")
+{
+	return LLARS_ColorFindLargeClusterFromCaptureImpl(capture, matcher, foundX, foundY, targetScore, targetDensity, minimumClusterSamples, sampleStep, cellSize, minimumPointDensity, pointDensityRadius, pointDensityStep, targetDensityRadius, targetDensityStep, selectionMode)
+}
+
+LLARS_ColorFindLargeClusterFromCaptureImpl(capture, matcher, ByRef foundX, ByRef foundY, ByRef targetScore, ByRef targetDensity, minimumClusterSamples := 260, sampleStep := 4, cellSize := 48, minimumPointDensity := 30, pointDensityRadius := 8, pointDensityStep := 2, targetDensityRadius := 32, targetDensityStep := 4, selectionMode := "spread", observeDetection := true)
 {
 	foundX := ""
 	foundY := ""
@@ -3622,7 +3701,11 @@ LLARS_ColorFindLargeClusterFromCapture(capture, matcher, ByRef foundX, ByRef fou
 	}
 
 	if (bestScore <= 0 || bestCellX = "" || bestCellY = "")
+	{
+		if (observeDetection)
+			LLARS_DeveloperDetectionClusterMiss(capture, matcher)
 		return false
+	}
 
 	; The 3x3 cluster chooses which object wins.
 	x1 := Max(0, (bestCellX - 1) * cellSize)
@@ -3662,7 +3745,11 @@ LLARS_ColorFindLargeClusterFromCapture(capture, matcher, ByRef foundX, ByRef fou
 	}
 
 	if (seedX = "" || seedY = "" || seedDensity < minimumPointDensity)
+	{
+		if (observeDetection)
+			LLARS_DeveloperDetectionClusterMiss(capture, matcher)
 		return false
+	}
 
 	componentStep := 2
 	componentRadius := Max(200, cellSize * 5)
@@ -3731,7 +3818,11 @@ LLARS_ColorFindLargeClusterFromCapture(capture, matcher, ByRef foundX, ByRef fou
 	}
 
 	if (candidateCount <= 0)
+	{
+		if (observeDetection)
+			LLARS_DeveloperDetectionClusterMiss(capture, matcher)
 		return false
+	}
 
 	; Pick a spatial region first, then a safe point inside it.
 	eligibleRegions := []
@@ -3822,6 +3913,8 @@ LLARS_ColorFindLargeClusterFromCapture(capture, matcher, ByRef foundX, ByRef fou
 	foundY := choice.Y
 	targetScore := bestScore
 	targetDensity := LLARS_ColorDensity(capture, matcherFunc, foundX, foundY, targetDensityRadius, targetDensityStep)
+	if (observeDetection)
+		LLARS_DeveloperDetectionCluster(capture, matcher, foundX, foundY, targetScore, targetDensity, x1, y1, x2, y2, candidateRegions)
 	return (targetDensity > 0)
 }
 
@@ -4221,7 +4314,7 @@ LLARS_ColorBuildComponentSignature(capture, matcher, centerX, centerY, radius :=
 	if (signaturePoints.Length() < 4)
 		return ""
 
-	return {AnchorX:originalX
+	signature := {AnchorX:originalX
 		, AnchorY:originalY
 		, Points:signaturePoints
 		, PointCount:signaturePoints.Length()
@@ -4230,6 +4323,8 @@ LLARS_ColorBuildComponentSignature(capture, matcher, centerX, centerY, radius :=
 		, Height:(maxY - minY)
 		, CaptureWidth:capture.Width
 		, CaptureHeight:capture.Height}
+	LLARS_DeveloperDetectionSignature(capture, matcher, signature, 0, 0, 0, "built")
+	return signature
 }
 
 ; Foreground convenience wrapper for building a component signature immediately
@@ -4290,6 +4385,8 @@ LLARS_ColorMatchComponentSignature(capture, signature, matcher, ByRef matchRatio
 	if (searchStep < 1)
 		searchStep := 1
 
+	observeSignature := LLARS_DeveloperDetectionSupports(matcher)
+	bestMask := 0
 	bestMatched := 0
 	bestCoverage := 0.0
 	bestOffsetX := 0
@@ -4301,6 +4398,7 @@ LLARS_ColorMatchComponentSignature(capture, signature, matcher, ByRef matchRatio
 		offsetX := -searchRadius
 		while (offsetX <= searchRadius)
 		{
+			currentMask := 0
 			currentMatched := 0
 			matchedMinDX := ""
 			matchedMaxDX := ""
@@ -4313,6 +4411,8 @@ LLARS_ColorMatchComponentSignature(capture, signature, matcher, ByRef matchRatio
 				if LLARS_ColorSignaturePointMatches(capture, matcherFunc, x, y, pointRadius)
 				{
 					currentMatched++
+					if (observeSignature && pointIndex <= 31)
+						currentMask |= (1 << (pointIndex - 1))
 					if (matchedMinDX = "" || point.DX < matchedMinDX)
 						matchedMinDX := point.DX
 					if (matchedMaxDX = "" || point.DX > matchedMaxDX)
@@ -4332,6 +4432,7 @@ LLARS_ColorMatchComponentSignature(capture, signature, matcher, ByRef matchRatio
 				|| (currentMatched = bestMatched && currentCoverage > bestCoverage)
 				|| (currentMatched = bestMatched && currentCoverage = bestCoverage && currentMatched > 0 && (bestOffsetDistance = "" || offsetDistance < bestOffsetDistance)))
 			{
+				bestMask := currentMask
 				bestMatched := currentMatched
 				bestCoverage := currentCoverage
 				bestOffsetX := offsetX
@@ -4348,9 +4449,12 @@ LLARS_ColorMatchComponentSignature(capture, signature, matcher, ByRef matchRatio
 	signature.LastOffsetX := bestOffsetX
 	signature.LastOffsetY := bestOffsetY
 	signature.LastCoverage := bestCoverage
-	return (bestMatched >= minimumMatchedPoints
+	present := (bestMatched >= minimumMatchedPoints
 		&& matchRatio >= minimumRatio
 		&& (minimumCoverage <= 0 || bestCoverage >= minimumCoverage))
+	if (observeSignature)
+		LLARS_DeveloperDetectionSignature(capture, matcher, signature, bestMask, matchedPoints, matchRatio, present ? "matched" : "not matched")
+	return present
 }
 
 ; Tracks a DTM-style component signature in foreground or through the throttled PrintWindow(flags=3) background path used by the connected tracker.
@@ -4639,6 +4743,7 @@ LLARS_ColorTrackRuneScapeTarget(ByRef clientX, ByRef clientY, matcher, ByRef tra
 		}
 
 		tracked := LLARS_ColorTrackConnectedComponent(frame, matcherFunc, clientX, clientY, trackingScore, componentRadius, seedRadius, componentStep, minimumSamples, minimumWidth, minimumHeight)
+		LLARS_DeveloperDetectionTrack(frame, matcher, clientX, clientY, tracked, trackingScore)
 		LLARS_CreatorReleaseCapture(frame)
 		return tracked ? 1 : 0
 	}
@@ -4679,6 +4784,7 @@ LLARS_ColorTrackRuneScapeTarget(ByRef clientX, ByRef clientY, matcher, ByRef tra
 	}
 
 	tracked := LLARS_ColorTrackConnectedComponent(frameB, matcherFunc, clientX, clientY, trackingScore, componentRadius, seedRadius, componentStep, minimumSamples, minimumWidth, minimumHeight)
+	LLARS_DeveloperDetectionTrack(frameB, matcher, clientX, clientY, tracked, trackingScore)
 	LLARS_CreatorReleaseCapture(frameA)
 	LLARS_CreatorReleaseCapture(frameB)
 	return tracked ? 1 : 0

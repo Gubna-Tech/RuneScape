@@ -40,7 +40,7 @@ Scripts - Menu Entry Swapper\Prifddinas\Cooking\Cooking.ahk	1576	23428d94f47bc88
 Scripts - Menu Entry Swapper\Prifddinas\Firemaking\Firemaking.ahk	1490	1fe0ee97fe1fe07e2d815bea5db0b33d275a9aeee2c3c75020781199888580b1
 Scripts - Menu Entry Swapper\Pyre Crafter\Pyre Crafter.ahk	1311	15ebe5f58315882ece42e7841726601822f4f7faca719c6444f6ccffc0ccd5a2
 Scripts - Menu Entry Swapper\Wine Maker\Wine Maker.ahk	1430	0c3f7a126abc1cc5e54e6c33a7d9a6f2fc3505f8d8ce9c881541e191be4189a6
-Scripts\AFK Combat\AFK Combat.ahk	8638	01360568d6a5c8866d8ed8034718ef1859ed454721b730437beb283b978cc4b9
+Scripts\AFK Combat\AFK Combat.ahk	7972	07cbe0e033cad6fc0938a745672f3405ef9c3121fa99c8112752d204d7d0623f
 Scripts\Agility\Barbarian\Advanced\Barbarian Course.ahk	2180	6e80bd78c8a685772a32cf59064ab62900f165801612a77d04625a37697c6b8b
 Scripts\Agility\Barbarian\Basic\Barbarian Course.ahk	2163	9aa15fb9510718d32426f6575ec6ac56a95f69c8539215dec98e1544ac983c81
 Scripts\Agility\Burthorpe\Burthorpe.ahk	2043	d690284f805210d4d6cabde4d1d32ffe8cdcf4fdf1b9a896bbbcd4277fc55760
@@ -68,9 +68,9 @@ Scripts\Crafting Guild\Clay\Clay Fire\Clay Fire.ahk	1898	a558143edb9ea5f4d2bd3d7
 Scripts\Crafting Guild\Clay\Clay Form\Clay Form.ahk	2598	8f5d9846dc8ac9a46188c01e90140eb12d85fb4193245e091e2b05dee342fbf8
 Scripts\Crafting Guild\Clay\Fire + Form\Fire + Form.ahk	3047	5ee80db6227f223d989b954ea13303aea73ef2bc1956c80558d0d9645ea8a399
 Scripts\Croesus Front\Croesus Front.ahk	3611	eb3f3d487528a6685ee0832e868c3ccd154f3d770d712e4b433487b6a7d20507
-Scripts\Divination\Divine Conversion - Monolith Power\Divination - High Contrast.ahk	65542	fb365af11517c5d9354bee4916a41dc61406ed930b6c95f337f8c82e1b33ce44
-Scripts\Divination\Normal - Non-Monolith Power\Divination - High Contrast.ahk	65524	482d215b15390d438e5f9d0055d9fff8d37a95bdc0d68f3b87f3ab20495a82b5
-Scripts\Eternal Tree\Eternal Tree.ahk	17422	05dccb80a22178efebed9d1cd93a7a5e0a9d6cda2e1052da1987fd47b4f5a878
+Scripts\Divination\Divine Conversion - Monolith Power\Divination - High Contrast.ahk	65985	ec4460867cb47cdf00ab99d183250b2c0fc3be1f8e468095bb25f2f8889aa2ef
+Scripts\Divination\Normal - Non-Monolith Power\Divination - High Contrast.ahk	65967	8a4eff7355f0677e22781422536c3ae34f0d9dbfeadfd826bdb59edb912f8dc9
+Scripts\Eternal Tree\Eternal Tree.ahk	17497	d87dc902b33c35f5c293cf1cf92cd080ad8aaf56ba76a2838b01240ea818fcbd
 Scripts\Fletching - Corrupted Magic Logs\Fletching.ahk	1468	47c440751979bebc609c78f487ca77cea74fb36675f8d3502a5ee12010834bf5
 Scripts\Fort Forinthry\Cooking\Cooking.ahk	1471	7c1cfd02c84154de380ba66f6d5a4c20f5e40577ce632f4a74ffc6ed45d6375b
 Scripts\Fort Forinthry\Frame Maker\Frame Maker.ahk	1857	4bbb6b6931896145c4136a069b1c2b32805d942d62dabb8d70a95e32d060ecd7

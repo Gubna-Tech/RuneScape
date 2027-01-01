@@ -695,7 +695,9 @@ LLARS_RandomSleep()
 
 	SetTimer, UpdateCountdown, Off
 	SetTimer, UpdateCountdown, 1000
+	timelineWait := LLARS_TimelineWaitBegin("A",RandomSleepAmount)
 	Sleep, %RandomSleepAmount%
+	LLARS_TimelineWaitEnd(timelineWait,"Z")
 	if (LLARS_RUNNING && !LLARS_TargetingIsUnlocked() && IsFunc("LLARS_WaitForRuneScape"))
 		LLARS_WaitForRuneScape("Random Sleep complete")
 	SetTimer, UpdateCountdown, Off
@@ -721,7 +723,9 @@ LLARS_FinalSleep(time)
 	EstFinalSleepEndTick := LLARS_NowMS() + time
 	LLARS_DeveloperTimerAction(time)
 	Gosub, UpdateEstimatedTime
+	timelineWait := LLARS_TimelineWaitBegin("W",time)
 	Sleep, %time%
+	LLARS_TimelineWaitEnd(timelineWait,"V")
 	if (LLARS_RUNNING && IsFunc("LLARS_WaitForRuneScape"))
 		LLARS_WaitForRuneScape("Final sleep complete")
 }

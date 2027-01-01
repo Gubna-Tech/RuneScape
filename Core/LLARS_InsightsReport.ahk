@@ -43,13 +43,20 @@ LLARS_InsightsRows(s)
 ; Closing an Insights view never changes a running script or its settings.
 LLARS_InsightsClose()
 {
-    global LLARS_InsightsHwnd, LLARS_InsightsCyclesHwnd, LLARS_InsightsViewState
+    global LLARS_InsightsHwnd, LLARS_InsightsCyclesHwnd, LLARS_InsightsViewState, LLARS_StatsHwnd
+    statsOwner := IsObject(LLARS_InsightsViewState) && LLARS_InsightsViewState.owner="PersonalStats"
     SetTimer, SIHoverTick, Off
+    LLARS_TimelineClose()
     Gui, InsightsCycles:Destroy
     Gui, ScriptInsights:Destroy
     LLARS_InsightsHwnd := 0
     LLARS_InsightsCyclesHwnd := 0
     LLARS_InsightsViewState := ""
+    if (statsOwner && LLARS_StatsHwnd && DllCall("IsWindow","Ptr",LLARS_StatsHwnd))
+    {
+        Gui, PersonalStats:-Disabled
+        WinActivate, % "ahk_id " . LLARS_StatsHwnd
+    }
 }
 
 ; Automatic completion route: one presentation per finalized session.
@@ -212,7 +219,7 @@ LLARS_InsightsOpen(owner := "1", timingMode := "")
     Gui, ScriptInsights:Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
     listY := s.chartTop+55
     Gui, ScriptInsights:Add, ListView, % "x12 y" . listY . " w" . (w-24) . " h" . (h-94-listY) . " -Hdr -Multi -SortHdr vSIReport hwndSIReportWindow", Measure|This run
-    note := s.archived ? "Saved run   /   " . LLARS_InsightsStamp(s.ended) . "   /   Minute activity is available only in the original session." : s.history="prune_failed" ? "Saved in Local AppData. Some older records could not be removed." : s.history="saved" ? "Saved in Local AppData. Reopen in Settings > Script Insights > Open run." : (s.history="failed" ? "Could not save history. Review this result before closing the script." : "History is off. To save future runs, open Launcher > Settings > Script Insights.")
+    note := s.archived ? "Saved run   /   " . LLARS_InsightsStamp(s.ended) . "   /   Minute activity is available only in the original session." : s.history="prune_failed" ? "Saved in Local AppData. Some older records could not be removed." : s.history="saved" ? "Saved locally. Reopen in Settings > Script setup > Script Insights." : (s.history="failed" ? "Could not save history. Review this result before closing the script." : "History is off. To save future runs, open Launcher > Settings > Script setup > Script Insights.")
     if s.previousUnavailable
         note := "Prior run lacks per-loop pause data. Choose Elapsed time to compare."
     if (loops && !adjustable && s.pausedMS>0)
@@ -223,7 +230,7 @@ LLARS_InsightsOpen(owner := "1", timingMode := "")
     Gui, ScriptInsights:Add, Text, % "x14 y" . (h-86) . " w" . (w-28) . " h41 Center Wrap BackgroundTrans", %note%
     Gui, ScriptInsights:Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
     y := h-43
-    buttons := 2+(sampled>0)+manual
+    buttons := 3+(sampled>0)+manual
     bw := Min(150,Floor((w-24-10*(buttons-1))/buttons))
     x := Floor((w-buttons*bw-10*(buttons-1))/2)
     if manual
@@ -236,10 +243,14 @@ LLARS_InsightsOpen(owner := "1", timingMode := "")
         Gui, ScriptInsights:Add, Button, % "x" . x . " y" . y . " w" . bw . " h32 gLLARS_InsightsCyclesOpen", Loop details
         x += bw+10
     }
+    Gui, ScriptInsights:Add, Button, % "x" . x . " y" . y . " w" . bw . " h32 gSITimeline", Timeline
+    x += bw+10
     Gui, ScriptInsights:Add, Button, % "x" . x . " y" . y . " w" . bw . " h32 gLLARS_InsightsHelp", Help
     Gui, ScriptInsights:Add, Button, % "x" . (x+bw+10) . " y" . y . " w" . bw . " h32 gLLARS_InsightsCloseLabel", Close
     LLARS_VisualAttachStudioPaint(LLARS_InsightsHwnd)
     LLARS_VisualStyleControls(LLARS_InsightsHwnd)
+    if (owner="PersonalStats")
+        Gui, PersonalStats:+Disabled
     Gui, ScriptInsights:Show, % "Center w" . w . " h" . h
     LLARS_VisualFinish("ScriptInsights")
     LLARS_InsightsReport()
@@ -742,3 +753,9 @@ LLARS_InsightsPick(detail)
     LV_Modify(row,"Select Focus Vis")
     LLARS_InspectLoop(row)
 }
+
+SITimeline:
+LLARS_TimelineOpen()
+return
+
+#Include %A_LineFile%\..\LLARS_InsightsTimelineUI.ahk

@@ -36,6 +36,7 @@ LLARS_DiagnosticRecord(kind, summary, detail := "", category := "Framework")
 	else if (kindLower = "recovery" || kindLower = "recovered")
 		LLARS_DiagnosticRecoveries++
 
+	LLARS_TimelineDiagnostic(kindLower,category)
 	LLARS_LastDiagnostic := kind . ": " . summary
 	LLARS_SupportEvent("Diagnostic " . kind, category . " | " . summary)
 	action := "Diagnostic || " . kind . " || " . category . " || " . summary

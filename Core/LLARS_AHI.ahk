@@ -462,7 +462,7 @@ LLARS_AHI_BuildSupportReport(projectRoot, trigger := "Manual")
     global LLARS_AHI_DRIVER_READY, LLARS_AHI_RUNTIME_READY
     global LLARS_AHI_LAST_MOUSE_TRANSPORT, LLARS_AHI_LAST_KEYBOARD_TRANSPORT
     global LLARS_AHI_HELD_KEYS, LLARS_AHI_HELD_MOUSE, LLARS_AHI_EXIT_REGISTERED
-    global LLARS_AHI_MOUSE_SUBSCRIBED_ID, LLARS_AHI_KEYBOARD_SUBSCRIBED_ID
+    global LLARS_AHI_KEYBOARD_SUBSCRIBED_ID
     global LLARS_AHI_MOUSE_ACTIVITY_ID, LLARS_AHI_MOUSE_ROUTE_VERIFIED
     global LLARS_AHI_MOUSE_PREFERRED_ID, LLARS_AHI_MOUSE_PREFERRED_INFO, LLARS_AHI_MOUSE_ALTERNATE_ACTIVE
     global LLARS_AHI_MOUSE_LAST_SEEN, LLARS_AHI_KEYBOARD_LAST_SEEN
@@ -674,7 +674,7 @@ LLARS_AHI_ShowRuntimeProblem(projectRoot)
         diagnosticFn.Call("Warning", "AHI not ready; automation blocked", reason)
     }
     LLARS_AHI_WriteSupportReport(projectRoot, "Runtime initialization unavailable")
-    MsgBox, 0x40030, LLARS AHI Issue, AutoHotInterception is selected but is not fully available.`n`nAutomatic Standard AutoHotkey fallback is DISABLED. LLARS will BLOCK automation until the AHI mouse and keyboard routes are ready.`n`nStatus: %reason%`n`nOpen Settings > Input Settings, use Test AHI and Enable / Repair AHI, or restart Windows if the driver is inactive.`n`nA support report is at Logs\LLARS-Support.txt.
+    MsgBox, 0x40030, LLARS AHI Issue, AutoHotInterception is selected but is not fully available.`n`nAutomatic Standard AutoHotkey fallback is DISABLED. LLARS will BLOCK automation until the AHI mouse and keyboard routes are ready.`n`nStatus: %reason%`n`nOpen Launcher > Settings > App and input > Input Settings, use Test AHI and Enable / Repair AHI, or restart Windows if the driver is inactive.`n`nA support report is at Logs\LLARS-Support.txt.
 }
 
 LLARS_AHI_ReadSetupResult(projectRoot)
@@ -1227,7 +1227,7 @@ LLARS_AHI_Initialize(projectRoot := "")
     global LLARS_AHI_MOUSE_INFO, LLARS_AHI_KEYBOARD_INFO, LLARS_AHI_STATUS_REASON, LLARS_AHI_STATUS_DETAIL
     global LLARS_AHI_DRIVER_READY, LLARS_AHI_RUNTIME_READY
     global LLARS_AHI_LAST_MOUSE_TRANSPORT, LLARS_AHI_LAST_KEYBOARD_TRANSPORT
-    global LLARS_AHI_PROJECT_ROOT, LLARS_AHI_MOUSE_SUBSCRIBED_ID, LLARS_AHI_KEYBOARD_SUBSCRIBED_ID
+    global LLARS_AHI_PROJECT_ROOT, LLARS_AHI_KEYBOARD_SUBSCRIBED_ID
     global LLARS_AHI_MOUSE_SUBSCRIPTIONS, LLARS_AHI_MOUSE_SUBSCRIPTION_CALLBACKS
     global LLARS_AHI_MOUSE_ACTIVITY_ID, LLARS_AHI_MOUSE_ACTIVITY_TICK, LLARS_AHI_MOUSE_ACTIVITY_APPLIED_TICK
     global LLARS_AHI_MOUSE_ACTIVITY_BY_ID, LLARS_AHI_MOUSE_ROUTE_VERIFIED
@@ -1238,7 +1238,6 @@ LLARS_AHI_Initialize(projectRoot := "")
     global LLARS_AHI_MOUSE_LAST_SEEN, LLARS_AHI_KEYBOARD_LAST_SEEN
     global LLARS_AHI_MOUSE_EVENT_COUNT, LLARS_AHI_KEYBOARD_EVENT_COUNT
     global LLARS_AHI_REBIND_COUNT, LLARS_AHI_LAST_REBIND, LLARS_AHI_RECOVERY_ACTIVE
-    global LLARS_AHI_ABSOLUTE_TRANSPORT_FAILED
 
     LLARS_AHI_StopDeviceWatchdog()
     LLARS_AHI_UnsubscribeLifecycle()
@@ -1249,7 +1248,6 @@ LLARS_AHI_Initialize(projectRoot := "")
     LLARS_AHI_NativeTransportDispose()
 
     LLARS_AHI_PROJECT_ROOT := projectRoot
-    LLARS_AHI_MOUSE_SUBSCRIBED_ID := 0
     LLARS_AHI_KEYBOARD_SUBSCRIBED_ID := 0
     LLARS_AHI_MOUSE_SUBSCRIPTIONS := {}
     LLARS_AHI_MOUSE_SUBSCRIPTION_CALLBACKS := {}
@@ -1275,7 +1273,6 @@ LLARS_AHI_Initialize(projectRoot := "")
     LLARS_AHI_REBIND_COUNT := 0
     LLARS_AHI_LAST_REBIND := ""
     LLARS_AHI_RECOVERY_ACTIVE := false
-    LLARS_AHI_ABSOLUTE_TRANSPORT_FAILED := false
 
     LLARS_AHI_Object := ""
     LLARS_AHI_READY := false
@@ -1450,7 +1447,7 @@ LLARS_AHI_ConfirmRunBackend(projectRoot)
     if (LLARS_AHI_STATUS_DETAIL != "")
         reason .= " | " . LLARS_AHI_STATUS_DETAIL
     LLARS_AHI_WriteSupportReport(projectRoot, "Automation blocked: AHI route not ready")
-    MsgBox, 0x40030, LLARS Input Safety - Run Blocked, LLARS stopped this run because AHI is not fully ready. It will NOT silently switch to Standard AutoHotkey.`n`nStatus: %reason%`n`nOpen Settings > Input Settings > Test AHI or Enable / Repair AHI.`n`nA support report is saved under Logs\LLARS-Support.txt.
+    MsgBox, 0x40030, LLARS Input Safety - Run Blocked, LLARS stopped this run because AHI is not fully ready. It will NOT silently switch to Standard AutoHotkey.`n`nStatus: %reason%`n`nOpen Launcher > Settings > App and input > Input Settings > Test AHI or Enable / Repair AHI.`n`nA support report is saved under Logs\LLARS-Support.txt.
     return false
 }
 
@@ -1559,7 +1556,7 @@ LLARS_AHI_DeviceFromId(deviceList, id, isMouse)
 
 LLARS_AHI_UnsubscribeLifecycle()
 {
-    global LLARS_AHI_Object, LLARS_AHI_MOUSE_SUBSCRIBED_ID, LLARS_AHI_KEYBOARD_SUBSCRIBED_ID
+    global LLARS_AHI_Object, LLARS_AHI_KEYBOARD_SUBSCRIBED_ID
     global LLARS_AHI_MOUSE_SUBSCRIPTIONS, LLARS_AHI_MOUSE_SUBSCRIPTION_CALLBACKS
 
     if IsObject(LLARS_AHI_Object)
@@ -1581,7 +1578,6 @@ LLARS_AHI_UnsubscribeLifecycle()
     }
     LLARS_AHI_MOUSE_SUBSCRIPTIONS := {}
     LLARS_AHI_MOUSE_SUBSCRIPTION_CALLBACKS := {}
-    LLARS_AHI_MOUSE_SUBSCRIBED_ID := 0
     LLARS_AHI_KEYBOARD_SUBSCRIBED_ID := 0
     return true
 }
@@ -1590,7 +1586,7 @@ LLARS_AHI_SubscribeLifecycle(deviceList := "")
 {
     global LLARS_AHI_Object, LLARS_AHI_MOUSE_ID, LLARS_AHI_KEYBOARD_ID
     global LLARS_AHI_MOUSE_READY, LLARS_AHI_KEYBOARD_READY
-    global LLARS_AHI_MOUSE_SUBSCRIBED_ID, LLARS_AHI_KEYBOARD_SUBSCRIBED_ID
+    global LLARS_AHI_KEYBOARD_SUBSCRIBED_ID
     global LLARS_AHI_MOUSE_SUBSCRIPTIONS, LLARS_AHI_MOUSE_SUBSCRIPTION_CALLBACKS
     global LLARS_AHI_STATUS_DETAIL
 
@@ -1658,8 +1654,6 @@ LLARS_AHI_SubscribeLifecycle(deviceList := "")
         if LLARS_AHI_MOUSE_SUBSCRIPTION_CALLBACKS.HasKey(id)
             LLARS_AHI_MOUSE_SUBSCRIPTION_CALLBACKS.Delete(id)
     }
-
-    LLARS_AHI_MOUSE_SUBSCRIBED_ID := (LLARS_AHI_MOUSE_ID && LLARS_AHI_MOUSE_SUBSCRIPTIONS.HasKey(LLARS_AHI_MOUSE_ID)) ? LLARS_AHI_MOUSE_ID : 0
 
     if (LLARS_AHI_KEYBOARD_SUBSCRIBED_ID && LLARS_AHI_KEYBOARD_SUBSCRIBED_ID != LLARS_AHI_KEYBOARD_ID)
     {
@@ -1969,7 +1963,6 @@ LLARS_AHI_RefreshDeviceRoutes(projectRoot := "", reason := "Device watchdog", ki
     global LLARS_AHI_MOUSE_ROUTE_VERIFIED, LLARS_AHI_MOUSE_PREFERRED_ID, LLARS_AHI_MOUSE_PREFERRED_INFO
     global LLARS_AHI_MOUSE_ALTERNATE_ACTIVE
     global LLARS_AHI_REBIND_COUNT, LLARS_AHI_LAST_REBIND, LLARS_AHI_RECOVERY_ACTIVE
-    global LLARS_AHI_ABSOLUTE_TRANSPORT_FAILED
 
     if (LLARS_AHI_RECOVERY_ACTIVE || !IsObject(LLARS_AHI_Object))
         return false
@@ -2049,7 +2042,6 @@ LLARS_AHI_RefreshDeviceRoutes(projectRoot := "", reason := "Device watchdog", ki
                     detail .= (detail = "" ? "" : " | ") . "Stable transport M" . oldMouseId . "->M" . mouseMatch.ID . " (separate physical pointer)"
                 else
                     detail .= (detail = "" ? "" : " | ") . "Stable transport M" . oldMouseId . "->M" . mouseMatch.ID
-                LLARS_AHI_ABSOLUTE_TRANSPORT_FAILED := false
                 LLARS_AHI_NativeTransportInitialize(projectRoot)
             }
             else if (learnedPhysicalRoute)
@@ -2160,7 +2152,6 @@ LLARS_AHI_RefreshDeviceRoutes(projectRoot := "", reason := "Device watchdog", ki
 LLARS_AHI_AttemptTransportRecovery(kind, reason, detail := "")
 {
     global LLARS_AHI_PROJECT_ROOT, LLARS_AHI_MOUSE_READY, LLARS_AHI_KEYBOARD_READY
-    global LLARS_AHI_ABSOLUTE_TRANSPORT_FAILED
 
     recoveryReason := reason
     if (detail != "")
@@ -2176,7 +2167,6 @@ LLARS_AHI_AttemptTransportRecovery(kind, reason, detail := "")
             ; user-mode context becomes stale. Refresh that context before the
             ; one allowed AHI retry on a transport failure.
             LLARS_AHI_NativeTransportInitialize(LLARS_AHI_PROJECT_ROOT)
-            LLARS_AHI_ABSOLUTE_TRANSPORT_FAILED := false
         }
         if !LLARS_AHI_MOUSE_READY
             LLARS_AHI_StartFastMouseRecovery(LLARS_AHI_PROJECT_ROOT)
@@ -2360,7 +2350,7 @@ LLARS_AHI_SelfTest(projectRoot := "", ByRef summary := "", showDetails := false)
 {
     global LLARS_AHI_Object, LLARS_AHI_MOUSE_READY, LLARS_AHI_KEYBOARD_READY
     global LLARS_AHI_MOUSE_ID, LLARS_AHI_KEYBOARD_ID
-    global LLARS_AHI_MOUSE_SUBSCRIBED_ID, LLARS_AHI_KEYBOARD_SUBSCRIBED_ID
+    global LLARS_AHI_KEYBOARD_SUBSCRIBED_ID
     global LLARS_AHI_MOUSE_ACTIVITY_ID, LLARS_AHI_MOUSE_ROUTE_VERIFIED
     global LLARS_AHI_MOUSE_PREFERRED_ID, LLARS_AHI_MOUSE_ALTERNATE_ACTIVE
     global LLARS_AHI_MOUSE_INFO, LLARS_AHI_KEYBOARD_INFO
@@ -2982,7 +2972,7 @@ LLARS_AHI_DeveloperTrailMoved(trace, hwnd, x, y)
 LLARS_InputMouseMove(x, y, speed := "", runeScapeHwnd := "", recordStandalone := true)
 {
     global LLARS_AHI_Object, LLARS_AHI_MOUSE_ID, LLARS_AHI_MOUSE_READY
-    global LLARS_AHI_STATUS_DETAIL, LLARS_AHI_ABSOLUTE_TRANSPORT_FAILED
+    global LLARS_AHI_STATUS_DETAIL
     global LLARS_AHI_PROJECT_ROOT
 
     hwnd := LLARS_AHI_ResolveMouseWindow(runeScapeHwnd)
@@ -3063,7 +3053,6 @@ LLARS_InputMouseMove(x, y, speed := "", runeScapeHwnd := "", recordStandalone :=
             errorDetail .= (errorDetail = "" ? "" : " | ") . "Retry=" . retryDetail
     }
 
-    LLARS_AHI_ABSOLUTE_TRANSPORT_FAILED := true
     LLARS_AHI_STATUS_DETAIL := errorDetail
     LLARS_AHI_MOUSE_READY := false
     LLARS_AHI_LogTransportFailure("Mouse", "Movement transport error", errorDetail)

@@ -1775,7 +1775,7 @@ LLARS_DeveloperTrailUpdateButton(force := false)
     static lastHwnd := 0, lastText := ""
     if (!DeveloperGuiHwnd || !DllCall("IsWindow","Ptr",DeveloperGuiHwnd))
         return
-    title := "Mouse Paths (" . (LLARS_DeveloperTrailStyle.CaptureEnabled ? LLARS_DeveloperTrailHistoryCaption() : "Off") . ")"
+    title := (LLARS_DeveloperDetectionAvailable() ? "Debug Tools (" : "Mouse Paths (") . (LLARS_DeveloperTrailStyle.CaptureEnabled ? LLARS_DeveloperTrailHistoryCaption() : "Off") . ")"
     if (force || DeveloperGuiHwnd!=lastHwnd || title!=lastText)
     {
         GuiControl, Dev:, LLARS_DevPathButton, %title%
@@ -2090,6 +2090,9 @@ LLARS_DeveloperTrailDraw(history, sx, sy, w, h, ByRef drawError, revision)
 LLARS_DeveloperTrailSuspendForCapture()
 {
     global LLARS_DeveloperTrailOverlayHwnd, LLARS_DeveloperTrailCaptureDepth, LLARS_DeveloperTrailEnabled
+    detectionToken := LLARS_DeveloperDetectionSuspendForCapture()
+    if (detectionToken=-1)
+        return -1
     LLARS_DeveloperTrailCaptureDepth += 1
     hwnd := LLARS_DeveloperTrailOverlayHwnd
     if (hwnd && DllCall("user32\IsWindow", "Ptr", hwnd)
@@ -2103,6 +2106,7 @@ LLARS_DeveloperTrailSuspendForCapture()
                 && DllCall("user32\IsWindowVisible", "Ptr", hwnd))
             {
                 LLARS_DeveloperTrailCaptureDepth -= 1
+                LLARS_DeveloperDetectionResumeAfterCapture(detectionToken)
                 return -1
             }
         }
@@ -2119,6 +2123,7 @@ LLARS_DeveloperTrailResumeAfterCapture(wasHidden)
         return
     wasCritical := A_IsCritical
     Critical, On
+    LLARS_DeveloperDetectionResumeAfterCapture(wasHidden)
     LLARS_DeveloperTrailCaptureDepth := Max(0,LLARS_DeveloperTrailCaptureDepth-1)
     if (LLARS_DeveloperTrailCaptureDepth || !LLARS_DeveloperTrailCanShow())
     {
@@ -2481,6 +2486,7 @@ LLARS_DeveloperTrailSettingsOpen()
     Gui, PathCfg:Add, Button, x382 y526 w146 h32 gDeveloperTrailSettingsClose, Close
     LLARS_DeveloperTrailSettingsPreviewHex()
     Gui, PathCfg:Show, w560 h575, LLARS Mouse Path Settings
+    LLARS_VisualFinish("PathCfg")
 }
 
 LLARS_DeveloperTrailSettingsClose()
@@ -3737,14 +3743,16 @@ if (LLARS_DeveloperLightweight)
 Gui Dev: Destroy
 Gui Dev: +AlwaysOnTop +OwnDialogs +LastFound +HwndDeveloperGuiHwnd
 LLARS_VisualPrepare("Dev")
-LLARS_VisualBanner("Dev", 560, 66)
+devWidth := 560
+LLARS_VisualBanner("Dev", devWidth, 66)
+devHeaderWidth := devWidth - 10
 
 Gui Dev: Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true)
 ; Native read-only panes avoid independently shown child windows obscuring labels.
 Gui Dev: Font, % LLARS_ThemeFont("s14 Bold cFFFFFF"), Segoe UI
-Gui Dev: Add, Text, x5 y4 w550 h24 Center BackgroundTrans, LLARS
+Gui Dev: Add, Text, x5 y4 w%devHeaderWidth% h24 Center BackgroundTrans, LLARS
 Gui Dev: Font, % LLARS_ThemeFont("s10 Bold cDCE7F4"), Segoe UI
-Gui Dev: Add, Text, x5 y30 w550 h30 Center BackgroundTrans, % "Developer Mode — " . scriptname
+Gui Dev: Add, Text, x5 y30 w%devHeaderWidth% h30 Center BackgroundTrans, % "Developer Mode — " . scriptname
 
 if (LLARS_RUNNING)
 {
@@ -3850,7 +3858,7 @@ Gui Dev: Add, Text, x115 y347 w95 h20 BackgroundTrans vDeveloperActualRGBText, %
 LLARS_DeveloperLastActualRGB := developerActualRGB
 developerSwatchColor := LLARS_DeveloperSwatchColor(developerInspectorStatus, developerPixelColor)
 Gui Dev: Add, Progress, x216 y343 w24 h24 +Border -Theme c%developerSwatchColor% BackgroundE1E7EF vDeveloperColorSwatch Range0-100, 100
-Gui Dev: Add, Button, x300 y343 w230 h27 gDeveloperTrailSettings vLLARS_DevPathButton, Mouse Paths
+Gui Dev: Add, Button, x300 y343 w230 h27 gDeveloperDebugTools vLLARS_DevPathButton, Mouse Paths
 LLARS_DeveloperLastSwatchColor := developerSwatchColor
 Gui Dev: Add, Edit, x300 y179 w230 h154 ReadOnly -TabStop +VScroll vDeveloperHotkeysSummaryText, %developerHotkeys%
 LLARS_DeveloperLastInspectorText := initialInspectorText
@@ -3874,37 +3882,37 @@ Gui Dev: Add, Button, x20 y671 w125 h27 gToggleDeveloperLightweight, Lightweight
 Gui Dev: Add, Button, x152 y671 w125 h27 gDeveloperTimingAudit, Timing Audit
 Gui Dev: Add, Button, x284 y671 w125 h27 gCopyAHISupportReport, Copy Support
 Gui Dev: Add, Button, x416 y671 w124 h27 gCloseDeveloperMode, Close
+LLARS_DeveloperDetectionControls()
 Gui Dev: -ToolWindow +E0x40000
 Gui Dev: -Caption
 ; Build the full dashboard while the parent is hidden so the hotkey toggle
 ; never exposes the unfinished Developer Mode shell before its child panes exist.
-Gui Dev: Show, Hide w560 h711, Developer Mode
+Gui Dev: Show, Hide w%devWidth% h711, Developer Mode
 ; The inspector and hotkey information is already held in native parent controls.
 if LLARS_DeveloperLoadPosition(DeveloperGUIx, DeveloperGUIy)
 {
 	if (LLARS_RUNNING)
-		Gui Dev: Show, NoActivate x%DeveloperGUIx% y%DeveloperGUIy% w560 h711, Developer Mode
+		Gui Dev: Show, NoActivate x%DeveloperGUIx% y%DeveloperGUIy% w%devWidth% h711, Developer Mode
 	else
-		Gui Dev: Show, x%DeveloperGUIx% y%DeveloperGUIy% w560 h711, Developer Mode
+		Gui Dev: Show, x%DeveloperGUIx% y%DeveloperGUIy% w%devWidth% h711, Developer Mode
 }
 else
 {
 	if (LLARS_RUNNING)
-		Gui Dev: Show, NoActivate Center w560 h711, Developer Mode
+		Gui Dev: Show, NoActivate Center w%devWidth% h711, Developer Mode
 	else
-		Gui Dev: Show, Center w560 h711, Developer Mode
+		Gui Dev: Show, Center w%devWidth% h711, Developer Mode
 }
 LLARS_VisualFinish("Dev")
 LLARS_DeveloperTrailEnable(LLARS_DeveloperTrailEnabled)
+LLARS_DeveloperDetectionRefresh(true)
 LLARS_DeveloperTrailUpdateButton()
 
 ; Populate the console only after the final Show and mark a snapshot current
 ; only after the read-only Edit control verifies the complete ordered text.
-LLARS_DeveloperLastActions := ""
 LLARS_DeveloperLastActionSerial := -1
 if LLARS_DeveloperRenderActions(DeveloperActionsHwnd, developerActions)
 {
-	LLARS_DeveloperLastActions := developerActions
 	LLARS_DeveloperLastActionSerial := developerActionSerial
 }
 
@@ -3920,7 +3928,9 @@ Gui Dev: Destroy
 DeveloperGuiHwnd := 0
 Gui Dev: +AlwaysOnTop +OwnDialogs +LastFound +HwndDeveloperGuiHwnd
 LLARS_VisualPrepare("Dev")
-LLARS_VisualBanner("Dev", 560, 66)
+devWidth := 560
+LLARS_VisualBanner("Dev", devWidth, 66)
+devHeaderWidth := devWidth - 10
 
 developerActionSnapshot := LLARS_DeveloperActionSnapshot()
 developerActions := developerActionSnapshot.Text
@@ -3942,9 +3952,9 @@ developerLWSwatch := LLARS_DeveloperSwatchColor(developerInspectorStatus, develo
 
 Gui Dev: Color, % LLARS_ThemeWindow("FFFFFF"), % LLARS_ThemeWindow("FFFFFF",true)
 Gui Dev: Font, % LLARS_ThemeFont("s14 Bold cFFFFFF"), Segoe UI
-Gui Dev: Add, Text, x5 y4 w550 h25 Center BackgroundTrans, LLARS
+Gui Dev: Add, Text, x5 y4 w%devHeaderWidth% h25 Center BackgroundTrans, LLARS
 Gui Dev: Font, % LLARS_ThemeFont("s10 Bold cDCE7F4"), Segoe UI
-Gui Dev: Add, Text, x5 y30 w550 h30 Center BackgroundTrans, % "Developer Mode - Lightweight — " . scriptname
+Gui Dev: Add, Text, x5 y30 w%devHeaderWidth% h30 Center BackgroundTrans, % "Developer Mode - Lightweight — " . scriptname
 
 Gui Dev: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 
@@ -3992,7 +4002,7 @@ Gui Dev: Font, % LLARS_ThemeFont("s10 Bold c24324A"), Segoe UI
 Gui Dev: Add, Text, x130 y166 w98 h20 BackgroundTrans vDeveloperLWMouseRGBText, %developerLWMouseRGB%
 Gui Dev: Font, % LLARS_ThemeFont("s10 Norm c24324A"), Segoe UI
 Gui Dev: Add, Progress, x236 y162 w24 h24 +Border -Theme c%developerLWSwatch% BackgroundE1E7EF vDeveloperLWColorSwatch Range0-100, 100
-Gui Dev: Add, Button, x357 y163 w177 h28 gDeveloperTrailSettings vLLARS_DevPathButton, Mouse Paths
+Gui Dev: Add, Button, x357 y163 w177 h28 gDeveloperDebugTools vLLARS_DevPathButton, Mouse Paths
 LLARS_DeveloperLastActualRGB := developerLWMouseRGB
 LLARS_DeveloperLastSwatchColor := developerLWSwatch
 
@@ -4004,30 +4014,30 @@ Gui Dev: Add, Button, x20 y424 w125 h27 gToggleDeveloperLightweight, Full Mode
 Gui Dev: Add, Button, x152 y424 w125 h27 gDeveloperTimingAudit, Timing Audit
 Gui Dev: Add, Button, x284 y424 w125 h27 gCopyAHISupportReport, Copy Support
 Gui Dev: Add, Button, x416 y424 w124 h27 gCloseDeveloperMode, Close
+LLARS_DeveloperDetectionControls()
 Gui Dev: -ToolWindow +E0x40000
 Gui Dev: -Caption
 if LLARS_DeveloperLoadPosition(DeveloperGUIx, DeveloperGUIy)
 {
 	if (LLARS_RUNNING)
-		Gui Dev: Show, NoActivate x%DeveloperGUIx% y%DeveloperGUIy% w560 h462, Developer Mode
+		Gui Dev: Show, NoActivate x%DeveloperGUIx% y%DeveloperGUIy% w%devWidth% h462, Developer Mode
 	else
-		Gui Dev: Show, x%DeveloperGUIx% y%DeveloperGUIy% w560 h462, Developer Mode
+		Gui Dev: Show, x%DeveloperGUIx% y%DeveloperGUIy% w%devWidth% h462, Developer Mode
 }
 else
 {
 	if (LLARS_RUNNING)
-		Gui Dev: Show, NoActivate Center w560 h462, Developer Mode
+		Gui Dev: Show, NoActivate Center w%devWidth% h462, Developer Mode
 	else
-		Gui Dev: Show, Center w560 h462, Developer Mode
+		Gui Dev: Show, Center w%devWidth% h462, Developer Mode
 }
 LLARS_VisualFinish("Dev")
 LLARS_DeveloperTrailEnable(LLARS_DeveloperTrailEnabled)
+LLARS_DeveloperDetectionRefresh(true)
 
-LLARS_DeveloperLastActions := ""
 LLARS_DeveloperLastActionSerial := -1
 if LLARS_DeveloperRenderActions(DeveloperActionsHwnd, developerActions)
 {
-	LLARS_DeveloperLastActions := developerActions
 	LLARS_DeveloperLastActionSerial := developerActionSerial
 }
 
@@ -4383,6 +4393,51 @@ LLARS_DeveloperTimingAuditColumns(action, ByRef auditType, ByRef auditDetail, By
 	}
 }
 
+DeveloperDebugTools:
+LLARS_DeveloperDetectionToolsOpen()
+return
+
+DeveloperDebugMousePaths:
+LLARS_DeveloperDetectionToolsClose()
+LLARS_DeveloperTrailSettingsOpen()
+return
+
+DeveloperDebugOverlayChanged:
+LLARS_DeveloperDetectionToolsChanged()
+return
+
+DevToolsGuiClose:
+DevToolsGuiEscape:
+DeveloperDebugToolsClose:
+LLARS_DeveloperDetectionToolsClose()
+return
+
+DeveloperDetectionSettings:
+LLARS_DeveloperDetectionSettingsOpen()
+return
+
+DeveloperDetectionColorEdited:
+LLARS_DeveloperDetectionSettingsPreview()
+return
+
+DeveloperDetectionPick:
+LLARS_DeveloperDetectionSettingsPick()
+return
+
+DeveloperDetectionReset:
+LLARS_DeveloperDetectionSettingsReset()
+return
+
+DeveloperDetectionApply:
+LLARS_DeveloperDetectionSettingsApply()
+return
+
+DetectCfgGuiClose:
+DetectCfgGuiEscape:
+DeveloperDetectionSettingsClose:
+LLARS_DeveloperDetectionSettingsClose()
+return
+
 DeveloperTrailSettings:
 LLARS_DeveloperTrailSettingsOpen()
 return
@@ -4425,6 +4480,7 @@ LLARS_DeveloperTrailSettingsClose()
 return
 
 ToggleDeveloperLightweight:
+LLARS_DeveloperDetectionDetach()
 LLARS_DeveloperTrailSettingsClose()
 SetTimer, LLARS_DeveloperAutoRefresh, Off
 LLARS_DeveloperSavePosition(DeveloperGuiHwnd)
@@ -4439,6 +4495,7 @@ LLARS_DeveloperAutoRefresh:
 LLARS_DeveloperTrailUpdateButton()
 if !WinExist("Developer Mode ahk_class AutoHotkeyGUI")
 {
+	LLARS_DeveloperDetectionDetach()
 	SetTimer, LLARS_DeveloperAutoRefresh, Off
 	return
 }
@@ -4493,10 +4550,10 @@ if (LLARS_DeveloperLightweight)
 	{
 		if LLARS_DeveloperRenderActions(DeveloperActionsHwnd, developerActions)
 		{
-			LLARS_DeveloperLastActions := developerActions
 			LLARS_DeveloperLastActionSerial := developerActionSerial
 		}
 	}
+	LLARS_DeveloperDetectionRefresh()
 	return
 }
 
@@ -4597,7 +4654,6 @@ if (developerActionSerial != LLARS_DeveloperLastActionSerial)
 {
 	if LLARS_DeveloperRenderActions(DeveloperActionsHwnd, developerActions)
 	{
-		LLARS_DeveloperLastActions := developerActions
 		LLARS_DeveloperLastActionSerial := developerActionSerial
 	}
 }
@@ -4614,6 +4670,7 @@ if (developerDiagnostics != LLARS_DeveloperLastDiagnostics)
 	GuiControl, Dev:, DeveloperDiagnosticsText, %developerDiagnostics%
 	LLARS_DeveloperLastDiagnostics := developerDiagnostics
 }
+LLARS_DeveloperDetectionRefresh()
 return
 
 ; Builds the compact live snapshot used by Lightweight Developer Mode.
@@ -4687,6 +4744,7 @@ LLARS_DeveloperLightweightDebugData()
 
 ; Closes only the developer diagnostics window.
 CloseDeveloperMode:
+LLARS_DeveloperDetectionDetach()
 LLARS_DeveloperTrailSettingsClose()
 LLARS_DeveloperTrailStop()
 SetTimer, LLARS_DeveloperAutoRefresh, Off
@@ -4930,7 +4988,17 @@ LLARS_DeveloperPixelColorAt(x, y)
 
 	x := Round(x + 0)
 	y := Round(y + 0)
-	PixelGetColor, developerColor, %x%, %y%, RGB
+    if LLARS_DeveloperDetectionVisible()
+    {
+        hwnd := DllCall("GetForegroundWindow","Ptr")
+        if !LLARS_DeveloperTrailGeometry(hwnd,sx,sy,w,h)
+            return "--"
+        ref := LLARS_DeveloperDetectionInspectPixel(sx+x,sy+y)
+        if (ref=0xFFFFFFFF)
+            return "--"
+        return Format("0x{:02X}{:02X}{:02X}",ref&255,(ref>>8)&255,(ref>>16)&255)
+    }
+    PixelGetColor, developerColor, %x%, %y%, RGB
 	if (developerColor = "")
 		return "--"
 

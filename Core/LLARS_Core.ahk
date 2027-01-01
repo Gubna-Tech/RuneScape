@@ -459,36 +459,6 @@ LLARS_CheckHotkeyConfig()
 	LLARS_EnableDeveloperHotkey(lhk5)
 }
 
-; Normalizes an individual section name supplied by config enumeration or callers.
-LLARS_NormalizeConfigSectionName(section)
-{
-	section := Trim(section)
-	section := StrReplace(section, Chr(0xFEFF))
-	section := StrReplace(section, "[")
-	section := StrReplace(section, "]")
-	return Trim(section)
-}
-
-; Filters disabled sections for status/diagnostics; validation stays in CheckConfigFile().
-LLARS_ConfigSectionEnabled(ConfigPath, section)
-{
-	section := LLARS_NormalizeConfigSectionName(section)
-	option := LLARS_ConfigReadFile(ConfigPath, section, "option", "true")
-	option := Trim(option)
-	StringLower, optionLower, option
-	if (optionLower = "false")
-		return false
-
-	depends := LLARS_ConfigReadFile(ConfigPath, section, "depends", "ERROR")
-	if (depends = "ERROR" || Trim(depends) = "")
-		return true
-
-	depends := Trim(depends)
-	dependsOption := LLARS_ConfigReadFile(ConfigPath, depends, "option", "true")
-	dependsOption := Trim(dependsOption)
-	StringLower, dependsOptionLower, dependsOption
-	return (dependsOptionLower != "false")
-}
 
 ; Returns the current script's derived mechanical setup capabilities.
 LLARS_GetScriptCapabilities()
@@ -499,208 +469,23 @@ LLARS_GetScriptCapabilities()
 	return LLARS_ConfigCapabilityScan(configPath, A_ScriptFullPath, disabledOverride)
 }
 
-; Converts category counters into the four user-facing preflight states.
-LLARS_SetupCategoryState(capabilityAvailable, requiredCount, missingCount, invalidCount)
-{
-	if (!capabilityAvailable)
-		return "Not Required"
-	if (invalidCount > 0)
-		return "Invalid"
-	if (missingCount > 0)
-		return "Missing"
-	return "Ready"
-}
-
-; Stable per-field findings for Check Setup. Aggregated category states remain
-; backward compatible for the main status panel and support bundles.
-LLARS_SetupRecordIssue(ByRef result, section, category, state, reason)
-{
-    result.FieldIssues.Push({Section: section, Category: category, State: state, Reason: reason})
-}
 
 ; Builds one side-effect-free setup result used by the main status panel,
 ; Setup preflight, diagnostics, and actionable setup navigation.
 LLARS_BuildSetupPreflight(includeInput := true)
 {
-	global LLARS_ROOT, LLARS_SCRIPT_DIR, LLARS_DISABLE_SCRIPT_CONFIG
-
-	caps := LLARS_GetScriptCapabilities()
-	result := {Capabilities: caps, Items: {}, FieldIssues: [], Overall: "Ready", IssueCount: 0, RequiredCount: 0}
-	counts := {hotkey: {required: 0, missing: 0, invalid: 0}
-		, coordinate: {required: 0, missing: 0, invalid: 0}
-		, color: {required: 0, missing: 0, invalid: 0}
-		, timer: {required: 0, missing: 0, invalid: 0}}
-
-	configPath := LLARS_SCRIPT_DIR . "\Config.ini"
-	if (caps.ConfigExists)
-	{
-		sections := LLARS_ConfigSectionList(configPath)
-		if (sections != "ERROR")
-		{
-			Loop, Parse, sections, `n, `r
-			{
-				section := LLARS_NormalizeConfigSectionName(A_LoopField)
-				if (section = "" || !LLARS_ConfigSectionEnabled(configPath, section)
-                    || !LLARS_ConfigSectionUsedByScript(configPath, A_ScriptFullPath, section))
-					continue
-
-				configType := LLARS_ConfigCapabilitySectionType(configPath, section)
-				if (configType = "")
-					continue
-
-				if (configType = "hotkey")
-				{
-					counts.hotkey.required++
-					hotkeyValue := LLARS_ConfigReadFile(configPath, section, "hotkey", "ERROR")
-					if (hotkeyValue = "ERROR" || Trim(hotkeyValue) = "")
-					{
-						counts.hotkey.missing++
-						LLARS_SetupRecordIssue(result, section, "Hotkeys", "Missing", "Assign a hotkey")
-					}
-					else if !LLARS_IsValidConfigHotkey(hotkeyValue)
-					{
-						counts.hotkey.invalid++
-						LLARS_SetupRecordIssue(result, section, "Hotkeys", "Invalid", "Invalid hotkey")
-					}
-					continue
-				}
-
-				if (configType = "coordinate")
-				{
-					counts.coordinate.required++
-					x := LLARS_ConfigReadFile(configPath, section, "x", "ERROR")
-					y := LLARS_ConfigReadFile(configPath, section, "y", "ERROR")
-					xmin := LLARS_ConfigReadFile(configPath, section, "xmin", "ERROR")
-					xmax := LLARS_ConfigReadFile(configPath, section, "xmax", "ERROR")
-					ymin := LLARS_ConfigReadFile(configPath, section, "ymin", "ERROR")
-					ymax := LLARS_ConfigReadFile(configPath, section, "ymax", "ERROR")
-					hasPoint := (x != "ERROR" || y != "ERROR")
-					hasRectangle := (xmin != "ERROR" || xmax != "ERROR" || ymin != "ERROR" || ymax != "ERROR")
-
-					if (hasPoint)
-					{
-						if (x = "ERROR" || y = "ERROR" || Trim(x) = "" || Trim(y) = "")
-						{
-							counts.coordinate.missing++
-							LLARS_SetupRecordIssue(result, section, "Coordinates", "Missing", "Set both X and Y")
-						}
-						else if (!LLARS_IsNumericConfigValue(x) || !LLARS_IsNumericConfigValue(y))
-						{
-							counts.coordinate.invalid++
-							LLARS_SetupRecordIssue(result, section, "Coordinates", "Invalid", "Invalid X or Y")
-						}
-					}
-					else if (hasRectangle)
-					{
-						if (xmin = "ERROR" || xmax = "ERROR" || ymin = "ERROR" || ymax = "ERROR" || Trim(xmin) = "" || Trim(xmax) = "" || Trim(ymin) = "" || Trim(ymax) = "")
-						{
-							counts.coordinate.missing++
-							LLARS_SetupRecordIssue(result, section, "Coordinates", "Missing", "Pick top-left, then bottom-right")
-						}
-						else if (!LLARS_IsNumericConfigValue(xmin) || !LLARS_IsNumericConfigValue(xmax) || !LLARS_IsNumericConfigValue(ymin) || !LLARS_IsNumericConfigValue(ymax) || (xmin + 0) > (xmax + 0) || (ymin + 0) > (ymax + 0))
-						{
-							counts.coordinate.invalid++
-							LLARS_SetupRecordIssue(result, section, "Coordinates", "Invalid", "Check the selected area corners")
-						}
-					}
-					else
-					{
-						counts.coordinate.missing++
-						LLARS_SetupRecordIssue(result, section, "Coordinates", "Missing", "Choose the point or area")
-					}
-					continue
-				}
-
-				if (configType = "color")
-				{
-					counts.color.required++
-					colorKey := LLARS_GetColorKey(configPath, section)
-					colorValue := LLARS_ConfigReadFile(configPath, section, colorKey, "ERROR")
-					if (colorValue = "ERROR" || Trim(colorValue) = "")
-					{
-						counts.color.missing++
-						LLARS_SetupRecordIssue(result, section, "Colors", "Missing", "Choose a color")
-					}
-					else if !RegExMatch(Trim(colorValue), "i)^0x[0-9A-F]{6}$")
-					{
-						counts.color.invalid++
-						LLARS_SetupRecordIssue(result, section, "Colors", "Invalid", "Expected 0xRRGGBB")
-					}
-					continue
-				}
-
-				if (configType = "timer")
-				{
-					counts.timer.required++
-					minValue := LLARS_ConfigReadFile(configPath, section, "min", "ERROR")
-					maxValue := LLARS_ConfigReadFile(configPath, section, "max", "ERROR")
-					if (minValue = "ERROR" || maxValue = "ERROR" || Trim(minValue) = "" || Trim(maxValue) = "")
-					{
-						counts.timer.missing++
-						LLARS_SetupRecordIssue(result, section, "Timer", "Missing", "Set min and max")
-					}
-					else if (!LLARS_IsNumericConfigValue(minValue) || !LLARS_IsNumericConfigValue(maxValue) || (minValue + 0) > (maxValue + 0))
-					{
-						counts.timer.invalid++
-						LLARS_SetupRecordIssue(result, section, "Timer", "Invalid", "Invalid time range")
-					}
-				}
-			}
-		}
-	}
-
-	result.Items["Hotkeys"] := {State: LLARS_SetupCategoryState(caps.Hotkeys, counts.hotkey.required, counts.hotkey.missing, counts.hotkey.invalid), Required: counts.hotkey.required, Missing: counts.hotkey.missing, Invalid: counts.hotkey.invalid}
-	result.Items["Coordinates"] := {State: LLARS_SetupCategoryState(caps.Coordinates, counts.coordinate.required, counts.coordinate.missing, counts.coordinate.invalid), Required: counts.coordinate.required, Missing: counts.coordinate.missing, Invalid: counts.coordinate.invalid}
-	result.Items["Colors"] := {State: LLARS_SetupCategoryState(caps.Colors, counts.color.required, counts.color.missing, counts.color.invalid), Required: counts.color.required, Missing: counts.color.missing, Invalid: counts.color.invalid}
-	result.Items["Timer"] := {State: LLARS_SetupCategoryState(caps.Timer, counts.timer.required, counts.timer.missing, counts.timer.invalid), Required: counts.timer.required, Missing: counts.timer.missing, Invalid: counts.timer.invalid}
-
-	if (LLARS_DISABLE_SCRIPT_CONFIG)
-		scriptConfigState := "Not Required"
-	else if FileExist(configPath)
-		scriptConfigState := "Ready"
-	else
-		scriptConfigState := "Missing"
-	result.Items["Script Config"] := {State: scriptConfigState, Required: caps.RequiresLocalConfig ? 1 : 0, Missing: (scriptConfigState = "Missing") ? 1 : 0, Invalid: 0}
-
-	if (includeInput)
-	{
-		inputMode := LLARS_AHI_Mode(LLARS_ROOT)
-		if (inputMode = "standard")
-			inputState := "Ready"
-		else if (LLARS_AHI_IsReady("mouse") && LLARS_AHI_IsReady("keyboard"))
-			inputState := "Ready"
-		else
-			inputState := "Invalid"
-		result.Items["Input Backend"] := {State: inputState, Required: 1, Missing: 0, Invalid: (inputState = "Invalid") ? 1 : 0}
-	}
-
-	for _, itemName in ["Hotkeys", "Coordinates", "Colors", "Timer", "Script Config"]
-	{
-		item := result.Items[itemName]
-		result.RequiredCount += item.Required
-		if (item.State = "Missing" || item.State = "Invalid")
-			result.IssueCount++
-	}
-	if (includeInput)
-	{
-		item := result.Items["Input Backend"]
-		if (item.State = "Missing" || item.State = "Invalid")
-			result.IssueCount++
-	}
-
-	if (result.IssueCount > 0)
-	{
-		result.Overall := "Setup Required"
-		for _, item in result.Items
-		{
-			if (item.State = "Invalid")
-			{
-				result.Overall := "Invalid Setup"
-				break
-			}
-		}
-	}
-	return result
+    global LLARS_ROOT, LLARS_SCRIPT_DIR, LLARS_DISABLE_SCRIPT_CONFIG
+    inputState := "Invalid"
+    if (includeInput)
+    {
+        inputMode := LLARS_AHI_Mode(LLARS_ROOT)
+        if (inputMode = "standard" && !LLARS_AHI_StandardUnconfirmed(LLARS_ROOT))
+            inputState := "Ready"
+        else if (LLARS_AHI_IsReady("mouse") && LLARS_AHI_IsReady("keyboard"))
+            inputState := "Ready"
+    }
+    return LLARS_BuildSetupPreflightFor(LLARS_SCRIPT_DIR . "\Config.ini", A_ScriptFullPath, LLARS_ROOT
+        , LLARS_DISABLE_SCRIPT_CONFIG ? true : "", includeInput, inputState)
 }
 
 ; Summarizes required script configuration for the main LLARS status display.
@@ -943,7 +728,7 @@ LLARS_Initialize()
 	global LLARS_ROOT, LLARS_SCRIPT_DIR, LLARS_CONFIG_FILE
 	global LLARS_TARGET_EXE
 	global LLARS_RUNNING, LLARS_PAUSED, LLARS_lhk1, LLARS_lhk2, LLARS_lhk3, LLARS_lhk4, LLARS_lhk5, LLARS_CONTROLS_LOCKED, LLARS_CHECKPOS_DISABLED
-	global LLARS_DeveloperActions, LLARS_DeveloperActionSerial, LLARS_DeveloperAuditActions, LLARS_DeveloperLastHotkey, LLARS_RunStartTick, LLARS_RUN_TYPE
+	global LLARS_DeveloperActions, LLARS_DeveloperActionSerial, LLARS_DeveloperAuditActions, LLARS_RunStartTick, LLARS_RUN_TYPE
 	global LLARS_DeveloperLastSleepValue, LLARS_DeveloperLastSleepName
 	global LLARS_DeveloperKeyboardHook, LLARS_DeveloperKeyboardCallback, LLARS_DeveloperMessageHwnd
 	global LLARS_DeveloperHotkeyMap, LLARS_DeveloperKeyStates, LLARS_DeveloperControlKeyStates
@@ -1014,7 +799,6 @@ LLARS_Initialize()
 	LLARS_DeveloperActions := ""
 	LLARS_DeveloperActionSerial := 0
 	LLARS_DeveloperAuditActions := []
-	LLARS_DeveloperLastHotkey := "None"
 	LLARS_DeveloperLastSleepValue := ""
 	LLARS_DeveloperLastSleepName := ""
 	LLARS_DeveloperKeyboardHook := 0
@@ -1538,7 +1322,7 @@ LLARS_DeveloperUIAction(windowName, action := "Opened")
 ; Records a shared LLARS hotkey when the current label was entered by a hotkey.
 LLARS_DeveloperHotkey(action)
 {
-	global LLARS_DeveloperLastHotkey, LLARS_DeveloperControlKeyStates
+	global LLARS_DeveloperControlKeyStates
 
 	if (A_ThisHotkey = "")
 		return
@@ -1552,7 +1336,6 @@ LLARS_DeveloperHotkey(action)
 	if (controlKey = "" || !GetKeyState(controlKey, "P"))
 		return
 
-	LLARS_DeveloperLastHotkey := developerHotkey . " - " . action
 	LLARS_DeveloperAction("Control Hotkey || Pressed || " . action . " || " . developerHotkey)
 
 	stateKey := action . "|" . developerHotkey
@@ -1593,6 +1376,11 @@ LLARS_DeveloperCheckControlHotkeyReleases()
 ; RGB pixel color directly under the cursor without changing LLARS CoordMode.
 LLARS_DeveloperMousePixel(ByRef mouseX, ByRef mouseY, ByRef pixelColor, ByRef inspectorStatus)
 {
+    return LLARS_DeveloperMousePixelImpl(mouseX,mouseY,pixelColor,inspectorStatus)
+}
+
+LLARS_DeveloperMousePixelImpl(ByRef mouseX, ByRef mouseY, ByRef pixelColor, ByRef inspectorStatus)
+{
 	mouseX := "--"
 	mouseY := "--"
 	pixelColor := "--"
@@ -1617,19 +1405,14 @@ LLARS_DeveloperMousePixel(ByRef mouseX, ByRef mouseY, ByRef pixelColor, ByRef in
 	developerScreenX := NumGet(developerPoint, 0, "Int")
 	developerScreenY := NumGet(developerPoint, 4, "Int")
 
-	developerDC := DllCall("GetDC", "Ptr", 0, "Ptr")
-	if (developerDC)
-	{
-		developerColor := DllCall("GetPixel", "Ptr", developerDC, "Int", developerScreenX, "Int", developerScreenY, "UInt")
-		DllCall("ReleaseDC", "Ptr", 0, "Ptr", developerDC)
-		if (developerColor != 0xFFFFFFFF)
-		{
-			developerRed := developerColor & 0xFF
-			developerGreen := (developerColor >> 8) & 0xFF
-			developerBlue := (developerColor >> 16) & 0xFF
-			pixelColor := Format("0x{:02X}{:02X}{:02X}", developerRed, developerGreen, developerBlue)
-		}
-	}
+    developerColor := LLARS_DeveloperDetectionInspectPixel(developerScreenX,developerScreenY)
+    if (developerColor != 0xFFFFFFFF)
+    {
+        developerRed := developerColor & 0xFF
+        developerGreen := (developerColor >> 8) & 0xFF
+        developerBlue := (developerColor >> 16) & 0xFF
+        pixelColor := Format("0x{:02X}{:02X}{:02X}",developerRed,developerGreen,developerBlue)
+    }
 
 	NumPut(developerScreenX, developerPoint, 0, "Int")
 	NumPut(developerScreenY, developerPoint, 4, "Int")
@@ -1820,45 +1603,6 @@ ConfigSemanticErrorMessage(file, section, key, details)
     LLARS_ShowConfigError(file, message, file . " | [" . section . "] " . key . " | " . details, section, key)
 }
 
-; Returns true when a value is a complete signed integer or decimal.
-LLARS_IsNumericConfigValue(value)
-{
-	value := Trim(value)
-	return RegExMatch(value, "^-?(?:\d+(?:\.\d*)?|\.\d+)$")
-}
-
-; Validates the standard AutoHotkey hotkey strings produced by the
-; LLARS Hotkey editor, including modifier prefixes and mouse wheel keys.
-LLARS_IsValidConfigHotkey(value)
-{
-	value := Trim(value)
-	if (value = "")
-		return false
-
-	keyName := value
-	StringReplace, keyName, keyName, ~, , All
-	StringReplace, keyName, keyName, $, , All
-	StringReplace, keyName, keyName, *, , All
-	StringReplace, keyName, keyName, <, , All
-	StringReplace, keyName, keyName, >, , All
-	StringReplace, keyName, keyName, ^, , All
-	StringReplace, keyName, keyName, !, , All
-	StringReplace, keyName, keyName, +, , All
-	StringReplace, keyName, keyName, #, , All
-	keyName := Trim(keyName)
-	keyName := RegExReplace(keyName, "i)\s+Up$")
-
-	if (keyName = "")
-		return false
-
-	if (GetKeyVK(keyName) || GetKeySC(keyName))
-		return true
-
-	if keyName in WheelUp,WheelDown,WheelLeft,WheelRight
-		return true
-
-	return false
-}
 
 ; Validates required values and semantics for every active config section.
 CheckConfigFile(file)
@@ -2220,45 +1964,6 @@ CheckConfigFile(file)
 	return false
 }
 
-; Finds the key used to store a color value inside a color section.
-; Supports both section-name keys and named keys such as red=0x5D1616.
-LLARS_GetColorKey(file, section)
-{
-	keys := LLARS_ConfigReadSection(file, section)
-	candidateKey := ""
-	candidateCount := 0
-
-	Loop, Parse, keys, `n, `r
-	{
-		line := Trim(A_LoopField)
-		if (line = "")
-			continue
-
-		equalsPos := InStr(line, "=")
-		if (!equalsPos)
-			continue
-
-		key := Trim(SubStr(line, 1, equalsPos - 1))
-		color := Trim(SubStr(line, equalsPos + 1))
-		if (key = "option" || key = "type" || key = "depends" || key = "coordinate" || key = "action")
-			continue
-
-		candidateKey := key
-		candidateCount++
-
-		if (key = section)
-			return key
-
-		if RegExMatch(color, "i)^0x[0-9A-F]{6}$")
-			return key
-	}
-
-	; A typed color section with exactly one non-metadata key keeps that same key even after its value is reset to blank.
-	if (candidateCount = 1)
-		return candidateKey
-
-	return section
-}
 
 ; Returns true when a typed editor section contains a resettable saved value.
 LLARS_ConfigItemHasResettableValue(file, section, configType)
@@ -2876,44 +2581,50 @@ LLARS_HumanDistinctTiming(value, minimum, maximum, stream := "")
 ; Performs one physical mouse-button press with a varied down/up hold time.
 LLARS_HumanMouseClick(button := "left")
 {
-	global LLARS_InsightsActive
-	session := LLARS_InsightsActive
-	button := Trim(button)
-	StringLower, button, button
+    global LLARS_InsightsActive
+    timelineSpan := LLARS_TimelineSpanBegin()
+    try
+    {
+        session := LLARS_InsightsActive
+        button := Trim(button)
+        StringLower, button, button
 
-	holdTime := LLARS_HumanTiming(38, 108, "MouseClick.Hold." . button, 0.045, 118, 176)
-	holdMinimum := (holdTime >= 118) ? 118 : 38
-	holdMaximum := (holdTime >= 118) ? 176 : 108
-	holdTime := LLARS_HumanizeTimingEnding(holdTime, holdMinimum, holdMaximum, "MouseClick.Hold." . button)
-	holdTime := LLARS_HumanDistinctTiming(holdTime, holdMinimum, holdMaximum, "MouseClick.Hold.Final." . button)
+        holdTime := LLARS_HumanTiming(38, 108, "MouseClick.Hold." . button, 0.045, 118, 176)
+        holdMinimum := (holdTime >= 118) ? 118 : 38
+        holdMaximum := (holdTime >= 118) ? 176 : 108
+        holdTime := LLARS_HumanizeTimingEnding(holdTime, holdMinimum, holdMaximum, "MouseClick.Hold." . button)
+        holdTime := LLARS_HumanDistinctTiming(holdTime, holdMinimum, holdMaximum, "MouseClick.Hold.Final." . button)
 
-	wasCritical := A_IsCritical
-	if (!wasCritical)
-		Critical, On
+        wasCritical := A_IsCritical
+        if (!wasCritical)
+            Critical, On
 
-	DllCall("QueryPerformanceFrequency", "Int64*", mouseHoldPerformanceFrequency)
-	if !LLARS_InputMouseButton(button, 1)
-	{
-		if (!wasCritical)
-			Critical, Off
-		return 0
-	}
-	DllCall("QueryPerformanceCounter", "Int64*", mouseHoldStartCounter)
-	Sleep, %holdTime%
-	DllCall("QueryPerformanceCounter", "Int64*", mouseHoldEndCounter)
-	released := LLARS_InputMouseButton(button, 0)
-	if (!wasCritical)
-		Critical, Off
+        DllCall("QueryPerformanceFrequency", "Int64*", mouseHoldPerformanceFrequency)
+        if !LLARS_InputMouseButton(button, 1)
+        {
+            if (!wasCritical)
+                Critical, Off
+            return 0
+        }
+        DllCall("QueryPerformanceCounter", "Int64*", mouseHoldStartCounter)
+        Sleep, %holdTime%
+        DllCall("QueryPerformanceCounter", "Int64*", mouseHoldEndCounter)
+        released := LLARS_InputMouseButton(button, 0)
+        if (!wasCritical)
+            Critical, Off
 
-	actualHoldTime := Round(((mouseHoldEndCounter - mouseHoldStartCounter) * 1000.0) / mouseHoldPerformanceFrequency)
-	displayButton := (button = "right") ? "Right" : (button = "middle") ? "Middle" : (button = "xbutton1") ? "XButton1" : (button = "xbutton2") ? "XButton2" : "Left"
-	transportName := IsFunc("LLARS_AHI_TransportName") ? LLARS_AHI_TransportName("mouse") : "Standard AutoHotkey"
-	if (!released)
-		return 0
-	if (IsObject(session) && session.counting && session == LLARS_InsightsActive)
-		LLARS_InsightsActivity(session,"clicks")
-	LLARS_DeveloperAction(displayButton . " Click || Hold=" . actualHoldTime . " ms || " . transportName)
-	return actualHoldTime
+        actualHoldTime := Round(((mouseHoldEndCounter - mouseHoldStartCounter) * 1000.0) / mouseHoldPerformanceFrequency)
+        displayButton := (button = "right") ? "Right" : (button = "middle") ? "Middle" : (button = "xbutton1") ? "XButton1" : (button = "xbutton2") ? "XButton2" : "Left"
+        transportName := IsFunc("LLARS_AHI_TransportName") ? LLARS_AHI_TransportName("mouse") : "Standard AutoHotkey"
+        if (!released)
+            return 0
+        if (IsObject(session) && session.counting && session == LLARS_InsightsActive)
+            LLARS_InsightsActivity(session,"clicks")
+        LLARS_DeveloperAction(displayButton . " Click || Hold=" . actualHoldTime . " ms || " . transportName)
+        return actualHoldTime
+    }
+    finally
+        LLARS_TimelineSpanEnd(timelineSpan,"I")
 }
 
 ; Developer coordinate overlays are debugger-only.
@@ -3123,51 +2834,57 @@ LLARS_WindMouseCursorInterrupted(runeScapeHwnd, expectedX, expectedY, tolerance 
 LLARS_WindMouseWaitForCursorQuiet(runeScapeHwnd, runBound := false, quietMs := 450)
 {
     global LLARS_RUNNING, LLARS_PAUSED
-    lastX := ""
-    lastY := ""
-    lastChange := LLARS_NowMS()
-    waitBegin := lastChange
-    quietMs := Max(300, Min(2000, Round(quietMs)))
-    announced := false
-    Loop
+    timelineSpan := LLARS_TimelineSpanBegin()
+    try
     {
-        if (runBound && !LLARS_RUNNING)
-            return false
-        if (runBound && LLARS_PAUSED)
+        lastX := ""
+        lastY := ""
+        lastChange := LLARS_NowMS()
+        waitBegin := lastChange
+        quietMs := Max(300, Min(2000, Round(quietMs)))
+        announced := false
+        Loop
         {
-            Sleep, 100
-            lastChange := LLARS_NowMS()
-            continue
-        }
-        if (!DllCall("user32\IsWindow", "Ptr", runeScapeHwnd) || !LLARS_IsRuneScapeWindow(runeScapeHwnd))
-            return false
-        if (DllCall("GetForegroundWindow", "Ptr") != runeScapeHwnd)
-        {
-            if (!runBound || !IsFunc("LLARS_WaitForRuneScape") || !LLARS_WaitForRuneScape("Mouse movement waiting for user"))
+            if (runBound && !LLARS_RUNNING)
                 return false
-            lastX := ""
-            lastY := ""
-            lastChange := LLARS_NowMS()
-            continue
+            if (runBound && LLARS_PAUSED)
+            {
+                Sleep, 100
+                lastChange := LLARS_NowMS()
+                continue
+            }
+            if (!DllCall("user32\IsWindow", "Ptr", runeScapeHwnd) || !LLARS_IsRuneScapeWindow(runeScapeHwnd))
+                return false
+            if (DllCall("GetForegroundWindow", "Ptr") != runeScapeHwnd)
+            {
+                if (!runBound || !IsFunc("LLARS_WaitForRuneScape") || !LLARS_WaitForRuneScape("Mouse movement waiting for user"))
+                    return false
+                lastX := ""
+                lastY := ""
+                lastChange := LLARS_NowMS()
+                continue
+            }
+            if !LLARS_AHI_CursorClientPoint(runeScapeHwnd, currentX, currentY)
+                return false
+            now := LLARS_NowMS()
+            if (lastX = "" || Abs(currentX - lastX) > 2 || Abs(currentY - lastY) > 2)
+                lastChange := now
+            else if (now - lastChange >= quietMs)
+            {
+                LLARS_DeveloperAction("Mouse movement resumed || Cursor is steady; planning a new route from its current position")
+                return true
+            }
+            lastX := currentX, lastY := currentY
+            if (!announced && now - waitBegin >= 3000)
+            {
+                LLARS_DeveloperAction("Mouse movement waiting || Cursor is still being used; LLARS is not moving or clicking until it settles")
+                announced := true
+            }
+            Sleep, 75
         }
-        if !LLARS_AHI_CursorClientPoint(runeScapeHwnd, currentX, currentY)
-            return false
-        now := LLARS_NowMS()
-        if (lastX = "" || Abs(currentX - lastX) > 2 || Abs(currentY - lastY) > 2)
-            lastChange := now
-        else if (now - lastChange >= quietMs)
-        {
-            LLARS_DeveloperAction("Mouse movement resumed || Cursor is steady; planning a new route from its current position")
-            return true
-        }
-        lastX := currentX, lastY := currentY
-        if (!announced && now - waitBegin >= 3000)
-        {
-            LLARS_DeveloperAction("Mouse movement waiting || Cursor is still being used; LLARS is not moving or clicking until it settles")
-            announced := true
-        }
-        Sleep, 75
     }
+    finally
+        LLARS_TimelineSpanEnd(timelineSpan,"K")
 }
 
 ; Nonurgent cursor actions wait for the user's mouse to settle. A due
@@ -3617,13 +3334,19 @@ LLARS_WaitForRightClickConfirmation(centerX, centerY, runeScapeHwnd, timeoutMs :
 
 LLARS_WaitForVerifiedClickConfirmation(centerX, centerY, button, runeScapeHwnd, redBaselineMask := 0)
 {
-	button := Trim(button)
-	StringLower, button, button
+    timelineSpan := LLARS_TimelineSpanBegin()
+    try
+    {
+        button := Trim(button)
+        StringLower, button, button
 
-	if (button = "right")
-		return LLARS_WaitForRightClickConfirmation(centerX, centerY, runeScapeHwnd)
+        if (button = "right")
+            return LLARS_WaitForRightClickConfirmation(centerX, centerY, runeScapeHwnd)
 
-	return LLARS_WaitForRedClickConfirmation(centerX, centerY, runeScapeHwnd, redBaselineMask)
+        return LLARS_WaitForRedClickConfirmation(centerX, centerY, runeScapeHwnd, redBaselineMask)
+    }
+    finally
+        LLARS_TimelineSpanEnd(timelineSpan,"J")
 }
 
 LLARS_StopRunTimersForMisclick()
@@ -3947,12 +3670,13 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
 	dx := x - startX
 	dy := y - startY
 	distance := Sqrt((dx * dx) + (dy * dy))
-	trace := "", pathComplete := false, overlayHidden := 0
+	trace := "", pathComplete := false, overlayHidden := 0, timelineMove := ""
 	try
 	{
 	if (distance <= 2)
 	{
 		DllCall("QueryPerformanceFrequency", "Int64*", movementPerformanceFrequency)
+		timelineMove := LLARS_TimelineSpanBegin()
 		DllCall("QueryPerformanceCounter", "Int64*", movementStartCounter)
 		trace := LLARS_DeveloperPathBeginSafe(runeScapeHwnd, startX, startY)
 		if !LLARS_InputMouseMove(x, y, 0, runeScapeHwnd, false)
@@ -3961,6 +3685,7 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
 		DllCall("QueryPerformanceCounter", "Int64*", movementEndCounter)
 		actualMovementElapsed := Round(((movementEndCounter - movementStartCounter) * 1000.0) / movementPerformanceFrequency)
 		moveTransport := IsFunc("LLARS_AHI_TransportName") ? LLARS_AHI_TransportName("mouse") : "Standard AutoHotkey"
+		LLARS_TimelineSpanEnd(timelineMove,"M")
 		LLARS_DeveloperAction("Move || " . actualMovementElapsed . " ms || " . moveTransport . " || Cursor from (" . startX . ", " . startY . ") to (" . x . ", " . y . ")")
 		pause := LLARS_HumanTiming(42, 126, "NaturalClick.TargetDwell", 0.035, 135, 215)
 		Sleep, %pause%
@@ -4061,6 +3786,7 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
     LLARS_DeveloperAction("Mouse plan || " . (result.overshoot ? "Correction / " . LLARS_OvershootShapeName(result.returnShape) : "Direct") . " || Distance: " . Round(distance) . " px || Positions: " . playbackPlan.slots . " || Planned: " . result.ms . " ms || Planning: " . (LLARS_NowMS()-planStarted) . " ms")
     travelDuration := result.ms
     DllCall("QueryPerformanceFrequency", "Int64*", movementPerformanceFrequency)
+    timelineMove := LLARS_TimelineSpanBegin()
     DllCall("QueryPerformanceCounter", "Int64*", movementStartCounter)
     steps := playbackPlan.slots
     startTime := LLARS_NowMS()
@@ -4243,6 +3969,7 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
 	actualMovementElapsed := Round(((movementEndCounter - movementStartCounter) * 1000.0) / movementPerformanceFrequency)
 	LLARS_NaturalMovementTimingEnd()
 	moveTransport := IsFunc("LLARS_AHI_TransportName") ? LLARS_AHI_TransportName("mouse") : "Standard AutoHotkey"
+	LLARS_TimelineSpanEnd(timelineMove,"M")
 	LLARS_DeveloperAction("Mouse movement details || Sent " . deliveredPoints . " cursor updates along " . steps . " planned positions || Expected: " . Round(travelDuration / 1000.0, 2) . " seconds || Took: " . Round(actualMovementElapsed / 1000.0, 2) . " seconds")
 	LLARS_DeveloperAction("Move || " . actualMovementElapsed . " ms || " . moveTransport . " || Cursor from (" . startX . ", " . startY . ") to (" . x . ", " . y . ")")
 	pause := LLARS_HumanTiming(42, 126, "NaturalClick.TargetDwell", 0.035, 135, 215)
@@ -4325,6 +4052,7 @@ LLARS_NaturalClickAttempt(x, y, button, runeScapeHwnd, runBound := false, coordi
     }
     finally
     {
+        LLARS_TimelineSpanEnd(timelineMove,"M")
         LLARS_VerifiedClickFinishCapture(overlayHidden)
         LLARS_DeveloperPathCommitSafe(runeScapeHwnd, trace, !pathComplete)
     }

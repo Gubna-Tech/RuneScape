@@ -22,6 +22,18 @@ LLARS_StorageRoot()
     return folder
 }
 
+LLARS_StorageLegacyRoot()
+{
+    return A_AppData . "\LLARS"
+}
+
+LLARS_WizardFreshInstall()
+{
+    EnvGet, localBase, LOCALAPPDATA
+    return localBase!="" && !FileExist(localBase . "\LLARS") && !FileExist(LLARS_StorageLegacyRoot())
+        && !FileExist(A_ScriptDir . "\LLARS Config.ini")
+}
+
 LLARS_PreferencesFile()
 {
     root := LLARS_StorageRoot()
@@ -110,8 +122,9 @@ LLARS_PreferencesStage(path, stage)
     return LLARS_WriteTextAtomic(stage, "[LLARS]" . Chr(13) . Chr(10) . "config_schema=2" . Chr(13) . Chr(10), "UTF-16")
 }
 
-LLARS_PreferencesCommit(changes, ByRef error := "")
+LLARS_PreferencesCommit(changes, ByRef error := "", expectedDigest := "")
 {
+    error := ""
     previousCritical := A_IsCritical
     Critical, On
     lock := LLARS_StorageLock()
@@ -128,6 +141,11 @@ LLARS_PreferencesCommit(changes, ByRef error := "")
         path := LLARS_PreferencesFile()
         if (path = "" || LLARS_StorageReparse(path))
             return false
+        if (expectedDigest!="" && LLARS_ScriptBackupDigest(path)!=expectedDigest)
+        {
+            error := "Shared preferences changed. Review again."
+            return false
+        }
         stage := LLARS_StorageStageName(path)
         if !LLARS_PreferencesStage(path, stage)
             return false
@@ -167,6 +185,11 @@ LLARS_PreferencesCommit(changes, ByRef error := "")
                     return false
             }
         }
+        if (expectedDigest!="" && LLARS_ScriptBackupDigest(path)!=expectedDigest)
+        {
+            error := "Shared preferences changed. Review again."
+            return false
+        }
         ok := LLARS_StorageReplace(stage, path)
         if (ok)
             LLARS_ConfigInvalidateSnapshot(path)
@@ -181,7 +204,7 @@ LLARS_PreferencesCommit(changes, ByRef error := "")
         LLARS_StorageDeleteTemp(stage)
         LLARS_StorageUnlock(lock)
         Critical, %previousCritical%
-        error := ok ? "" : "Settings could not be saved in Local AppData. Existing preferences were kept."
+        error := ok ? "" : (error!="" ? error : "Settings could not be saved in Local AppData. Existing preferences were kept.")
     }
 }
 
@@ -374,7 +397,7 @@ LLARS_StorageMigrateRoaming(root, old := "")
 {
     ; A_AppData is the legacy Roaming location; no live files are created there.
     if (old = "")
-        old := A_AppData . "\LLARS"
+        old := LLARS_StorageLegacyRoot()
     if (old = root || !FileExist(old))
         return true
     if LLARS_StorageReparse(old)
@@ -635,29 +658,24 @@ LLARS_ConfigResolveBankSection(configPath, section)
         return canonical
 
     ; Prefer the new section if both new and old labels are present.
-    IniRead, sectionContents, %configPath%, %canonical%
-    if !ErrorLevel
+    if LLARS_ConfigRawSectionExists(configPath, canonical)
         return canonical
 
     if (canonical = "Bank")
     {
-        IniRead, sectionContents, %configPath%, Bank Coords
-        if !ErrorLevel
+        if LLARS_ConfigRawSectionExists(configPath, "Bank Coords")
             return "Bank Coords"
-        IniRead, sectionContents, %configPath%, Bank Chest
-        if !ErrorLevel
+        if LLARS_ConfigRawSectionExists(configPath, "Bank Chest")
             return "Bank Chest"
     }
     else if (canonical = "Bank Prime")
     {
-        IniRead, sectionContents, %configPath%, Bank Prime Coords
-        if !ErrorLevel
+        if LLARS_ConfigRawSectionExists(configPath, "Bank Prime Coords")
             return "Bank Prime Coords"
     }
     else if (canonical = "Bank Main")
     {
-        IniRead, sectionContents, %configPath%, Bank Main Coords
-        if !ErrorLevel
+        if LLARS_ConfigRawSectionExists(configPath, "Bank Main Coords")
             return "Bank Main Coords"
     }
     return canonical
@@ -695,8 +713,7 @@ LLARS_ConfigResolveCoordinateSection(configPath, section)
         return canonical
 
     ; An explicit current field takes precedence over a legacy field.
-    IniRead, sectionData, %configPath%, %canonical%
-    if !ErrorLevel
+    if LLARS_ConfigRawSectionExists(configPath, canonical)
         return canonical
     if (canonical = "Smelter")
         oldSection := "Smelter Coords"
@@ -712,8 +729,7 @@ LLARS_ConfigResolveCoordinateSection(configPath, section)
         oldSection := "Bonfire Coords"
     else if (canonical = "Target")
         oldSection := "Example Coordinate"
-    IniRead, sectionData, %configPath%, %oldSection%
-    if !ErrorLevel
+    if LLARS_ConfigRawSectionExists(configPath, oldSection)
         return oldSection
     return canonical
 }
@@ -750,8 +766,7 @@ LLARS_ConfigResolveHotkeySection(configPath, section)
         return canonical
 
     ; Prefer the current field when both current and earlier labels exist.
-    IniRead, sectionData, %configPath%, %canonical%
-    if !ErrorLevel
+    if LLARS_ConfigRawSectionExists(configPath, canonical)
         return canonical
 
     if (canonical = "Skillbar")
@@ -769,10 +784,20 @@ LLARS_ConfigResolveHotkeySection(configPath, section)
     else if (canonical = "Example")
         oldSection := "Example Hotkey"
 
-    IniRead, sectionData, %configPath%, %oldSection%
-    if !ErrorLevel
+    if LLARS_ConfigRawSectionExists(configPath, oldSection)
         return oldSection
     return canonical
+}
+
+LLARS_ConfigRawSectionExists(configPath, section)
+{
+    if (configPath = "" || section = "" || !FileExist(configPath))
+        return false
+    IniRead, data, %configPath%, %section%
+    if (data != "" && data != "ERROR")
+        return true
+    sections := LLARS_ConfigSectionList(configPath, false)
+    return sections != "ERROR" && InStr("`n" . sections . "`n", "`n" . section . "`n")
 }
 
 LLARS_ConfigReadFile(configPath, section, key, default := "ERROR")
@@ -785,8 +810,10 @@ LLARS_ConfigReadFile(configPath, section, key, default := "ERROR")
     section := LLARS_ConfigResolveBankSection(configPath, section)
     section := LLARS_ConfigResolveHotkeySection(configPath, section)
     section := LLARS_ConfigResolveCoordinateSection(configPath, section)
-    IniRead, value, %configPath%, %section%, %key%, %default%
-    return value
+    ; A blank command Default is interpreted as ERROR by AutoHotkey v1.
+    ; An explicit nonempty marker preserves the caller's exact fallback.
+    IniRead, value, %configPath%, %section%, %key%, __LLARS_INI_KEY_ABSENT_4C4C415253__
+    return (value == "__LLARS_INI_KEY_ABSENT_4C4C415253__") ? default : value
 }
 
 LLARS_ConfigReadSection(configPath, section, default := "ERROR")
@@ -800,7 +827,7 @@ LLARS_ConfigReadSection(configPath, section, default := "ERROR")
     section := LLARS_ConfigResolveHotkeySection(configPath, section)
     section := LLARS_ConfigResolveCoordinateSection(configPath, section)
     IniRead, sectionData, %configPath%, %section%
-    if ErrorLevel
+    if ((sectionData = "" || sectionData = "ERROR") && !LLARS_ConfigRawSectionExists(configPath, section))
         return default
     return sectionData
 }
@@ -1007,17 +1034,31 @@ LLARS_ConfigSnapshotReload(configPath)
     return LLARS_ConfigSnapshotLoad(configPath, true)
 }
 
+; Windows INI section and key names are case-insensitive. AHK object keys
+; are not; compare names without changing presentation or actual saved values.
+LLARS_ConfigMapKey(map, wanted)
+{
+    if !IsObject(map)
+        return ""
+    if map.HasKey(wanted)
+        return wanted
+    for key, value in map
+        if (key=wanted)
+            return key
+    return ""
+}
+
 LLARS_ConfigSnapshotRead(snapshot, section, key, default := "ERROR")
 {
     section := LLARS_ConfigCanonicalCoordinateSection(LLARS_ConfigCanonicalHotkeySection(LLARS_ConfigCanonicalBankSection(section)))
     if !IsObject(snapshot) || !snapshot.Valid
         return default
-    if !snapshot.Sections.HasKey(section)
+    matched := LLARS_ConfigMapKey(snapshot.Sections,section)
+    if (matched="")
         return default
-    values := snapshot.Sections[section]
-    if !IsObject(values) || !values.HasKey(key)
-        return default
-    return values[key]
+    values := snapshot.Sections[matched]
+    matchedKey := LLARS_ConfigMapKey(values,key)
+    return matchedKey="" ? default : values[matchedKey]
 }
 
 LLARS_ConfigSchemaCurrent()
@@ -1067,7 +1108,7 @@ LLARS_GetConfigSchema(root := "", ByRef schemaExplicit := false, ByRef errorDeta
 ; Returns normalized INI section names without relying on the Windows profile API
 ; section-list behavior. Reading the headers directly keeps the first section
 ; visible even when a UTF-8 BOM is present.
-LLARS_ConfigSectionList(ConfigPath)
+LLARS_ConfigSectionList(ConfigPath, canonicalize := true)
 {
 	if !FileExist(ConfigPath)
 		return "ERROR"
@@ -1087,7 +1128,8 @@ LLARS_ConfigSectionList(ConfigPath)
 		section := Trim(sectionMatch1)
 		if (section = "")
 			continue
-		section := LLARS_ConfigCanonicalCoordinateSection(LLARS_ConfigCanonicalHotkeySection(LLARS_ConfigCanonicalBankSection(section)))
+		if canonicalize
+			section := LLARS_ConfigCanonicalCoordinateSection(LLARS_ConfigCanonicalHotkeySection(LLARS_ConfigCanonicalBankSection(section)))
 		if InStr("`n" . sectionList . "`n", "`n" . section . "`n")
 			continue
 
@@ -1152,18 +1194,29 @@ LLARS_ConfigSectionUsedByScript(configPath, scriptPath, section)
     if (configPath = "" || scriptPath = "")
         return true
     ; Scope the exception to this exact bundled shared directory.
-    if !RegExMatch(configPath, "i)\\(?:Scripts|Scripts - Menu Entry Swapper)\\Fort Forinthry\\Spinning Wheel\\Config\.ini$")
-        return true
     SplitPath, scriptPath, fileName, scriptDir
-    SplitPath, configPath,, configDir
-    if (scriptDir != configDir)
+    if (fileName = "AFK Combat.ahk" && RegExMatch(scriptDir, "i)\\Scripts\\AFK Combat$"))
+    {
+        SplitPath, configPath, configName
+        if (configName != "Preferences.ini")
+        {
+            allowed := "Sleep Short|Sleep Brief|Agro|Prayer|AFK|Strength|Attack|Magic|Ranged|Overload|Warmaster|Antifire|Antipoison|Weapon Poison|Animate Dead|Vecna Skull|Ancient Elven Ritual Shard|Incense Sticks|Prayer Powder|Summon|Saradomin Brew|Cannon Restock|Binding Contract|Notepaper - Binding Contract|Contract - Binding Contract"
+            return InStr("|" . allowed . "|", "|" . section . "|", false) > 0
+        }
+    }
+    if !RegExMatch(scriptDir, "i)\\(?:Scripts|Scripts - Menu Entry Swapper)\\Fort Forinthry\\Spinning Wheel$")
+        return true
+    ; Script-local configuration and its saved copies share the script identity.
+    ; Do not apply this filter to framework Preferences.ini.
+    SplitPath, configPath, configName
+    if (configName = "Preferences.ini")
         return true
     if (fileName = "Fungal Bowstring.ahk")
         return (section = "Spinning Wheel - Fungal Only" || section = "Sleep Short" || section = "Sleep Fungal")
     if (fileName = "Spinning Wheel.ahk")
         return (section = "Bank Prime" || section = "Bank Main" || section = "Spinning Wheel"
             || section = "Sleep Brief" || section = "Sleep Short" || section = "Sleep Walk" || section = "Sleep Craft"
-            || (section = "Bank Preset" && RegExMatch(configPath, "i)\\Scripts\\Fort Forinthry\\Spinning Wheel\\Config\.ini$")))
+            || (section = "Bank Preset" && RegExMatch(scriptDir, "i)\\Scripts\\Fort Forinthry\\Spinning Wheel$")))
     return true
 }
 
@@ -1933,23 +1986,26 @@ LLARS_ScriptBackupCompare(current, saved)
     }
     for section, keys in a.Sections
     {
-        hasSection := b.Sections.HasKey(section)
-        oldKeys := hasSection ? b.Sections[section] : {}
+        matchedSection := LLARS_ConfigMapKey(b.Sections,section)
+        hasSection := matchedSection!=""
+        oldKeys := hasSection ? b.Sections[matchedSection] : {}
         type := LLARS_ConfigCapabilitySectionType(current, section)
         oldType := hasSection ? LLARS_ConfigCapabilitySectionType(saved, section) : ""
-        sameType := hasSection && !(type != oldType || (keys.HasKey("type") && (!oldKeys.HasKey("type") || keys["type"] != oldKeys["type"]))
-            || (!keys.HasKey("type") && oldKeys.HasKey("type")))
+        typeKey := LLARS_ConfigMapKey(keys,"type"), oldTypeKey := LLARS_ConfigMapKey(oldKeys,"type")
+        sameType := hasSection && !(type != oldType || (typeKey!="" && (oldTypeKey="" || keys[typeKey] != oldKeys[oldTypeKey]))
+            || (typeKey="" && oldTypeKey!=""))
         sameShape := true
         if (type = "coordinate")
         {
             for _, key in ["x","y","xmin","xmax","ymin","ymax"]
-                if (keys.HasKey(key) != oldKeys.HasKey(key))
+                if ((LLARS_ConfigMapKey(keys,key)!="") != (LLARS_ConfigMapKey(oldKeys,key)!=""))
                     sameShape := false
         }
         for key, value in keys
         {
-            exists := oldKeys.HasKey(key)
-            oldValue := exists ? oldKeys[key] : ""
+            matchedKey := LLARS_ConfigMapKey(oldKeys,key)
+            exists := matchedKey!=""
+            oldValue := exists ? oldKeys[matchedKey] : ""
             if (!exists)
                 note := "Current only"
             else if (value == oldValue)
@@ -1975,7 +2031,8 @@ LLARS_ScriptBackupCompare(current, saved)
     {
         for key, oldValue in oldKeys
         {
-            if (a.Sections.HasKey(section) && a.Sections[section].HasKey(key))
+            currentSection := LLARS_ConfigMapKey(a.Sections,section)
+            if (currentSection!="" && LLARS_ConfigMapKey(a.Sections[currentSection],key)!="")
                 continue
             result.Rows.Push({Section:section, Key:key, Current:"", Saved:oldValue, HasCurrent:false, HasSaved:true, Status:"Saved only"})
             result.Kept++
@@ -2008,7 +2065,7 @@ LLARS_ScriptBackupName(paths, source, digest := "")
     return SubStr(value, 1, 1) = "x" ? SubStr(value, 2) : ""
 }
 
-LLARS_ScriptBackupSetName(source, digest, name)
+LLARS_ScriptBackupSetName(source, digest, name, scanRoot := "", scanDir := "")
 {
     name := Trim(name)
     if (StrLen(name) > 80 || RegExMatch(name, "[\x00-\x1F]") || !RegExMatch(digest, "i)^[0-9a-f]{64}$"))
@@ -2024,7 +2081,7 @@ LLARS_ScriptBackupSetName(source, digest, name)
     stage := ""
     try
     {
-        paths := LLARS_ScriptBackupPaths("", true)
+        paths := LLARS_ScriptBackupPaths("", true, scanRoot, scanDir)
         if !IsObject(paths) || !LLARS_ScriptBackupSelectionAllowed(paths, source) || LLARS_ScriptBackupDigest(source) != digest
             return false
         file := paths.Current . "\Names.ini"
@@ -2064,7 +2121,7 @@ LLARS_ScriptBackupPreviewValue(value, exists)
     return !exists ? "(not present)" : (value == "" ? "(empty)" : value)
 }
 
-LLARS_ScriptBackupRestore(source, ByRef changed, ByRef error, expectedSaved, expectedCurrent)
+LLARS_ScriptBackupRestore(source, ByRef changed, ByRef error, expectedSaved, expectedCurrent, scanRoot := "", scanDir := "")
 {
     changed := 0, error := ""
     previousCritical := A_IsCritical
@@ -2079,7 +2136,7 @@ LLARS_ScriptBackupRestore(source, ByRef changed, ByRef error, expectedSaved, exp
     stage := ""
     try
     {
-        paths := LLARS_ScriptBackupPaths("", true)
+        paths := LLARS_ScriptBackupPaths("", true, scanRoot, scanDir)
         if !IsObject(paths) || !LLARS_ScriptBackupValid(paths.Local) || !LLARS_ScriptBackupSelectionAllowed(paths, source)
         {
             error := "The current or selected saved configuration is unavailable."
@@ -2125,6 +2182,11 @@ LLARS_ScriptBackupRestore(source, ByRef changed, ByRef error, expectedSaved, exp
         if (LLARS_ScriptBackupDigest(paths.Local) != expectedCurrent || LLARS_ScriptBackupDigest(source) != expectedSaved)
         {
             error := "A configuration changed during preparation. No values were restored."
+            return false
+        }
+        if (scanRoot != "" && LLARS_CSDirectoryOpen(paths.Relative))
+        {
+            error := "A script using this configuration is open. Close it before restoring."
             return false
         }
         if !LLARS_StorageReplace(stage, paths.Local)
@@ -2203,9 +2265,16 @@ LLARS_ScriptBackupDiscover(root, ByRef seen, ByRef queue)
 
 LLARS_ScriptBackupScanNext()
 {
-    global LLARS_ScriptBackupScanQueue, LLARS_ScriptBackupScanRoot
+    global LLARS_ScriptBackupScanQueue, LLARS_ScriptBackupScanRoot, LLARS_CSHwnd, LLARS_RecoveryBusy
     if (!IsObject(LLARS_ScriptBackupScanQueue) || !LLARS_ScriptBackupScanQueue.Length())
         return
+    ; Defer competing automatic migration while the configuration browser is open.
+    ; Existing backups remain readable and the queue resumes on close.
+    if (LLARS_RecoveryBusy || (LLARS_CSHwnd && DllCall("IsWindow","Ptr",LLARS_CSHwnd)))
+    {
+        SetTimer, LLARS_ScriptBackupScanNext, -500
+        return
+    }
     previousCritical := A_IsCritical
     Critical, On
     lock := LLARS_StorageLock(100)
@@ -2256,3 +2325,392 @@ LLARS_ScriptBackupScanOnExit(reason, code)
     }
     return 0
 }
+
+; Shared, passive Setup validation for both script windows and the Launcher.
+; Normalizes an individual section name supplied by config enumeration or callers.
+LLARS_NormalizeConfigSectionName(section)
+{
+	section := Trim(section)
+	section := StrReplace(section, Chr(0xFEFF))
+	section := StrReplace(section, "[")
+	section := StrReplace(section, "]")
+	return Trim(section)
+}
+
+; Filters disabled sections for status/diagnostics; validation stays in CheckConfigFile().
+LLARS_ConfigSectionEnabled(ConfigPath, section)
+{
+	section := LLARS_NormalizeConfigSectionName(section)
+	option := LLARS_ConfigReadFile(ConfigPath, section, "option", "true")
+	option := Trim(option)
+	StringLower, optionLower, option
+	if (optionLower = "false")
+		return false
+
+	depends := LLARS_ConfigReadFile(ConfigPath, section, "depends", "ERROR")
+	if (depends = "ERROR" || Trim(depends) = "")
+		return true
+
+	depends := Trim(depends)
+	dependsOption := LLARS_ConfigReadFile(ConfigPath, depends, "option", "true")
+	dependsOption := Trim(dependsOption)
+	StringLower, dependsOptionLower, dependsOption
+	return (dependsOptionLower != "false")
+}
+
+; Converts category counters into the four user-facing preflight states.
+LLARS_SetupCategoryState(capabilityAvailable, requiredCount, missingCount, invalidCount)
+{
+	if (!capabilityAvailable || !requiredCount)
+		return "Not Required"
+	if (invalidCount > 0)
+		return "Invalid"
+	if (missingCount > 0)
+		return "Missing"
+	return "Ready"
+}
+
+; Stable per-field findings for Check Setup. Aggregated category states remain
+; backward compatible for the main status panel and support bundles.
+LLARS_SetupRecordIssue(ByRef result, section, category, state, reason)
+{
+    result.FieldIssues.Push({Section: section, Category: category, State: state, Reason: reason})
+}
+
+; Returns true when a value is a complete signed integer or decimal.
+LLARS_IsNumericConfigValue(value)
+{
+	value := Trim(value)
+	return RegExMatch(value, "^-?(?:\d+(?:\.\d*)?|\.\d+)$")
+}
+
+; Validates the standard AutoHotkey hotkey strings produced by the
+; LLARS Hotkey editor, including modifier prefixes and mouse wheel keys.
+LLARS_IsValidConfigHotkey(value)
+{
+	value := Trim(value)
+	if (value = "")
+		return false
+
+	keyName := value
+	StringReplace, keyName, keyName, ~, , All
+	StringReplace, keyName, keyName, $, , All
+	StringReplace, keyName, keyName, *, , All
+	StringReplace, keyName, keyName, <, , All
+	StringReplace, keyName, keyName, >, , All
+	StringReplace, keyName, keyName, ^, , All
+	StringReplace, keyName, keyName, !, , All
+	StringReplace, keyName, keyName, +, , All
+	StringReplace, keyName, keyName, #, , All
+	keyName := Trim(keyName)
+	keyName := RegExReplace(keyName, "i)\s+Up$")
+
+	if (keyName = "")
+		return false
+
+	if (GetKeyVK(keyName) || GetKeySC(keyName))
+		return true
+
+	if keyName in WheelUp,WheelDown,WheelLeft,WheelRight
+		return true
+
+	return false
+}
+
+; Finds the key used to store a color value inside a color section.
+; Supports both section-name keys and named keys such as red=0x5D1616.
+LLARS_GetColorKey(file, section)
+{
+	keys := LLARS_ConfigReadSection(file, section)
+	candidateKey := ""
+	candidateCount := 0
+
+	Loop, Parse, keys, `n, `r
+	{
+		line := Trim(A_LoopField)
+		if (line = "")
+			continue
+
+		equalsPos := InStr(line, "=")
+		if (!equalsPos)
+			continue
+
+		key := Trim(SubStr(line, 1, equalsPos - 1))
+		color := Trim(SubStr(line, equalsPos + 1))
+		if (key = "option" || key = "type" || key = "depends" || key = "coordinate" || key = "action")
+			continue
+
+		candidateKey := key
+		candidateCount++
+
+		if (key = section)
+			return key
+
+		if RegExMatch(color, "i)^0x[0-9A-F]{6}$")
+			return key
+	}
+
+	; A typed color section with exactly one non-metadata key keeps that same key even after its value is reset to blank.
+	if (candidateCount = 1)
+		return candidateKey
+
+	return section
+}
+
+; Additional fields checked by the script's start gate, but not represented by
+; the four primary setup categories (for example min/max on an optional hotkey).
+LLARS_SetupExtraFields(ByRef result, file, section, configType)
+{
+    data := LLARS_ConfigReadSection(file, section, "")
+    primary := configType="hotkey" ? "hotkey" : (configType="coordinate" ? "x|y|xmin|xmax|ymin|ymax" : (configType="color" ? "" : (configType="timer" ? "min|max" : "")))
+    colorKey := configType="color" ? LLARS_GetColorKey(file,section) : ""
+    Loop, Parse, data, `n, `r
+    {
+        pos := InStr(A_LoopField,"=")
+        if (!pos)
+            continue
+        key := Trim(SubStr(A_LoopField,1,pos-1))
+        value := Trim(SubStr(A_LoopField,pos+1))
+        if (key="type" || key="option" || key="depends" || key=colorKey
+            || (primary!="" && RegExMatch(key,"i)^(?:" . primary . ")$")))
+            continue
+        if (value="")
+            LLARS_SetupRecordIssue(result,section,"Script Config","Missing","Set " . key)
+    }
+    for _, pair in [["min","max"],["minx","maxx"],["miny","maxy"]]
+    {
+        if (configType="timer" && pair[1]="min")
+            continue
+        low := LLARS_ConfigReadFile(file,section,pair[1],"__LLARS_RANGE_ABSENT__")
+        high := LLARS_ConfigReadFile(file,section,pair[2],"__LLARS_RANGE_ABSENT__")
+        if (low="__LLARS_RANGE_ABSENT__" && high="__LLARS_RANGE_ABSENT__")
+            continue
+        if (low="__LLARS_RANGE_ABSENT__" || high="__LLARS_RANGE_ABSENT__" || Trim(low)="" || Trim(high)="")
+            LLARS_SetupRecordIssue(result,section,"Script Config","Missing","Set " . pair[1] . " and " . pair[2])
+        else if (!LLARS_IsNumericConfigValue(low) || !LLARS_IsNumericConfigValue(high) || low+0>high+0)
+            LLARS_SetupRecordIssue(result,section,"Script Config","Invalid","Check " . pair[1] . " / " . pair[2] . " range")
+    }
+}
+
+LLARS_BuildSetupPreflightFor(configPath, scriptPath, root, disabledOverride := "", includeInput := false, inputState := "Invalid")
+{
+	caps := LLARS_ConfigCapabilityScan(configPath, scriptPath, disabledOverride)
+	result := {Capabilities: caps, Items: {}, FieldIssues: [], Overall: "Ready", IssueCount: 0, RequiredCount: 0}
+	counts := {hotkey: {required: 0, missing: 0, invalid: 0}
+		, coordinate: {required: 0, missing: 0, invalid: 0}
+		, color: {required: 0, missing: 0, invalid: 0}
+		, timer: {required: 0, missing: 0, invalid: 0}}
+
+	if (caps.ConfigExists)
+	{
+		sections := LLARS_ConfigSectionList(configPath)
+		if (sections != "ERROR")
+		{
+			Loop, Parse, sections, `n, `r
+			{
+				section := LLARS_NormalizeConfigSectionName(A_LoopField)
+				if (section = "" || !LLARS_ConfigSectionUsedByScript(configPath, scriptPath, section))
+                    continue
+                option := Trim(LLARS_ConfigReadFile(configPath, section, "option", "true"))
+                depends := Trim(LLARS_ConfigReadFile(configPath, section, "depends", ""))
+                if (option != "true" && option != "false")
+                    LLARS_SetupRecordIssue(result, section, "Script Config", "Invalid", "Optional switch must be true or false")
+                if (depends != "" && !LLARS_ConfigSectionExistsFile(configPath, depends))
+                    LLARS_SetupRecordIssue(result, section, "Script Config", "Invalid", "Dependency section is missing")
+                if !LLARS_ConfigSectionEnabled(configPath, section)
+                    continue
+
+				configType := LLARS_ConfigCapabilitySectionType(configPath, section)
+                LLARS_SetupExtraFields(result, configPath, section, configType)
+				if (configType = "")
+					continue
+
+				if (configType = "hotkey")
+				{
+					counts.hotkey.required++
+					hotkeyValue := LLARS_ConfigReadFile(configPath, section, "hotkey", "ERROR")
+					if (hotkeyValue = "ERROR" || Trim(hotkeyValue) = "")
+					{
+						counts.hotkey.missing++
+						LLARS_SetupRecordIssue(result, section, "Hotkeys", "Missing", "Assign a hotkey")
+					}
+					else if !LLARS_IsValidConfigHotkey(hotkeyValue)
+					{
+						counts.hotkey.invalid++
+						LLARS_SetupRecordIssue(result, section, "Hotkeys", "Invalid", "Invalid hotkey")
+					}
+					continue
+				}
+
+				if (configType = "coordinate")
+				{
+					counts.coordinate.required++
+					x := LLARS_ConfigReadFile(configPath, section, "x", "ERROR")
+					y := LLARS_ConfigReadFile(configPath, section, "y", "ERROR")
+					xmin := LLARS_ConfigReadFile(configPath, section, "xmin", "ERROR")
+					xmax := LLARS_ConfigReadFile(configPath, section, "xmax", "ERROR")
+					ymin := LLARS_ConfigReadFile(configPath, section, "ymin", "ERROR")
+					ymax := LLARS_ConfigReadFile(configPath, section, "ymax", "ERROR")
+					hasPoint := (x != "ERROR" || y != "ERROR")
+					hasRectangle := (xmin != "ERROR" || xmax != "ERROR" || ymin != "ERROR" || ymax != "ERROR")
+
+					if (hasPoint)
+					{
+						if (x = "ERROR" || y = "ERROR" || Trim(x) = "" || Trim(y) = "")
+						{
+							counts.coordinate.missing++
+							LLARS_SetupRecordIssue(result, section, "Coordinates", "Missing", "Set both X and Y")
+						}
+						else if (!LLARS_IsNumericConfigValue(x) || !LLARS_IsNumericConfigValue(y))
+						{
+							counts.coordinate.invalid++
+							LLARS_SetupRecordIssue(result, section, "Coordinates", "Invalid", "Invalid X or Y")
+						}
+					}
+					else if (hasRectangle)
+					{
+						if (xmin = "ERROR" || xmax = "ERROR" || ymin = "ERROR" || ymax = "ERROR" || Trim(xmin) = "" || Trim(xmax) = "" || Trim(ymin) = "" || Trim(ymax) = "")
+						{
+							counts.coordinate.missing++
+							LLARS_SetupRecordIssue(result, section, "Coordinates", "Missing", "Pick top-left, then bottom-right")
+						}
+						else if (!LLARS_IsNumericConfigValue(xmin) || !LLARS_IsNumericConfigValue(xmax) || !LLARS_IsNumericConfigValue(ymin) || !LLARS_IsNumericConfigValue(ymax) || (xmin + 0) > (xmax + 0) || (ymin + 0) > (ymax + 0))
+						{
+							counts.coordinate.invalid++
+							LLARS_SetupRecordIssue(result, section, "Coordinates", "Invalid", "Check the selected area corners")
+						}
+					}
+					else
+					{
+						counts.coordinate.missing++
+						LLARS_SetupRecordIssue(result, section, "Coordinates", "Missing", "Choose the point or area")
+					}
+					continue
+				}
+
+				if (configType = "color")
+				{
+					counts.color.required++
+					colorKey := LLARS_GetColorKey(configPath, section)
+					colorValue := LLARS_ConfigReadFile(configPath, section, colorKey, "ERROR")
+					if (colorValue = "ERROR" || Trim(colorValue) = "")
+					{
+						counts.color.missing++
+						LLARS_SetupRecordIssue(result, section, "Colors", "Missing", "Choose a color")
+					}
+					else if !RegExMatch(Trim(colorValue), "i)^0x[0-9A-F]{6}$")
+					{
+						counts.color.invalid++
+						LLARS_SetupRecordIssue(result, section, "Colors", "Invalid", "Expected 0xRRGGBB")
+					}
+					continue
+				}
+
+				if (configType = "timer")
+				{
+					counts.timer.required++
+					minValue := LLARS_ConfigReadFile(configPath, section, "min", "ERROR")
+					maxValue := LLARS_ConfigReadFile(configPath, section, "max", "ERROR")
+					if (minValue = "ERROR" || maxValue = "ERROR" || Trim(minValue) = "" || Trim(maxValue) = "")
+					{
+						counts.timer.missing++
+						LLARS_SetupRecordIssue(result, section, "Timer", "Missing", "Set min and max")
+					}
+					else if (!LLARS_IsNumericConfigValue(minValue) || !LLARS_IsNumericConfigValue(maxValue) || (minValue + 0) > (maxValue + 0))
+					{
+						counts.timer.invalid++
+						LLARS_SetupRecordIssue(result, section, "Timer", "Invalid", "Invalid time range")
+					}
+				}
+			}
+		}
+	}
+
+	result.Items["Hotkeys"] := {State: LLARS_SetupCategoryState(caps.Hotkeys, counts.hotkey.required, counts.hotkey.missing, counts.hotkey.invalid), Required: counts.hotkey.required, Missing: counts.hotkey.missing, Invalid: counts.hotkey.invalid}
+	result.Items["Coordinates"] := {State: LLARS_SetupCategoryState(caps.Coordinates, counts.coordinate.required, counts.coordinate.missing, counts.coordinate.invalid), Required: counts.coordinate.required, Missing: counts.coordinate.missing, Invalid: counts.coordinate.invalid}
+	result.Items["Colors"] := {State: LLARS_SetupCategoryState(caps.Colors, counts.color.required, counts.color.missing, counts.color.invalid), Required: counts.color.required, Missing: counts.color.missing, Invalid: counts.color.invalid}
+	result.Items["Timer"] := {State: LLARS_SetupCategoryState(caps.Timer, counts.timer.required, counts.timer.missing, counts.timer.invalid), Required: counts.timer.required, Missing: counts.timer.missing, Invalid: counts.timer.invalid}
+
+	if (caps.Disabled)
+		scriptConfigState := "Not Required"
+	else if FileExist(configPath)
+    {
+        scriptConfigState := (LLARS_ConfigSectionList(configPath) = "ERROR" || LLARS_ConfigSectionList(configPath) = "") ? "Invalid" : "Ready"
+        for _, issue in result.FieldIssues
+        {
+            if (issue.Category != "Script Config")
+                continue
+            if (issue.State = "Invalid")
+                scriptConfigState := "Invalid"
+            else if (issue.State = "Missing" && scriptConfigState != "Invalid")
+                scriptConfigState := "Missing"
+        }
+        if (scriptConfigState = "Invalid" && !result.FieldIssues.Length())
+            LLARS_SetupRecordIssue(result, "Config.ini", "Script Config", "Invalid", "No readable configuration sections")
+    }
+	else
+		scriptConfigState := "Missing"
+	if (scriptConfigState = "Missing" && !FileExist(configPath))
+        LLARS_SetupRecordIssue(result, "Config.ini", "Script Config", "Missing", "Restore or reinstall the script configuration")
+	result.Items["Script Config"] := {State: scriptConfigState, Required: caps.RequiresLocalConfig ? 1 : 0, Missing: (scriptConfigState = "Missing") ? 1 : 0, Invalid: (scriptConfigState = "Invalid") ? 1 : 0}
+
+	if (includeInput)
+	{
+		result.Items["Input Backend"] := {State: inputState, Required: 1, Missing: 0, Invalid: (inputState = "Invalid") ? 1 : 0}
+	}
+
+	for _, itemName in ["Hotkeys", "Coordinates", "Colors", "Timer", "Script Config"]
+	{
+		item := result.Items[itemName]
+		result.RequiredCount += item.Required
+		if (item.State = "Missing" || item.State = "Invalid")
+			result.IssueCount++
+	}
+	if (includeInput)
+	{
+		item := result.Items["Input Backend"]
+		if (item.State = "Missing" || item.State = "Invalid")
+			result.IssueCount++
+	}
+
+	if (result.IssueCount > 0)
+	{
+		result.Overall := "Setup Required"
+		for _, item in result.Items
+		{
+			if (item.State = "Invalid")
+			{
+				result.Overall := "Invalid Setup"
+				break
+			}
+		}
+	}
+	return result
+}
+
+; A Launcher-side write must not change an INI being used by another AHK
+; instance. Hidden main windows include scripts whose normal GUI is hidden.
+LLARS_CSDirectoryOpen(relative)
+{
+    old := A_DetectHiddenWindows
+    DetectHiddenWindows, On
+    self := DllCall("GetCurrentProcessId", "UInt")
+    WinGet, windows, List, ahk_class AutoHotkey
+    found := false
+    Loop, %windows%
+    {
+        hwnd := windows%A_Index%
+        WinGet, pid, PID, ahk_id %hwnd%
+        if (!pid || pid = self)
+            continue
+        WinGetTitle, title, ahk_id %hwnd%
+        if InStr(title, "\" . relative . "\") && RegExMatch(title, "i)\.ahk(?:\s|$)")
+        {
+            found := true
+            break
+        }
+    }
+    DetectHiddenWindows, %old%
+    return found
+}
+

@@ -2,6 +2,17 @@
 {
     global LLARS_HistoryState, LLARS_HistoryHwnd, LLARS_HistoryList, LLARS_HistoryChartHwnd
     global LLARS_HistorySearch, LLARS_HistoryOutcome, LLARS_HistoryEnabled, LLARS_HistoryRetention, LLARS_HistoryReadout, LLARS_HistoryStatus
+    global LLARS_StatsHwnd
+    if (LLARS_StatsHwnd && DllCall("IsWindow","Ptr",LLARS_StatsHwnd))
+    {
+        WinActivate, % "ahk_id " . LLARS_StatsHwnd
+        return
+    }
+    if (LLARS_HistoryHwnd && DllCall("IsWindow","Ptr",LLARS_HistoryHwnd))
+    {
+        WinActivate, % "ahk_id " . LLARS_HistoryHwnd
+        return
+    }
     settings := LLARS_HistoryConfig(root)
     Gui, InsightsHistory:Destroy
     Gui, 1:+LastFound
@@ -27,7 +38,8 @@
     Gui, InsightsHistory:Add, Button, x537 y87 w105 h32 vIHFolder gLLARS_HistoryFolder, Open folder
     Gui, InsightsHistory:Add, Button, x650 y87 w119 h32 gIHImport, Import history
     Gui, InsightsHistory:Add, Button, x777 y87 w91 h32 gIHHelp, Help
-    Gui, InsightsHistory:Add, Text, x16 y128 w850 h24 vIHNote BackgroundTrans
+    Gui, InsightsHistory:Add, Text, x16 y128 w672 h24 vIHNote BackgroundTrans
+    Gui, InsightsHistory:Add, Button, x700 y122 w168 h30 gIHStatistics, Personal Statistics
     LLARS_VisualDivider("InsightsHistory",14,154,852)
     Gui, InsightsHistory:Font, % LLARS_ThemeFont("s15 Bold c24324A"), Segoe UI
     Gui, InsightsHistory:Add, Text, Hidden x24 y166 w820 h33 vIHGuide BackgroundTrans, How long does each loop take?
@@ -82,7 +94,7 @@ LLARS_HistoryPage()
     GuiControl, InsightsHistory:, IHNote, % cfg.enabled ? "History follows you across LLARS versions on this PC. Turning it off keeps past records." : "History is off. Past records remain available; turn it on to save future runs."
     GuiControl, InsightsHistory:, IHSteps, % (cfg.enabled ? "1. History is ready. Close this window and start a supported script from the Launcher." : "1. Choose Turn history on above. Only future runs will be saved, all on this computer.")
         . "`n`n2. " . (cfg.enabled ? "Let the script finish, review its summary and close the script." : "Start a supported script from the Launcher. When it finishes, close the script.")
-        . "`n`n3. Reopen Launcher > Settings > Script Insights. Double-click a saved run to reopen its report."
+        . "`n`n3. Reopen Launcher > Settings > Script setup > Script Insights. Double-click a saved run to reopen its report."
     if LLARS_HistoryState.compact
         GuiControl, InsightsHistory:, IHSteps, % (cfg.enabled ? "Run a script and let it finish." : "Turn history on, then finish a run.") . "`nReturn here and double-click the saved run."
     for _,ctrl in ["IHGuide","IHSteps","IHExample"]
@@ -484,9 +496,9 @@ IHOpenRun:
 LLARS_HistoryOpenRun()
 return
 
-LLARS_HistoryOpenRun(review := "")
+LLARS_HistoryOpenRun(review := "", owner := "InsightsHistory")
 {
-    global LLARS_HistoryState, LLARS_InsightsLatest
+    global LLARS_HistoryState, LLARS_InsightsLatest, LLARS_StatsState
     if IsObject(review)
         s := review
     else
@@ -496,6 +508,7 @@ LLARS_HistoryOpenRun(review := "")
             return
         s := chosen[1].Clone()
     }
+    records := owner="PersonalStats" && IsObject(LLARS_StatsState) ? LLARS_StatsState.Records : (IsObject(LLARS_HistoryState) ? LLARS_HistoryState.records : [])
     s.archived := true
     s.metrics := LLARS_InsightsProfile(s)
     s.hasCounts := s.metrics.HasKey("clicks") && s.metrics.HasKey("sends")
@@ -504,7 +517,7 @@ LLARS_HistoryOpenRun(review := "")
         if (item[1]="Pauses")
             s.pauses := item[2]
     if (s.outcome="Completed")
-        for _,old in LLARS_HistoryState.records
+        for _,old in records
             if (old.file!=s.file && old.outcome="Completed" && old.ended<=s.started && LLARS_HistoryComparisonOK(s,old))
             {
                 s.previous := old
@@ -512,8 +525,10 @@ LLARS_HistoryOpenRun(review := "")
             }
     s.baseline := LLARS_InsightsProfile(s.previous)
     LLARS_InsightsLatest := s
-    GuiControlGet, timingMode, InsightsHistory:, IHTiming
-    LLARS_InsightsOpen("InsightsHistory",timingMode)
+    timingMode := ""
+    if (owner="InsightsHistory")
+        GuiControlGet, timingMode, InsightsHistory:, IHTiming
+    LLARS_InsightsOpen(owner,timingMode)
 }
 
 IHTimingChanged:
@@ -544,6 +559,7 @@ return
 InsightsHistoryGuiClose:
 InsightsHistoryGuiEscape:
 LLARS_HistoryClose:
+LLARS_StatsClose()
 LLARS_InsightsClose()
 LLARS_InsightsLatest := ""
 Gui, InsightsHistory:Destroy
@@ -556,10 +572,11 @@ return
 
 LLARS_HistoryPrimeView()
 {
-    global LLARS_InsightsLatest
+    global LLARS_InsightsLatest, LLARS_InsightsViewState
     source := LLARS_InsightsLatest
+    owner := IsObject(LLARS_InsightsViewState) && LLARS_InsightsViewState.owner="PersonalStats" ? "PersonalStats" : "InsightsHistory"
     if IsObject(source.original)
-        return LLARS_HistoryOpenRun(source.original.Clone())
+        return LLARS_HistoryOpenRun(source.original.Clone(),owner)
     if (!source.legacy || source.family!="RunCount" || !source.samples.Length())
         return
     s := source.Clone()
@@ -573,5 +590,11 @@ LLARS_HistoryPrimeView()
         band := LLARS_LoopRange(s.samples)
         s.minCycle := band.low, s.maxCycle := band.high
     }
-    LLARS_HistoryOpenRun(s)
+    LLARS_HistoryOpenRun(s,owner)
 }
+
+IHStatistics:
+LLARS_StatsOpen()
+return
+
+#Include %A_LineFile%\..\LLARS_InsightsStatistics.ahk

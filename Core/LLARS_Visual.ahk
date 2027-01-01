@@ -198,7 +198,7 @@ LLARS_VisualHeaderIndex(items, id)
 
 LLARS_VisualHeaderVariantName()
 {
-    global LLARS_VisualHeaderVariantSelected, LLARS_VisualHeaderLastIssue
+    global LLARS_VisualHeaderVariantSelected
     if (LLARS_VisualHeaderVariantSelected != "")
         return LLARS_VisualHeaderVariantSelected
     EnvGet, inheritedHeaderTheme, LLARS_HEADER_THEME
@@ -235,7 +235,6 @@ LLARS_VisualHeaderVariantName()
         index := LLARS_VisualHeaderIndex(items, fixedName)
         if (!index)
         {
-            LLARS_VisualHeaderLastIssue := "Fixed header is unavailable; showing the first valid header."
             index := 1
         }
     }
@@ -832,7 +831,7 @@ LLARS_VisualFinish(guiName)
         LLARS_VisualWindow(hwnd)
         ; Only presentation windows opt into the scroll fallback; screen
         ; coordinate overlays and pixel-based movement canvases never do.
-        if guiName in LauncherPrefs,ThemeEditor,RunSettings,LicenseView,CreatorFlow,FVLog,InsightsHistory,ScriptInsights,InsightsCycles,Dev,HeaderPrefs,LauncherHotkeys,SetupCheck,Targeting,ShareLibrary,ToolsHub,TimerHelper,TimerSetup,ConfigSettings,ScriptBackups,ScriptBackupPreview,Combo,20,21,Audit,Instructions,SetupReview,LauncherAdd,EditScripts,GitHubUrl,GitHubPick,GitHubLink,GitHubUpdate,CustomGuide,Identity,Guide,Preview,Banking,Starter,APIHelp,ActionEdit,FlowEdit,CustomEdit,KeyPick,ConfigMgr,ConfigEdit,Requirements,RuntimeEstimate
+        if guiName in LauncherPrefs,ThemeEditor,RunSettings,LicenseView,CreatorFlow,FVLog,InsightsHistory,PersonalStats,ScriptInsights,StatsDate,InsightsCycles,InsightsTimeline,TimelineBudget,HealthCenter,HealthReport,SetupWizard,PersonalLibrary,PersonalSnapshots,ReleaseRecovery,Dev,DevTools,DetectCfg,PathCfg,HeaderPrefs,LauncherHotkeys,SetupCheck,Targeting,ShareLibrary,ToolsHub,TimerHelper,TimerSetup,ConfigSettings,ScriptBackups,ScriptBackupPreview,ConfigStudio,CSCopies,CSCompare,CSWorkspace,WorkspaceReview,WorkspaceShared,DisplayReview,CSProfileEdit,Combo,20,21,Audit,Instructions,SetupReview,LauncherAdd,EditScripts,GitHubUrl,GitHubPick,GitHubLink,GitHubUpdate,CustomGuide,Identity,Guide,Preview,Banking,Starter,APIHelp,ActionEdit,FlowEdit,CustomEdit,KeyPick,ConfigMgr,ConfigEdit,Requirements,RuntimeEstimate
             LLARS_DpiViewportBind(hwnd,guiName)
     }
 }

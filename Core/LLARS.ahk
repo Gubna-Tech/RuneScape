@@ -35,6 +35,7 @@
 
 ; Loads the standardized creator-facing API.
 #Include %A_LineFile%\..\LLARS_CreatorAPI.ahk
+#Include %A_LineFile%\..\LLARS_DetectionReview.ahk
 
 ; Loads the shared LLARS visual system.
 #Include %A_LineFile%\..\LLARS_Visual.ahk

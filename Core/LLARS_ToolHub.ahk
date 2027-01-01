@@ -1,7 +1,7 @@
 ﻿; LLARS Tools & Apps: explicit local launch links to non-AHK files and applications.
 ; Entries are stored per Windows user, outside the official script catalog.
-; Registering, changing a version and removing an entry never install, copy,
-; modify, download or execute third-party files.
+; Registering never installs, modifies, downloads or executes third-party files.
+; Eligible files are copied to the personal library for recovery.
 
 LLARS_ToolsDataPath()
 {
@@ -139,6 +139,7 @@ LLARS_ToolsSave(items)
         if !LLARS_ToolsCommit(items,ini)
             return false
         LLARSToolsLoaded := LLARS_ToolsRead(ini)
+        LLARS_PersonalQueue(A_ScriptDir)
         return true
     }
     finally
@@ -319,7 +320,7 @@ LLARS_ToolsShow(mode := "Browse", pick := 0)
     heading := (mode = "Add") ? "Add an existing application" : "Choose an application to edit"
     Gui, ToolsHub:Add, Text, x30 y105 w650 h29 BackgroundTrans, %heading%
     Gui, ToolsHub:Font, % LLARS_ThemeFont("s10 Norm c40546A"), Segoe UI
-    intro := (mode = "Add") ? "Select a non-AHK program, shortcut or file (including Python scripts). LLARS registers its path without running or copying it." : "Change its name or select a newer file. Your original program is never changed. Scripts need their installed runtime or file association."
+    intro := (mode = "Add") ? "Select a non-AHK program, shortcut or file (including Python scripts). LLARS saves its location and protects eligible local files without running them." : "Change its name or select a newer file. Your original program is never changed. Scripts need their installed runtime or file association."
     Gui, ToolsHub:Add, Text, x30 y143 w655 h44 BackgroundTrans +Wrap, %intro%
     if (mode = "Add")
     {
@@ -567,12 +568,20 @@ LLARS_ToolsLaunchSelected(index)
     if (index < 1 || index > LLARSTools.Length())
         return false
     tool := LLARSTools[index]
-    if !LLARS_ToolsValidPath(tool.Path)
+    toolPath := tool.Path, saved := ""
+    if !LLARS_ToolsValidPath(toolPath)
     {
-        MsgBox, 0x40030, LLARS Tools & Apps, File missing. Use Edit Tools to choose its new location.
-        return false
+        saved := LLARS_PersonalToolCopy(toolPath, true)
+        if (saved = "")
+        {
+            MsgBox, 0x40030, LLARS Tools & Apps, Original file missing and no verified saved copy is available. Use Edit Tools to choose its new location.
+            return false
+        }
+        MsgBox, 0x40024, LLARS - Saved tool file, % "The original file is missing. Open its verified Local AppData copy instead?`n`n" . saved . "`n`nOnly the selected file is saved. Programs may require additional files or installed runtimes."
+        IfMsgBox, No
+            return false
+        toolPath := saved
     }
-    toolPath := tool.Path
     SplitPath, toolPath,, folder
     extension := LLARS_ToolsExtension(toolPath)
     if (extension = "msi")
@@ -580,6 +589,14 @@ LLARS_ToolsLaunchSelected(index)
         MsgBox, 0x40024, LLARS Tools & Apps, % "This is a Windows installer, not a normal application. Start its interactive installation now?`n`n" . toolPath
         IfMsgBox, No
             return false
+    }
+    if (saved != "")
+    {
+        if (LLARS_PersonalToolCopy(tool.Path, true) != saved || !LLARS_ToolsValidPath(saved))
+        {
+            MsgBox, 0x40030, LLARS Tools & Apps, The saved file changed or became unavailable. Select the tool again.
+            return false
+        }
     }
     launchPath := LLARS_ToolsLaunchCommand(toolPath)
     Run, %launchPath%, %folder%, UseErrorLevel
@@ -602,6 +619,13 @@ LLARS_ToolsOpenFolder(index)
     if FileExist(folder)
     {
         Run, %folder%
+        return true
+    }
+    saved := LLARS_PersonalToolCopy(toolPath)
+    if (saved != "")
+    {
+        SplitPath, saved,, savedFolder
+        Run, %savedFolder%
         return true
     }
     MsgBox, 0x40030, LLARS Tools & Apps, The registered application's folder is missing.

@@ -1,4 +1,4 @@
-; LLARS interface palettes. All color values here are RGB, never target colors.
+﻿; LLARS interface palettes. All color values here are RGB, never target colors.
 LLARS_ThemePresets()
 {
     static presets := {Classic:{id:"Classic",surface:"F3F6FB",panel:"FFFFFF",text:"24324A",muted:"526783",accent:"08734E",button:"FFFFFF",buttonText:"24324A"}
@@ -658,6 +658,7 @@ LLARS_ThemeReader(hwnd)
 }
 LLARS_ThemeNative(control,class)
 {
+    global LLARS_CSListHwnd, LLARS_HealthListHwnd
     if !LLARS_ThemeEnabled()
         return
     p := LLARS_Theme(), bg := LLARS_ThemeRef(p.panel), ink := LLARS_ThemeRef(p.text)
@@ -667,7 +668,7 @@ LLARS_ThemeNative(control,class)
         DllCall("uxtheme\SetWindowTheme","Ptr",control,"WStr","","WStr","")
     else if (class="SysListView32" || class="SysTreeView32" || InStr(class,"RichEdit"))
     {
-        theme := LLARS_ThemeLuminance(p.panel)<0.35 ? "DarkMode_Explorer" : "Explorer"
+        theme := (control!=LLARS_CSListHwnd && control!=LLARS_HealthListHwnd && LLARS_ThemeLuminance(p.panel)<0.35) ? "DarkMode_Explorer" : "Explorer"
         DllCall("uxtheme\SetWindowTheme","Ptr",control,"WStr",theme,"Ptr",0)
     }
     if (class="SysListView32")

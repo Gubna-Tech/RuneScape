@@ -216,6 +216,8 @@ LLARS_CreatorRegistryWrite(root, records, ByRef error)
 		error := "Cannot commit Creator registry; existing entries are unchanged."
 		return false
 	}
+	if (A_ScriptName != "LLARS Launcher.ahk")
+		LLARS_PersonalRun(root)
 	return true
 }
 
@@ -633,3 +635,5 @@ LLARS_ImportUnregister(root, record, ByRef error)
 	items.RemoveAt(found)
 	return LLARS_CreatorRegistryWrite(root, items, error)
 }
+
+#Include %A_LineFile%\..\LLARS_PersonalLibrary.ahk

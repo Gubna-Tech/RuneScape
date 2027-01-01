@@ -113,10 +113,11 @@ LLARS_InsightsTimingView(s,mode)
     return result
 }
 
-LLARS_HistoryEncode(s)
+LLARS_HistoryEncode(s, includeTimeline := true)
 {
     hasPause := IsObject(s.pauseSamples)
-    line := hasPause ? "LLARS-SESSION-4" : "LLARS-SESSION-3"
+    timeline := includeTimeline && hasPause ? LLARS_TimelineEncode(s) : ""
+    line := timeline!="" ? "LLARS-SESSION-5" : (hasPause ? "LLARS-SESSION-4" : "LLARS-SESSION-3")
     for _,key in LLARS_HistoryFields()
         line .= "`t" . LLARS_HistoryClean(s[key])
     samples := ""
@@ -143,6 +144,8 @@ LLARS_HistoryEncode(s)
             pauses .= (i=1 ? "" : ",") . Round(Max(0,ms))
         line .= "`t" . pauses . "`t" . s.primePauseMS
     }
+    if (timeline!="")
+        line .= "`t" . timeline
     return line . "`tEND"
 }
 
@@ -150,10 +153,11 @@ LLARS_HistoryDecode(line)
 {
     fields := StrSplit(line,"`t")
     keys := LLARS_HistoryFields()
-    hasPause := fields[1]="LLARS-SESSION-4"
+    hasTimeline := fields[1]="LLARS-SESSION-5"
+    hasPause := hasTimeline || fields[1]="LLARS-SESSION-4"
     hasPhase := hasPause || fields[1]="LLARS-SESSION-3"
     count := fields[1]="LLARS-SESSION-1" ? 3 : ((hasPhase || fields[1]="LLARS-SESSION-2") ? LLARS_HistoryCounters().Length() : 0)
-    if (!count || fields.Length()!=keys.Length()+count+3+hasPhase+2*hasPause || fields[fields.Length()]!="END")
+    if (!count || fields.Length()!=keys.Length()+count+3+hasPhase+2*hasPause+hasTimeline || fields[fields.Length()]!="END")
         return ""
     s := {samples:[],custom:[]}
     for i,key in keys
@@ -190,7 +194,7 @@ LLARS_HistoryDecode(line)
     s.legacy := !hasPhase
     if hasPhase
     {
-        prime := fields[fields.Length()-1-2*hasPause]
+        prime := fields[fields.Length()-1-2*hasPause-hasTimeline]
         if StrLen(prime)
         {
             if (s.family!="RunCount" || !s.cycles || !RegExMatch(prime,"^\d{1,15}(\.\d{1,6})?$"))
@@ -203,7 +207,7 @@ LLARS_HistoryDecode(line)
     if hasPause
     {
         s.pauseSamples := [], totalPause := 0
-        pauseText := fields[fields.Length()-2]
+        pauseText := fields[fields.Length()-2-hasTimeline]
         if StrLen(pauseText)
             for i,value in StrSplit(pauseText,",")
             {
@@ -214,7 +218,7 @@ LLARS_HistoryDecode(line)
             }
         if (s.pauseSamples.Length()!=s.samples.Length())
             return ""
-        primePause := fields[fields.Length()-1]
+        primePause := fields[fields.Length()-1-hasTimeline]
         if s.HasKey("primeMS")
         {
             if (!RegExMatch(primePause,"^\d{1,15}$") || primePause+0>s.primeMS)
@@ -239,6 +243,8 @@ LLARS_HistoryDecode(line)
             s.custom.Push([name,value+0])
         }
     }
+    if hasTimeline
+        s.timelineInvalid := !LLARS_TimelineDecode(fields[fields.Length()-1],s)
     return s
 }
 
@@ -291,6 +297,8 @@ LLARS_HistorySave(root,s)
     if !IsObject(s)
         return "failed"
     line := LLARS_HistoryEncode(s)
+    if (StrPut(line,"UTF-8")>65536)
+        line := LLARS_HistoryEncode(s,false)
     if !IsObject(LLARS_HistoryDecode(line))
         return "failed"
     if (settings.folder = "" || LLARS_StorageReparse(settings.folder) || !LLARS_StorageEnsureDirectory(settings.folder))
@@ -376,7 +384,7 @@ LLARS_HistoryCSV(records)
     text .= "`r`n"
     for _,s in records
     {
-        cols := StrSplit(LLARS_HistoryEncode(s),"`t")
+        cols := StrSplit(LLARS_HistoryEncode(s,false),"`t")
         cols.Pop()
         if !IsObject(s.pauseSamples)
             cols.Push("","")
@@ -432,7 +440,8 @@ LLARS_HistoryJSON(records)
 LLARS_ReportBitmap(hwnd)
 {
     VarSetCapacity(rc,16,0)
-    DllCall("GetClientRect","Ptr",hwnd,"Ptr",&rc)
+    if !DllCall("GetClientRect","Ptr",hwnd,"Ptr",&rc)
+        return ""
     w := NumGet(rc,8,"Int"), h := NumGet(rc,12,"Int")
     if (w<10 || h<10 || w>4096 || h>4096)
         return ""
@@ -451,12 +460,23 @@ LLARS_ReportBitmap(hwnd)
         return ""
     }
     old := DllCall("gdi32\SelectObject","Ptr",dc,"Ptr",bmp,"Ptr")
+    if (!old || old = -1)
+    {
+        DllCall("gdi32\DeleteDC","Ptr",dc)
+        DllCall("gdi32\DeleteObject","Ptr",bmp)
+        return ""
+    }
     p := LLARS_Theme()
     LLARS_ReportRect(dc,0,0,w,h,p.panel)
     DllCall("gdi32\SetBkMode","Ptr",dc,"Int",1)
     DllCall("gdi32\SetTextColor","Ptr",dc,"UInt",LLARS_ThemeRef(p.text))
     font := DllCall("gdi32\CreateFontW","Int",-Round(13*A_ScreenDPI/96),"Int",0,"Int",0,"Int",0,"Int",400,"UInt",0,"UInt",0,"UInt",0,"UInt",1,"UInt",0,"UInt",0,"UInt",5,"UInt",0,"WStr","Segoe UI","Ptr")
     prevFont := font ? DllCall("gdi32\SelectObject","Ptr",dc,"Ptr",font,"Ptr") : 0
+    if (font && (!prevFont || prevFont = -1))
+    {
+        DllCall("gdi32\DeleteObject","Ptr",font)
+        font := 0, prevFont := 0
+    }
     return {dc:dc,bmp:bmp,old:old,w:w,h:h,p:p,font:font,prevFont:prevFont}
 }
 LLARS_ReportRect(dc,x,y,w,h,color)
@@ -482,16 +502,23 @@ LLARS_ReportText(dc,x,y,w,h,text,flags:=0x8024)
     NumPut(Round(x),rc,0,"Int"),NumPut(Round(y),rc,4,"Int"),NumPut(Round(x+w),rc,8,"Int"),NumPut(Round(y+h),rc,12,"Int")
     DllCall("user32\DrawTextW","Ptr",dc,"WStr",text,"Int",-1,"Ptr",&rc,"UInt",flags|0x800)
 }
-LLARS_ReportPresent(guiName,hwnd,b)
+LLARS_ReportPresent(guiName,hwnd,b,present := true)
 {
     if b.prevFont
         DllCall("gdi32\SelectObject","Ptr",b.dc,"Ptr",b.prevFont)
     if b.font
         DllCall("gdi32\DeleteObject","Ptr",b.font)
     DllCall("gdi32\SelectObject","Ptr",b.dc,"Ptr",b.old)
-    GuiControl, %guiName%:, %hwnd%, % "HBITMAP:*" . b.bmp
-    DllCall("gdi32\DeleteObject","Ptr",b.bmp)
-    DllCall("gdi32\DeleteDC","Ptr",b.dc)
+    try
+    {
+        if (present && DllCall("IsWindow","Ptr",hwnd))
+            GuiControl, %guiName%:, %hwnd%, % "HBITMAP:*" . b.bmp
+    }
+    finally
+    {
+        DllCall("gdi32\DeleteObject","Ptr",b.bmp)
+        DllCall("gdi32\DeleteDC","Ptr",b.dc)
+    }
 }
 
 LLARS_LoopStats(samples)
@@ -715,4 +742,165 @@ LLARS_InsightsChart(guiName,hwnd,a,b:="",offset:=1,selected:=0,numbers:="",numbe
         LLARS_ReportText(dc,x-32*k,bottom+3*k,64*k,20*k,firstNumber+j,0x25)
     }
     LLARS_ReportPresent(guiName,hwnd,canvas)
+}
+
+; Timeline observations are relative to the session's monotonic clock.
+; Only numeric values and fixed event/category codes are retained.
+LLARS_TimelineKinds()
+{
+    static kinds := {S:["Session started","Session"],F:["Session finished","Session"],B:["Loop started","Loops"]
+        ,L:["Loop completed","Loops"],Q:["Partial loop ended","Loops"],P:["Prime phase observed","Loops"],U:["Paused","Pauses"],C:["Resumed","Pauses"],H:["Pause ended with session","Pauses"]
+        ,W:["Configured wait scheduled","Waits"],V:["Configured wait returned","Waits"]
+        ,A:["Random wait scheduled","Waits"],Z:["Random wait returned","Waits"]
+        ,M:["Mouse movement span","Movement"],I:["Input action span","Input"],J:["Verification span","Verification"],K:["Cursor recovery wait span","Recovery"]
+        ,D:["Warning / blocked","Diagnostics"],E:["Error","Diagnostics"],R:["Recovery","Diagnostics"]}
+    return kinds
+}
+
+LLARS_TimelineCategories()
+{
+    static categories := ["Framework","Configuration","Focus","Input readiness","Input transport","Interaction verification","Cursor alignment"]
+    return categories
+}
+
+LLARS_TimelineAdd(s,kind,value,tick,loopNumber := "")
+{
+    if !IsObject(s) || !IsObject(s.timeline) || !LLARS_TimelineKinds().HasKey(kind)
+        return
+    previousCritical := A_IsCritical
+    Critical, On
+    try
+    {
+        if s.timelineClosed
+            return
+        if (s.timeline.Length()>=1199)
+        {
+            s.timelineDropped++
+            return
+        }
+        at := Round(Max(0,tick-s.startTick))
+        if s.timeline.Length()
+            at := Max(at,s.timeline[s.timeline.Length()].at)
+        if (loopNumber="")
+            loopNumber := s.family="RunCount" && s.loopOpen ? s.cycles+1 : 0
+        s.timeline.Push({at:at,kind:kind,loop:loopNumber,value:Round(Max(0,value))})
+    }
+    finally
+        Critical, %previousCritical%
+}
+
+LLARS_TimelineFinish(s)
+{
+    if !IsObject(s.timeline)
+        return
+    ; Some timed runs use a captured earlier finish tick. Do not report events
+    ; outside the measured session or manufacture a resume for an open pause.
+    while (s.timeline.Length()>1 && s.timeline[s.timeline.Length()].at>s.elapsedMS)
+    {
+        s.timeline.Pop()
+        s.timelineDropped++
+    }
+    s.timelineClosed := true
+    s.timeline.Push({at:Round(s.elapsedMS),kind:"F",loop:0,value:0})
+}
+
+LLARS_TimelineEncode(s)
+{
+    if !IsObject(s.timeline) || s.timeline.Length()<2
+        return ""
+    body := "", dropped := s.timelineDropped+0
+    last := s.timeline[s.timeline.Length()]
+    endRow := ";" . last.at . ",F,0,0"
+    for i,e in s.timeline
+    {
+        if (i=s.timeline.Length())
+            break
+        row := ";" . e.at . "," . e.kind . "," . e.loop . "," . e.value
+        if (StrLen(body)+StrLen(row)+StrLen(endRow)>24000)
+        {
+            dropped += s.timeline.Length()-i
+            break
+        }
+        body .= row
+    }
+    return dropped . body . endRow
+}
+
+LLARS_TimelineDecode(text,s)
+{
+    if (StrLen(text)>24020)
+        return false
+    rows := StrSplit(text,";"), count := rows.Length()
+    if (count<3 || count>1201 || !RegExMatch(rows[1],"^\d{1,12}$"))
+        return false
+    list := [], last := 0, kinds := LLARS_TimelineKinds()
+    Loop, % count-1
+    {
+        i := A_Index+1
+        f := StrSplit(rows[i],",")
+        if (f.Length()!=4 || !RegExMatch(f[1],"^\d{1,15}$") || !RegExMatch(f[2],"^[A-Z]$")
+            || !kinds.HasKey(f[2]) || !RegExMatch(f[3],"^\d{1,7}$") || !RegExMatch(f[4],"^\d{1,15}$"))
+            return false
+        at := f[1]+0, kind := f[2], loopNumber := f[3]+0, value := f[4]+0
+        if (at<last || at>Round(s.elapsedMS) || loopNumber>s.cycles+1 || (s.family!="RunCount" && loopNumber))
+            return false
+        if ((i=2 && (kind!="S" || at || loopNumber || value)) || (i!=2 && kind="S")
+            || (i=count && (kind!="F" || at!=Round(s.elapsedMS) || loopNumber || value)) || (i!=count && kind="F"))
+            return false
+        if ((kind="D" || kind="E" || kind="R") && (value<1 || value>LLARS_TimelineCategories().Length()))
+            return false
+        if ((kind="B" || kind="P" || kind="U") && value)
+            return false
+        if ((kind="L" || kind="Q" || kind="V" || kind="Z" || kind="C" || kind="H" || kind="M" || kind="I" || kind="J" || kind="K") && value>at)
+            return false
+        list.Push({at:at,kind:kind,loop:loopNumber,value:value}), last := at
+    }
+    s.timeline := list, s.timelineDropped := rows[1]+0
+    return true
+}
+
+LLARS_TimelineDetail(e,s)
+{
+    kind := e.kind
+    if (kind="D" || kind="E" || kind="R")
+        return LLARS_TimelineCategories()[e.value] . " · observed diagnostic category"
+    if (kind="F")
+        return s.outcome . " · finalized run"
+    if (kind="P")
+        return "Prime branch detected; first loop reported separately."
+    if (kind="W" || kind="A")
+        return "Requested " . LLARS_InsightsDuration(e.value,true) . " · not measured elapsed time"
+    if (kind="V" || kind="Z")
+        return "Observed " . LLARS_InsightsDuration(e.value,true) . " · may include pauses"
+    if InStr("|M|I|J|K|","|" . kind . "|")
+        return "Observed " . LLARS_InsightsDuration(e.value,true) . " · may include pauses or overlapping stages; not proof of input success"
+    if (kind="H")
+        return "Session finished while paused · " . LLARS_InsightsDuration(e.value,true)
+    if (kind="Q")
+        return "Unfinished loop · " . LLARS_InsightsDuration(e.value,true) . " elapsed; not counted as completed"
+    if (kind="C")
+        return "Recorded pause " . LLARS_InsightsDuration(e.value,true)
+    if (kind="L")
+        return "Measured loop " . LLARS_InsightsDuration(e.value,true) . " · includes waits and pauses"
+    if (kind="B")
+        return "Loop entered"
+    if (kind="U")
+        return "Pause entered"
+    return "Session clock started"
+}
+
+LLARS_TimelineCSV(s,indices)
+{
+    text := "Script,Local finish,Outcome,Omitted events,Relative time (ms),Event,Loop,Observed or requested value (ms),Diagnostic category,Details`r`n"
+    for _,i in indices
+    {
+        e := s.timeline[i], info := LLARS_TimelineKinds()[e.kind]
+        category := info[2]="Diagnostics" ? LLARS_TimelineCategories()[e.value] : ""
+        duration := InStr("|L|Q|V|Z|C|H|W|A|M|I|J|K|","|" . e.kind . "|") ? e.value : ""
+        cols := [s.title,s.ended,s.outcome,s.timelineDropped+0,e.at,info[1],e.loop ? e.loop : "",duration,category,LLARS_TimelineDetail(e,s)]
+        for j,col in cols
+            text .= (j=1 ? "" : ",") . LLARS_HistoryCSVCell(col)
+        text .= "`r`n"
+    }
+    return text
 }

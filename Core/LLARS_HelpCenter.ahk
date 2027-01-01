@@ -53,8 +53,8 @@ LLARS_HelpLoad(projectRoot)
 
 LLARS_HelpFromInsights(topic,source)
 {
-    global LLARS_HelpHwnd, LLARS_HelpInsightsSource, LLARS_InsightsHwnd, LLARS_HistoryHwnd
-    origin := source="InsightsHistory" ? LLARS_HistoryHwnd : LLARS_InsightsHwnd
+    global LLARS_HelpHwnd, LLARS_HelpInsightsSource, LLARS_InsightsHwnd, LLARS_HistoryHwnd, LLARS_TimelineHwnd, LLARS_StatsHwnd
+    origin := source="InsightsHistory" ? LLARS_HistoryHwnd : (source="InsightsTimeline" ? LLARS_TimelineHwnd : (source="PersonalStats" ? LLARS_StatsHwnd : LLARS_InsightsHwnd))
     if (!origin || !LLARS_HelpOpen(topic,source))
         return
     LLARS_HelpInsightsSource := origin
@@ -388,7 +388,7 @@ LLARS_HelpClose()
         LLARS_HelpSavePreference("ScrollX", pos.x)
         LLARS_HelpSavePreference("ScrollY", pos.y)
     }
-    global LLARS_HelpInsightsSource, LLARS_InsightsHwnd, LLARS_HistoryHwnd
+    global LLARS_HelpInsightsSource, LLARS_InsightsHwnd, LLARS_HistoryHwnd, LLARS_TimelineHwnd, LLARS_StatsHwnd
     origin := LLARS_HelpInsightsSource
     LLARS_HelpInsightsSource := 0
     restoreGui := LLARS_HelpReturnGui
@@ -406,7 +406,7 @@ LLARS_HelpClose()
     LLARS_VisualPruneButtonRegistry()
     LLARS_HelpHwnd := 0
     LLARS_HelpCurrent := ""
-    if (origin && (origin=LLARS_InsightsHwnd || origin=LLARS_HistoryHwnd) && DllCall("IsWindow","Ptr",origin))
+    if (origin && (origin=LLARS_InsightsHwnd || origin=LLARS_HistoryHwnd || origin=LLARS_TimelineHwnd || origin=LLARS_StatsHwnd) && DllCall("IsWindow","Ptr",origin))
     {
         DllCall("ShowWindow","Ptr",origin,"Int",5)
         WinActivate, % "ahk_id " . origin

@@ -103,7 +103,7 @@ LLARS_TimerSetupSaveSelected()
     section := LLARS_TIMER_SECTIONS[selectedIndex]
     configPath := LLARS_SCRIPT_DIR . "\Config.ini"
     ; Validate against the current disk schema before writing; no arbitrary section edit.
-    if (LLARS_ConfigCapabilitySectionType(configPath, section) != "timer")
+    if (!LLARS_ConfigSectionUsedByScript(configPath, A_ScriptFullPath, section) || LLARS_ConfigCapabilitySectionType(configPath, section) != "timer")
         return
     oldMin := LLARS_ConfigReadFile(configPath, section, "min", "ERROR")
     oldMax := LLARS_ConfigReadFile(configPath, section, "max", "ERROR")

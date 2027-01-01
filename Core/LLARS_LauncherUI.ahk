@@ -30,18 +30,22 @@ LLARS_HubBuild()
     global HubHomeRecentOpen, HubHomeRecentLibrary, HubHomeFavoriteOpen, HubHomeFavoriteLibrary
     global HubHomeRecentOpenHwnd, HubHomeFavoriteOpenHwnd, HubNavHomeHwnd
     global HubHomeSafeTitle, HubHomeSafeDescription, HubHomeLocalTitle, HubHomeLocalDescription
-    global HubLibrarySurface, HubSettingsSurface
+    global HubLibrarySurface, HubSettingsSurface, HubSettingsCard1, HubSettingsCard2, HubSettingsCard3, HubSettingsCard4, HubSettingsCard5, HubSettingsCard6
     global HubLibraryTitle, HubLibrarySubtitle, SelectorSearch, HubLibraryClear
     global SelectorView, SelectorCategory, SelectorDifficulty, SelectorScriptFamily, HubLibraryLV, LLARS_HubLibraryListHwnd
     global HubLibraryCount, HubDifficultyLegendTitle, HubLibraryLegendEasy, HubLibraryLegendIntermediate, HubLibraryLegendHard
     global HubLegendMarkerEasy, HubLegendMarkerIntermediate, HubLegendMarkerHard
     global HubLibraryEmpty
-    global HubSettingsTitle, HubSettingsIntro, HubSettingsLine
-    global HubSettingsPersonalTitle, HubSettingsAppearance, HubSettingsPreferencesButton, HubSettingsResetButton, HubSettingsSystemButton
-    global HubSettingsInputTitle, HubSettingsInputButton, HubMotionButton, HubSettingsInsightsButton
-    global HubSettingsMaintainTitle, HubSettingsVerifyButton, HubSettingsUpdateButton, HubSettingsFolderButton
-    global HubSettingsHelpTitle, HubSettingsDiscordButton, HubSettingsLicenseButton, HubSettingsHistoryButton, HubSettingsHelpCenterButton
-    global HubSettingsSharedTitle, HubSettingsHotkeysButton, HubSettingsTargetingWideButton, HubSettingsConfigButton, HubSettingsBackupButton
+    global HubSettingsTitle, HubSettingsIntro, HubSettingsLine, LLARS_HubSettingsSection
+    global HubSettingsTab1, HubSettingsTab2, HubSettingsTab3, HubSettingsTab4
+    global HubSettingsHint1, HubSettingsHint2, HubSettingsHint3, HubSettingsHint4, HubSettingsHint5, HubSettingsHint6
+    global HubSettingsAppearance, HubSettingsPreferencesButton, HubSettingsResetButton, HubSettingsSystemButton
+    global HubSettingsHealthButton, HubSettingsWizardButton
+    global HubSettingsInputButton, HubMotionButton, HubSettingsInsightsButton, HubSettingsConfigStudioButton, HubSettingsStatsButton
+    global HubSettingsWorkspaceButton, HubWizardReturnHwnd
+    global HubSettingsVerifyButton, HubSettingsUpdateButton, HubSettingsFolderButton
+    global HubSettingsDiscordButton, HubSettingsLicenseButton, HubSettingsHistoryButton, HubSettingsHelpCenterButton, HubSettingsHelpCardButton
+    global HubSettingsHotkeysButton, HubSettingsTargetingWideButton, HubSettingsConfigButton, HubSettingsBackupButton
     global HubSettingsAboutPanel, HubSettingsAboutBorder, HubSettingsAboutTop, HubSettingsAboutDivider
     global HubSettingsAboutTitle, HubSettingsAboutAccent, HubSettingsAboutText, HubSettingsAboutText2, HubSettingsAboutLine3, HubSettingsAboutLine4
     global HubPreviewDivider, HubPreviewName, HubPreviewDifficultyEasy, HubPreviewDifficultyIntermediate
@@ -60,6 +64,7 @@ LLARS_HubBuild()
     global LLARS_LibraryPopulated
     LLARS_LibraryPopulated := false
     LLARS_HubCurrentPage := "Home"
+    LLARS_HubSettingsSection := 1
     LLARS_HubPreviewTab := 1
     LLARS_HubToolsSelected := 0
     LLARS_HubToolsTab := 1
@@ -204,6 +209,9 @@ LLARS_HubBuild()
     Gui, Add, Button, x13 y774 w156 h38 +0xB gExit hwndLLARSSelectorCloseHwnd, Exit LLARS
     LLARS_HubRailControls.Push(LLARSSelectorCloseHwnd)
     LLARS_VisualRegisterButton(LLARSSelectorCloseHwnd, "Exit LLARS", true)
+    Gui, Add, Button, x13 y774 w156 h38 Hidden +0xB gHubReturnWizard hwndHubWizardReturnHwnd, Return to wizard
+    LLARS_HubRailControls.Push(HubWizardReturnHwnd)
+    LLARS_VisualRegisterButton(HubWizardReturnHwnd,"Return to wizard",true)
     Gui, Font, % LLARS_ThemeFont("s10 Norm c152039"), Segoe UI
 
     ; Send the background/selection accents behind the actual interactive
@@ -276,7 +284,22 @@ LLARS_HubBuild()
     ; controls, scrolling readers and Windows buttons remain above the art.
     ; Favorites/My Scripts reuse Library and therefore inherit its surface.
     Gui, Add, Picture, x185 y95 w855 h729 vHubLibrarySurface, % LLARS_ThemeArtwork(A_ScriptDir . "\Assets\UI\launcher_page_library.png",855,729)
-    Gui, Add, Picture, x185 y95 w855 h729 vHubSettingsSurface, % LLARS_ThemeArtwork(A_ScriptDir . "\Assets\UI\launcher_page_settings.png",855,729)
+    ; Settings pages share six spacious card positions and one compact header.
+    panelAsset := LLARS_VisualAsset("panel.png")
+    Gui, Add, Picture, x203 y108 w820 h158 vHubSettingsSurface hwndsettingsCardHwnd, % LLARS_ThemeArtwork(panelAsset,820,158)
+    LLARS_ThemeRegisterCard(settingsCardHwnd)
+    Gui, Add, Picture, x203 y277 w403 h138 vHubSettingsCard1 hwndsettingsCardHwnd Hidden, % LLARS_ThemeArtwork(panelAsset,403,138)
+    LLARS_ThemeRegisterCard(settingsCardHwnd)
+    Gui, Add, Picture, x620 y277 w403 h138 vHubSettingsCard2 hwndsettingsCardHwnd Hidden, % LLARS_ThemeArtwork(panelAsset,403,138)
+    LLARS_ThemeRegisterCard(settingsCardHwnd)
+    Gui, Add, Picture, x203 y428 w403 h138 vHubSettingsCard3 hwndsettingsCardHwnd Hidden, % LLARS_ThemeArtwork(panelAsset,403,138)
+    LLARS_ThemeRegisterCard(settingsCardHwnd)
+    Gui, Add, Picture, x620 y428 w403 h138 vHubSettingsCard4 hwndsettingsCardHwnd Hidden, % LLARS_ThemeArtwork(panelAsset,403,138)
+    LLARS_ThemeRegisterCard(settingsCardHwnd)
+    Gui, Add, Picture, x203 y579 w403 h138 vHubSettingsCard5 hwndsettingsCardHwnd Hidden, % LLARS_ThemeArtwork(panelAsset,403,138)
+    LLARS_ThemeRegisterCard(settingsCardHwnd)
+    Gui, Add, Picture, x620 y579 w403 h138 vHubSettingsCard6 hwndsettingsCardHwnd Hidden, % LLARS_ThemeArtwork(panelAsset,403,138)
+    LLARS_ThemeRegisterCard(settingsCardHwnd)
 
     ; LIBRARY — one searchable script column and a full-height reading pane.
     ; Search/filter controls occupy ONLY the list column. The reading pane
@@ -406,56 +429,54 @@ LLARS_HubBuild()
     Gui, Add, Button, x633 y771 w187 h41 gHubToolsCopyPath vHubToolsCopyPath, Copy File Path
     Gui, Add, Button, x833 y771 w187 h41 gHubToolsLaunch +0xB vHubToolsLaunch, Open Tool / File
 
-    ; SETTINGS — one consistent hub for installation-wide tools. Script-local
-    ; configuration remains in each script's own Setup window.
+    ; SETTINGS — categories keep all destinations available without crowding the page.
     Gui, Font, % LLARS_ThemeFont("s20 Bold c15253E"), Segoe UI
-    Gui, Add, Text, % LLARS_ThemeOptions("x230 y120 w770 h43 vHubSettingsTitle BackgroundFFFFFF hwndllarsThemeFillHwnd"), Settings && Support
+    Gui, Add, Text, % LLARS_ThemeOptions("x230 y120 w545 h39 vHubSettingsTitle BackgroundFFFFFF hwndllarsThemeFillHwnd"), Settings && Support
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
     Gui, Font, % LLARS_ThemeFont("s11 Norm c253952"), Segoe UI
-    Gui, Add, Text, % LLARS_ThemeOptions("x230 y165 w770 h58 +Wrap vHubSettingsIntro BackgroundFFFFFF hwndllarsThemeFillHwnd"), Personalize the Launcher, review shared settings and maintain your installation. Global hotkey changes take effect when scripts restart.
+    Gui, Add, Text, % LLARS_ThemeOptions("x230 y169 w770 h31 +Wrap vHubSettingsIntro BackgroundFFFFFF hwndllarsThemeFillHwnd"), Choose a category to manage your scripts or LLARS installation.
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
-    Gui, Add, Text, % LLARS_ThemeOptions("x230 y229 w770 h1 Disabled BackgroundDCE4ED vHubSettingsLine hwndllarsThemeFillHwnd")
+    Gui, Add, Text, % LLARS_ThemeOptions("x230 y208 w770 h1 Disabled BackgroundDCE4ED vHubSettingsLine hwndllarsThemeFillHwnd")
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"DCE4ED")
-    Gui, Font, % LLARS_ThemeFont("s11 Bold c253952"), Segoe UI
-    Gui, Add, Text, % LLARS_ThemeOptions("x230 y243 w770 h25 vHubSettingsPersonalTitle BackgroundFFFFFF hwndllarsThemeFillHwnd"), PERSONALIZATION
-    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
-    Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
-    Gui, Add, Button, x230 y276 w250 h42 gHubSettingsHeader vHubSettingsAppearance, Appearance Settings
-    Gui, Add, Button, x488 y276 w250 h42 gHubSettingsPreferences vHubSettingsPreferencesButton, Launcher Preferences
-    Gui, Add, Button, x746 y276 w250 h42 gHubSettingsReset vHubSettingsResetButton, Reset Preferences
-    Gui, Font, % LLARS_ThemeFont("s11 Bold c253952"), Segoe UI
-    Gui, Add, Text, % LLARS_ThemeOptions("x230 y339 w770 h24 vHubSettingsInputTitle BackgroundFFFFFF hwndllarsThemeFillHwnd"), INPUT && SCRIPT TOOLS
-    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
-    Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
-    Gui, Add, Button, x230 y372 w250 h42 gHubSettingsInput vHubSettingsInputButton, Input Settings
-    Gui, Add, Button, x488 y372 w250 h42 gHubMotion vHubMotionButton, Movement Studio
-    Gui, Add, Button, x746 y372 w250 h42 gLLARS_HistoryOpenLabel vHubSettingsInsightsButton, Script Insights
-    Gui, Font, % LLARS_ThemeFont("s11 Bold c253952"), Segoe UI
-    Gui, Add, Text, % LLARS_ThemeOptions("x230 y432 w770 h24 vHubSettingsSharedTitle BackgroundFFFFFF hwndllarsThemeFillHwnd"), SHARED SCRIPT SETTINGS
-    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
-    Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
-    Gui, Add, Button, x230 y465 w184 h42 gHubSettingsGlobalHotkeys vHubSettingsHotkeysButton, Global Hotkeys
-    Gui, Add, Button, x424 y465 w184 h42 gHubSettingsTargeting vHubSettingsTargetingWideButton, Window Targeting
-    Gui, Add, Button, x618 y465 w184 h42 gHubSettingsConfig vHubSettingsConfigButton, Run Settings
-    Gui, Add, Button, x812 y465 w184 h42 gHubSettingsBackup vHubSettingsBackupButton, Backup Config + Notes
-    Gui, Font, % LLARS_ThemeFont("s11 Bold c253952"), Segoe UI
-    Gui, Add, Text, % LLARS_ThemeOptions("x230 y534 w770 h24 vHubSettingsMaintainTitle BackgroundFFFFFF hwndllarsThemeFillHwnd"), MAINTENANCE
-    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
-    Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
-    Gui, Add, Button, x230 y568 w184 h42 gHubSettingsVerify vHubSettingsVerifyButton, Verify LLARS Files
-    Gui, Add, Button, x424 y568 w184 h42 gHubSettingsUpdate vHubSettingsUpdateButton, Latest Releases
-    Gui, Add, Button, x618 y568 w184 h42 gHubSettingsFolder vHubSettingsFolderButton, Project Folder
-    Gui, Add, Button, x812 y568 w184 h42 gHubSettingsSystem vHubSettingsSystemButton, System Information
-    Gui, Font, % LLARS_ThemeFont("s11 Bold c253952"), Segoe UI
-    Gui, Add, Text, % LLARS_ThemeOptions("x230 y644 w770 h24 vHubSettingsHelpTitle BackgroundFFFFFF hwndllarsThemeFillHwnd"), COMMUNITY && ABOUT
-    LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"FFFFFF")
-    Gui, Font, % LLARS_ThemeFont("s10 Bold c152039"), Segoe UI
-    Gui, Add, Button, x230 y676 w184 h42 gHubSettingsDiscord vHubSettingsDiscordButton, Discord Support
-    Gui, Add, Button, x424 y676 w184 h42 gHubSettingsLicense vHubSettingsLicenseButton, MIT License
-    Gui, Add, Button, x618 y676 w184 h42 gHubSettingsHistory vHubSettingsHistoryButton, History of LLARS
-    Gui, Add, Button, x812 y676 w184 h42 gHubSettingsHelpCenter +0xB hwndhelpCenterHwnd vHubSettingsHelpCenterButton, Help Center
+    Gui, Font, % LLARS_ThemeFont("s11 Bold c152039"), Segoe UI
+    Gui, Add, Button, x812 y123 w184 h36 gHubSettingsHelpCenter +0xB hwndhelpCenterHwnd vHubSettingsHelpCenterButton, Help Center
     LLARS_VisualRegisterButton(helpCenterHwnd, "Help Center", true)
-    ; Leave clearance below the Community card shadow and above the client edge.
+    Gui, Add, Button, x230 y217 w184 h37 +0xB gHubSettingsCategory vHubSettingsTab1, Script setup
+    Gui, Add, Button, x424 y217 w184 h37 +0xB gHubSettingsCategory vHubSettingsTab2, App and input
+    Gui, Add, Button, x618 y217 w184 h37 +0xB gHubSettingsCategory vHubSettingsTab3, Maintenance
+    Gui, Add, Button, x812 y217 w184 h37 +0xB gHubSettingsCategory vHubSettingsTab4, Help and about
+    Gui, Font, % LLARS_ThemeFont("s11 Bold c152039"), Segoe UI
+    Gui, Add, Button, x230 y292 w349 h47 Hidden gHubConfigurationStudio vHubSettingsConfigStudioButton, Configuration Studio
+    Gui, Add, Button, x647 y292 w349 h47 Hidden gHubWorkspaceProfiles vHubSettingsWorkspaceButton, Workspace Profiles
+    Gui, Add, Button, x230 y443 w349 h47 Hidden gLLARS_HistoryOpenLabel vHubSettingsInsightsButton, Script Insights
+    Gui, Add, Button, x647 y443 w349 h47 Hidden gHubPersonalStatistics vHubSettingsStatsButton, Personal Statistics
+    Gui, Add, Button, x230 y594 w349 h47 Hidden gHubSettingsGlobalHotkeys vHubSettingsHotkeysButton, Global Hotkeys
+    Gui, Add, Button, x647 y594 w349 h47 Hidden gHubSettingsConfig vHubSettingsConfigButton, Run Settings
+    Gui, Add, Button, x230 y292 w349 h47 Hidden gHubSettingsHeader vHubSettingsAppearance, Appearance Settings
+    Gui, Add, Button, x647 y292 w349 h47 Hidden gHubSettingsPreferences vHubSettingsPreferencesButton, Launcher Preferences
+    Gui, Add, Button, x230 y443 w349 h47 Hidden gHubSettingsInput vHubSettingsInputButton, Input Settings
+    Gui, Add, Button, x647 y443 w349 h47 Hidden gHubSettingsTargeting vHubSettingsTargetingWideButton, Window Targeting
+    Gui, Add, Button, x230 y594 w349 h47 Hidden gHubMotion vHubMotionButton, Movement Studio
+    Gui, Add, Button, x230 y292 w349 h47 Hidden gHubSettingsBackup vHubSettingsBackupButton, Backup Config + Notes
+    Gui, Add, Button, x647 y292 w349 h47 Hidden gHubSettingsVerify vHubSettingsVerifyButton, Verify LLARS Files
+    Gui, Add, Button, x230 y443 w349 h47 Hidden gHubSettingsUpdate vHubSettingsUpdateButton, Updates and Recovery
+    Gui, Add, Button, x647 y443 w349 h47 Hidden gHubHealthCenter vHubSettingsHealthButton, Health and Diagnostics
+    Gui, Add, Button, x230 y594 w349 h47 Hidden gHubSettingsSystem vHubSettingsSystemButton, System Information
+    Gui, Add, Button, x647 y594 w349 h47 Hidden gHubSetupWizard vHubSettingsWizardButton, Setup Wizard
+    Gui, Add, Button, x230 y594 w349 h47 Hidden gHubSettingsFolder vHubSettingsFolderButton, Project Folder
+    Gui, Add, Button, x647 y594 w349 h47 Hidden gHubSettingsReset vHubSettingsResetButton, Reset Preferences
+    Gui, Add, Button, x230 y292 w349 h47 Hidden gHubSettingsHelpCenter vHubSettingsHelpCardButton, Help Center
+    Gui, Add, Button, x647 y292 w349 h47 Hidden gHubSettingsDiscord vHubSettingsDiscordButton, Discord Support
+    Gui, Add, Button, x230 y443 w349 h47 Hidden gHubSettingsHistory vHubSettingsHistoryButton, History of LLARS
+    Gui, Add, Button, x647 y443 w349 h47 Hidden gHubSettingsLicense vHubSettingsLicenseButton, MIT License
+    Gui, Font, % LLARS_ThemeFont("s10 Norm c40546A"), Segoe UI
+    Gui, Add, Text, x230 y349 w349 h54 +Wrap BackgroundTrans Hidden vHubSettingsHint1
+    Gui, Add, Text, x647 y349 w349 h54 +Wrap BackgroundTrans Hidden vHubSettingsHint2
+    Gui, Add, Text, x230 y500 w349 h54 +Wrap BackgroundTrans Hidden vHubSettingsHint3
+    Gui, Add, Text, x647 y500 w349 h54 +Wrap BackgroundTrans Hidden vHubSettingsHint4
+    Gui, Add, Text, x230 y651 w349 h54 +Wrap BackgroundTrans Hidden vHubSettingsHint5
+    Gui, Add, Text, x647 y651 w349 h54 +Wrap BackgroundTrans Hidden vHubSettingsHint6
+    ; The About footer remains stable on every settings category.
     Gui, Add, Text, % LLARS_ThemeOptions("x214 y741 w795 h77 Disabled BackgroundEFF8F4 vHubSettingsAboutPanel hwndllarsThemeFillHwnd")
     LLARS_ThemeRegisterFill(llarsThemeFillHwnd,"EFF8F4")
     Gui, Add, Text, % LLARS_ThemeOptions("x214 y741 w5 h77 Disabled Background26896D vHubSettingsAboutBorder hwndllarsThemeFillHwnd")
@@ -547,9 +568,9 @@ LLARS_HubBuild()
     ; The main Library is the usual browsing path. Put its configuration
     ; review here rather than only in the separately navigated full Details.
     ; Only one compact action occupies this heading's right edge at a time:
-    ; Review Configuration on Overview/Checklist, Personal Notes on Info.
+    ; Check Setup on Overview/Checklist, Personal Notes on Info.
     Gui, Font, % LLARS_ThemeFont("s9 Bold c152039"), Segoe UI
-    Gui, Add, Button, x855 y356 w168 h27 gSelectorOpenConfig vHubPreviewReviewConfig, Review Configuration
+    Gui, Add, Button, x855 y356 w168 h27 gHubReadinessCenter vHubPreviewReviewConfig, Check Setup
     Gui, Font, % LLARS_ThemeFont("s10 Bold c40546A"), Segoe UI
     Gui, Font, % LLARS_ThemeFont("s" . (11 + readerDelta) . " Norm c152039"), Segoe UI
     ; One scrollable reader keeps the original Setup text emphasis across tabs.
@@ -642,7 +663,7 @@ LLARS_HubPage(page)
         , "HubHomeSafeTitle", "HubHomeSafeDescription", "HubHomeLocalTitle", "HubHomeLocalDescription"]
     library := ["HubLibrarySurface", "HubLibraryTitle", "HubLibrarySubtitle", "SelectorSearch", "HubLibraryClear", "SelectorView", "SelectorCategory", "SelectorDifficulty", "SelectorScriptFamily", "HubLibraryLV", "HubLibraryCount", "HubDifficultyLegendTitle", "HubLibraryLegendEasy", "HubLibraryLegendIntermediate", "HubLibraryLegendHard", "HubLegendMarkerEasy", "HubLegendMarkerIntermediate", "HubLegendMarkerHard", "HubLibraryEmpty", "HubPreviewFavorite", "HubPreviewLaunch", "HubPreviewDivider", "HubPreviewDividerTop", "HubPreviewName", "HubPreviewSource", "HubPreviewCategory", "HubPreviewRequiresLabel", "HubPreviewDifficultyEasy", "HubPreviewDifficultyIntermediate", "HubPreviewDifficultyHard", "HubPreviewAuthor", "HubPreviewTabOverview", "HubPreviewTabGuide", "HubPreviewTabInfo", "HubPreviewLineOverview", "HubPreviewLineGuide", "HubPreviewLineInfo", "HubPreviewDescHead", "HubPreviewGuideHead", "HubPreviewInfoHead", "HubPreviewExport", "HubPreviewEdit", "HubPreviewCheckGitHub", "HubPreviewNotes", "HubPreviewReviewConfig", "HubPreviewReader", "HubPreviewConfig"]
     tools := ["HubToolsTitle", "HubToolsIntro", "HubToolsCount", "HubToolsFilterLabel", "HubToolsSearch", "HubToolsClear", "HubToolsTypeFilter", "HubToolsLV", "HubToolsEmpty", "HubToolsName", "HubToolsType", "HubToolsStatus", "HubToolsPathLabel", "HubToolsPath", "HubToolsTabOverview", "HubToolsTabInstructions", "HubToolsTabFileInfo", "HubToolsTabLineOverview", "HubToolsTabLineInstructions", "HubToolsTabLineFileInfo", "HubToolsHeading", "HubToolsReader", "HubToolsEdit", "HubToolsOpenFolder", "HubToolsCopyPath", "HubToolsLaunch", "HubToolsDivider"]
-    settings := ["HubSettingsSurface", "HubSettingsTitle", "HubSettingsIntro", "HubSettingsLine", "HubSettingsPersonalTitle", "HubSettingsAppearance", "HubSettingsPreferencesButton", "HubSettingsResetButton", "HubSettingsInputTitle", "HubSettingsInputButton", "HubMotionButton", "HubSettingsInsightsButton", "HubSettingsSharedTitle", "HubSettingsHotkeysButton", "HubSettingsTargetingWideButton", "HubSettingsConfigButton", "HubSettingsBackupButton", "HubSettingsMaintainTitle", "HubSettingsVerifyButton", "HubSettingsUpdateButton", "HubSettingsFolderButton", "HubSettingsSystemButton", "HubSettingsHelpTitle", "HubSettingsDiscordButton", "HubSettingsLicenseButton", "HubSettingsHistoryButton", "HubSettingsHelpCenterButton", "HubSettingsAboutPanel", "HubSettingsAboutBorder", "HubSettingsAboutTop", "HubSettingsAboutDivider", "HubSettingsAboutTitle", "HubSettingsAboutAccent", "HubSettingsAboutText", "HubSettingsAboutText2", "HubSettingsAboutLine3", "HubSettingsAboutLine4"]
+
     for _, item in home
     {
         if (page = "Home")
@@ -666,13 +687,7 @@ LLARS_HubPage(page)
         else
             GuiControl, 1:Hide, %item%
     }
-    for _, item in settings
-    {
-        if (page = "Settings")
-            GuiControl, 1:Show, %item%
-        else
-            GuiControl, 1:Hide, %item%
-    }
+    LLARS_HubSettingsRender(page="Settings")
     LLARS_HubNavigationUpdate()
     LLARS_HubRefreshButtons()
     LLARS_HubPaintActionButtons()
@@ -683,6 +698,83 @@ LLARS_HubPage(page)
         ; Rebind the reader after the final page paint.
         LLARS_HubPreviewReaderDocument := ""
         LLARS_HubPreviewUpdate()
+    }
+}
+
+LLARS_HubSettingsGroups()
+{
+    static groups := ""
+    if !IsObject(groups)
+        groups := [ {Title:"Script setup", Items:[{Control:"HubSettingsConfigStudioButton",Hint:"Check setup, use Needs attention to find issues, and recover saved configurations."}
+            , {Control:"HubSettingsWorkspaceButton",Hint:"Organize saved settings for each device, resolution or DPI layout."}
+            , {Control:"HubSettingsInsightsButton",Hint:"Open individual saved run reports and compare session measurements."}
+            , {Control:"HubSettingsStatsButton",Hint:"Explore your total usage, completed runs, active time and trends across saved history."}
+            , {Control:"HubSettingsHotkeysButton",Hint:"Set shared start, pause, resume and exit shortcuts."}
+            , {Control:"HubSettingsConfigButton",Hint:"Manage optional timed logout and random sleep."}]}
+        , {Title:"App and input", Items:[{Control:"HubSettingsAppearance",Hint:"Choose a theme, header artwork and reading text sizes."}
+            , {Control:"HubSettingsPreferencesButton",Hint:"Set startup page, remembered filters and window behavior."}
+            , {Control:"HubSettingsInputButton",Hint:"Inspect and configure the supported input backend."}
+            , {Control:"HubSettingsTargetingWideButton",Hint:"Choose the application window used by scripts."}
+            , {Control:"HubMotionButton",Hint:"Preview and compare movement profiles and adjust settings."}]}
+        , {Title:"Maintenance", Items:[{Control:"HubSettingsBackupButton",Hint:"Protect your preferences, script configurations and notes."}
+            , {Control:"HubSettingsVerifyButton",Hint:"Check the installation for missing or unreadable required files."}
+            , {Control:"HubSettingsUpdateButton",Hint:"Check releases, verify a ZIP, back up saved data and install into a separate folder."}
+            , {Control:"HubSettingsHealthButton",Hint:"Review local health findings, input readiness and a private support report."}
+            , {Control:"HubSettingsFolderButton",Hint:"Open the current LLARS installation in File Explorer."}
+            , {Control:"HubSettingsResetButton",Hint:"Restore selected preference groups without deleting script data."}]}
+        , {Title:"Help and about", Items:[{Control:"HubSettingsHelpCardButton",Hint:"Learn LLARS, find setup walkthroughs and troubleshoot problems."}
+            , {Control:"HubSettingsDiscordButton",Hint:"Visit the community for questions, discussion and support."}
+            , {Control:"HubSettingsHistoryButton",Hint:"Read how the project developed from its early scripts."}
+            , {Control:"HubSettingsLicenseButton",Hint:"Read the project's open-source license."}
+            , {Control:"HubSettingsSystemButton",Hint:"Review your installation and local diagnostic information."}
+            , {Control:"HubSettingsWizardButton",Hint:"Follow a guided first-time setup and resume where you left off."}]}]
+    return groups
+}
+
+LLARS_HubSettingsRender(visible := true)
+{
+    global LLARS_HubSettingsSection
+    groups := LLARS_HubSettingsGroups()
+    if (!groups.HasKey(LLARS_HubSettingsSection))
+        LLARS_HubSettingsSection := 1
+    shared := ["HubSettingsSurface","HubSettingsTitle","HubSettingsIntro","HubSettingsLine","HubSettingsHelpCenterButton"
+        ,"HubSettingsAboutPanel","HubSettingsAboutBorder","HubSettingsAboutTop","HubSettingsAboutDivider","HubSettingsAboutTitle"
+        ,"HubSettingsAboutAccent","HubSettingsAboutText","HubSettingsAboutText2","HubSettingsAboutLine3","HubSettingsAboutLine4"]
+    command := visible ? "1:Show" : "1:Hide"
+    for _, control in shared
+        GuiControl, %command%, %control%
+    ; Hide every action before displaying the active category's actions in
+    ; those same positions. Hidden buttons are also excluded from Tab order.
+    for groupIndex, group in groups
+    {
+        tab := "HubSettingsTab" . groupIndex
+        GuiControl, %command%, %tab%
+        if visible
+        {
+            GuiControlGet, hwnd, 1:Hwnd, %tab%
+            LLARS_VisualRegisterButton(hwnd,group.Title,true)
+            LLARS_VisualSetButtonActive(hwnd,groupIndex=LLARS_HubSettingsSection)
+            DllCall("user32\RedrawWindow","Ptr",hwnd,"Ptr",0,"Ptr",0,"UInt",0x105)
+        }
+        for _, entry in group.Items
+            GuiControl, 1:Hide, % entry.Control
+    }
+    entries := groups[LLARS_HubSettingsSection].Items
+    Loop, 6
+    {
+        backdrop := "HubSettingsCard" . A_Index, hint := "HubSettingsHint" . A_Index
+        slotVisible := visible && entries.HasKey(A_Index)
+        slotCommand := slotVisible ? "1:Show" : "1:Hide"
+        GuiControl, %slotCommand%, %backdrop%
+        if !slotVisible
+            GuiControl, 1:Hide, %hint%
+        if slotVisible
+        {
+            entry := entries[A_Index]
+            GuiControl, 1:, %hint%, % entry.Hint
+            GuiControl, 1:Show, %hint%
+            GuiControl, 1:Show, % entry.Control
+        }
     }
 }
 
@@ -754,8 +846,8 @@ LLARS_HubToolsCompare(leftIndex, rightIndex)
     }
     else if (column = 3)
     {
-        a := LLARS_ToolsValidPath(left.Path) ? "Found" : "Missing"
-        b := LLARS_ToolsValidPath(right.Path) ? "Found" : "Missing"
+        a := LLARS_ToolsValidPath(left.Path) ? "Found" : (LLARS_PersonalToolCopy(left.Path) != "" ? "Saved" : "Missing")
+        b := LLARS_ToolsValidPath(right.Path) ? "Found" : (LLARS_PersonalToolCopy(right.Path) != "" ? "Saved" : "Missing")
     }
     else
         a := left.Name, b := right.Name
@@ -819,7 +911,7 @@ LLARS_HubToolsRefresh(pick := 0)
         tool := LLARSTools[index]
         ext := LLARS_ToolsExtension(tool.Path)
         StringUpper, ext, ext
-        available := LLARS_ToolsValidPath(tool.Path) ? "Found" : "Missing"
+        available := LLARS_ToolsValidPath(tool.Path) ? "Found" : (LLARS_PersonalToolCopy(tool.Path) != "" ? "Saved" : "Missing")
         row := LV_Add("", tool.Name, ext, available)
         if (row)
             LLARS_HubToolsRowMap.Push(index)
@@ -909,7 +1001,7 @@ LLARS_HubToolsShowSelected()
     StringUpper, ext, ext
     GuiControl, 1:, HubToolsName, % tool.Name
     GuiControl, 1:, HubToolsType, % "File type: " . ext
-    GuiControl, 1:, HubToolsStatus, % (LLARS_ToolsValidPath(tool.Path) ? "File found - runtime/association not checked" : "File missing - use Edit Tools to update the path")
+    GuiControl, 1:, HubToolsStatus, % (LLARS_ToolsValidPath(tool.Path) ? "File found - runtime/association not checked" : (LLARS_PersonalToolCopy(tool.Path) != "" ? "Original missing - saved copy available" : "File missing - use Edit Tools to update the path"))
     GuiControl, 1:, HubToolsPath, % tool.Path
     LLARS_HubToolsTabSwitch(LLARS_HubToolsTab)
 }
@@ -945,7 +1037,7 @@ LLARS_HubToolsTabSwitch(tab)
         info .= "`r`nDirectory: " . dir
         if (tool.PreviousPath != "")
             info .= "`r`nPrevious registered path: " . tool.PreviousPath
-        info .= "`r`n`r`nLLARS stores a reference, not a copy. File existence does not confirm that a required interpreter or association is installed."
+        info .= "`r`n`r`nSaved local copy: " . (LLARS_PersonalToolCopy(tool.Path) != "" ? "Available (verified before opening)" : "Not available yet") . "`r`nOnly the selected file is protected; installed programs may require other files or runtimes."
     }
     GuiControl, 1:, HubToolsReader, %info%
     GuiControlGet, readerHwnd, 1:Hwnd, HubToolsReader
@@ -1150,6 +1242,7 @@ LLARS_HubQuickDifficulty(rank)
 ; apart in design or hiding the complete inline instructions.
 LLARS_HubLibraryHeading(view)
 {
+    global LLARS_GuideBrowsing
     if (view = "Favorites")
     {
         heading := "Favorites"
@@ -1191,6 +1284,8 @@ LLARS_HubLibraryHeading(view)
         subtitle := "Browse scripts and read their complete instructions."
     }
     GuiControl, 1:, HubLibraryTitle, %heading%
+    if LLARS_GuideBrowsing
+        subtitle := "Read a script guide. Choose Return to wizard when ready."
     GuiControl, 1:, HubLibrarySubtitle, %subtitle%
 }
 

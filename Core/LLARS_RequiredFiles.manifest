@@ -19,6 +19,12 @@ required	Core/LLARS_MovementAnalysis.ahk
 required	Core/LLARS_MovementTools.ahk
 required	Core/LLARS_MovementReview.ahk
 required	Core/LLARS_Config.ahk
+required	Core/LLARS_ConfigurationReview.ahk
+required	Core/LLARS_ConfigurationStudio.ahk
+required	Core/LLARS_ConfigurationStudioUI.ahk
+required	Core/LLARS_WorkspaceTransfer.ahk
+required	Core/LLARS_WorkspaceShared.ahk
+required	Core/LLARS_ReadinessContext.ahk
 required	Core/LLARS_FactoryConfigs.manifest
 required	Core/LLARS_FactoryConfigValues.manifest
 required	Backup/Config Backup.bat
@@ -33,9 +39,17 @@ required	Core/LLARS_Insights.ahk
 required	Core/LLARS_InsightsData.ahk
 required	Core/LLARS_InsightsReport.ahk
 required	Core/LLARS_InsightsHistoryUI.ahk
+required	Core/LLARS_InsightsStatistics.ahk
+required	Core/LLARS_InsightsTimelineUI.ahk
+required	Core/LLARS_HealthWizard.ahk
 required	Core/LLARS_CreatorFlow.ahk
 required	Core/LLARS_Support.ahk
 required	Core/LLARS_Update.ahk
+required	Core/LLARS_UpdateCenter.ahk
+required	Core/LLARS_ReleaseRecovery.ps1
+required	Core/LLARS_ReleaseActivation.ps1
+required	Core/LLARS_PersonalLibrary.ahk
+required	Core/LLARS_PersonalLibrary.ps1
 required	Core/LLARS_AHI.ahk
 required	Core/LLARS_AHI_Setup.ps1
 required	Core/LLARS_Core.ahk
@@ -90,6 +104,7 @@ required	Core/LLARS_LauncherGuideFormat.ahk
 required	Core/LLARS_InputSettingsUI.ahk
 required	Core/LLARS_GUI.ahk
 required	Core/LLARS_Labels.ahk
+required	Core/LLARS_DetectionReview.ahk
 required	Core/LLARS_Runtime.ahk
 required	Core/LLARS_ScriptBootstrap.ahk
 required	Assets/Logo/LLARS/LLARS Logo.ico

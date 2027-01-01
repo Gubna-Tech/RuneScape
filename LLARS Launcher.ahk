@@ -4,21 +4,22 @@
 
 ; LLARS ships the pinned AutoHotInterception runtime. The soft include keeps
 ; first launch working before AHI setup is complete; Standard input remains explicit opt-in.
-#Include *i %A_ScriptDir%\Vendor\AutoHotInterception\Lib\AutoHotInterception.ahk
-#Include %A_ScriptDir%\Core\LLARS_Timing.ahk
-#Include %A_ScriptDir%\Core\LLARS_Movement.ahk
-#Include %A_ScriptDir%\Core\LLARS_Config.ahk
-#Include %A_ScriptDir%\Core\LLARS_CreatorRegistry.ahk
-#Include %A_ScriptDir%\Core\LLARS_Packages.ahk
-#Include %A_ScriptDir%\Core\LLARS_AHI.ahk
-#Include %A_ScriptDir%\Core\LLARS_Update.ahk
-#Include %A_ScriptDir%\Core\LLARS_Targeting.ahk
-#Include %A_ScriptDir%\Core\LLARS_Visual.ahk
-#Include %A_ScriptDir%\Core\LLARS_LauncherGuideFormat.ahk
-#Include %A_ScriptDir%\Core\LLARS_LauncherUI.ahk
-#Include %A_ScriptDir%\Core\LLARS_LauncherPreferences.ahk
-#Include %A_ScriptDir%\Core\LLARS_HelpCenter.ahk
+#Include *i %A_LineFile%\..\Vendor\AutoHotInterception\Lib\AutoHotInterception.ahk
+#Include %A_LineFile%\..\Core\LLARS_Timing.ahk
+#Include %A_LineFile%\..\Core\LLARS_Movement.ahk
+#Include %A_LineFile%\..\Core\LLARS_Config.ahk
+#Include %A_LineFile%\..\Core\LLARS_CreatorRegistry.ahk
+#Include %A_LineFile%\..\Core\LLARS_Packages.ahk
+#Include %A_LineFile%\..\Core\LLARS_AHI.ahk
+#Include %A_LineFile%\..\Core\LLARS_Update.ahk
+#Include %A_LineFile%\..\Core\LLARS_Targeting.ahk
+#Include %A_LineFile%\..\Core\LLARS_Visual.ahk
+#Include %A_LineFile%\..\Core\LLARS_LauncherGuideFormat.ahk
+#Include %A_LineFile%\..\Core\LLARS_LauncherUI.ahk
+#Include %A_LineFile%\..\Core\LLARS_LauncherPreferences.ahk
+#Include %A_LineFile%\..\Core\LLARS_HelpCenter.ahk
 LLARS_OpenTimes := {start:LLARS_NowMS()}
+LLARS_WizardFresh := LLARS_WizardFreshInstall()
 LLARS_LaunchBatch := A_BatchLines
 SetBatchLines, -1
 LLARS_VisualEnsureIcon(A_ScriptDir)
@@ -62,6 +63,7 @@ if (!FileExist(A_ScriptDir . "\Core")
 ; Loads the local release version used by update checks and GUI titles.
 LLARS_GetVersion(A_ScriptDir)
 OnExit("LLARS_GitHubOnExit")
+OnExit("LLARS_PersonalAtExit")
 if !LLARS_CheckConfigCompatibility(A_ScriptDir)
 	ExitApp
 
@@ -94,14 +96,6 @@ if (LLARS_AHI_GateReady && LLARS_AHI_Mode(A_ScriptDir) = "ahi")
     if (!LLARS_AHI_FullyReady)
         LLARS_AHI_ShowRuntimeProblem(A_ScriptDir)
 }
-
-; =======================================================================
-; |     LLARS PATH SETUP     -     LLARS PATH SETUP                     |
-; =======================================================================
-
-; Script roots used by the Selector.
-LLARS_SCRIPTS_DIR := A_ScriptDir . "\Scripts"
-LLARS_MENU_ENTRY_SWAPPER_DIR := A_ScriptDir . "\Scripts - Menu Entry Swapper"
 
 ; ===================================================================
 ; |     ARRAY SETUP     -     ARRAY SETUP     -     ARRAY SETUP     |
@@ -154,7 +148,7 @@ LLARS_HubLastPointerX := 0
 LLARS_HubLastPointerY := 0
 LLARS_SelectorLoadPreferences()
 LLARS_OpenTimes.check := LLARS_NowMS()
-LLARS_CheckForUpdates()
+LLARS_CheckForUpdates(false,true)
 LLARS_OpenTimes.draw := LLARS_NowMS()
 LLARS_StartupStage("Opening Launcher", "Loading your workspace")
 
@@ -169,8 +163,15 @@ LLARS_StartupStage("Opening Launcher", "Loading your workspace")
 ; Native AHK launcher. No PowerShell/XAML UI or independent selector.
 ; The validated LLARS catalog and existing action handlers remain authoritative.
 LLARS_HubBuild()
+if (IsObject(LLARS_ReleaseObservation) && LLARS_ReleaseObservation.State="available")
+{
+    GuiControl, 1:, HubSettingsUpdateButton, Updates and Recovery (New)
+    TrayTip, LLARS Update, % LLARS_ReleaseObservation.Tag . " is available. Open Settings > Maintenance > Updates and Recovery.", 6, 1
+}
 LLARS_OpenTimes.ready := LLARS_NowMS()
 LLARS_ScriptBackupScanStart(LLARS_SelectorRegistry, A_ScriptDir)
+LLARS_PersonalQueue(A_ScriptDir)
+SetTimer, LLARS_PersonalPeriodic, 300000
 SetBatchLines, %LLARS_LaunchBatch%
 ; Scope these shortcuts to Launcher itself. Owned dialogs (including Help
 ; Center) retain their native Escape handling and their own shortcut contexts.
@@ -178,6 +179,8 @@ Hotkey, IfWinActive, % "ahk_id " . LLARSSelectorHwnd
 Hotkey, ^f, SelectorFocusSearch
 Hotkey, Esc, LauncherEscape
 Hotkey, IfWinActive
+if (LLARS_WizardFresh || LLARS_WizardPendingLaunch())
+    SetTimer, LLARS_WizardInvite, -1500
 return
 
 HubGoHome:
@@ -659,6 +662,15 @@ HubGoSettings:
 LLARS_HubPage("Settings")
 return
 
+HubSettingsCategory:
+if (LLARS_HubCurrentPage="Settings" && RegExMatch(A_GuiControl,"^HubSettingsTab([1-4])$",tabMatch))
+{
+    LLARS_HubSettingsSection := tabMatch1+0
+    LLARS_HubSettingsRender(true)
+    LLARS_HubPaintActionButtons()
+}
+return
+
 HubSettingsHeader:
 LLARS_LauncherAppearanceShow()
 return
@@ -740,13 +752,42 @@ LauncherPrefsGuiEscape:
 LLARS_LauncherPrefsClose()
 return
 
-#Include %A_ScriptDir%\Core\LLARS_InsightsData.ahk
-#Include %A_ScriptDir%\Core\LLARS_InsightsHistoryUI.ahk
+#Include %A_LineFile%\..\Core\LLARS_ConfigurationStudio.ahk
+#Include %A_LineFile%\..\Core\LLARS_ConfigurationStudioUI.ahk
+#Include %A_LineFile%\..\Core\LLARS_HealthWizard.ahk
+#Include %A_LineFile%\..\Core\LLARS_UpdateCenter.ahk
 
-#Include %A_ScriptDir%\Core\LLARS_MovementAnalysis.ahk
-#Include %A_ScriptDir%\Core\LLARS_MovementTools.ahk
-#Include %A_ScriptDir%\Core\LLARS_MovementReview.ahk
-#Include %A_ScriptDir%\Core\LLARS_MovementUI.ahk
+#Include %A_LineFile%\..\Core\LLARS_InsightsData.ahk
+#Include %A_LineFile%\..\Core\LLARS_InsightsHistoryUI.ahk
+
+#Include %A_LineFile%\..\Core\LLARS_MovementAnalysis.ahk
+#Include %A_LineFile%\..\Core\LLARS_MovementTools.ahk
+#Include %A_LineFile%\..\Core\LLARS_MovementReview.ahk
+#Include %A_LineFile%\..\Core\LLARS_MovementUI.ahk
+
+HubHealthCenter:
+LLARS_HealthOpen()
+return
+
+HubSetupWizard:
+LLARS_WizardOpen()
+return
+
+HubConfigurationStudio:
+LLARS_CSOpen()
+return
+
+HubReadinessCenter:
+LLARS_CSOpen(LLARS_HubSelected)
+return
+
+HubReturnWizard:
+LLARS_GuideReturnLibrary()
+return
+
+HubWorkspaceProfiles:
+LLARS_CSWorkspaceOpen()
+return
 
 HubSettingsInput:
 LLARS_InputSettingsContext := "Launcher"
@@ -788,10 +829,7 @@ else
 return
 
 HubSettingsUpdate:
-; Startup already performs its one-time automatic check. This action
-; intentionally opens the official release page rather than promising
-; a second check that the updater would suppress in this session.
-Run, https://github.com/Gubna-Tech/RuneScape/releases/latest
+LLARS_RecoveryOpen()
 return
 
 HubSettingsFolder:
@@ -907,9 +945,9 @@ TargetingGuiEscape:
 Gui, Targeting:Destroy
 return
 
-#Include %A_ScriptDir%\Core\LLARS_InputSettingsUI.ahk
-#Include %A_ScriptDir%\Core\LLARS_LauncherGlobalHotkeysUI.ahk
-#Include %A_ScriptDir%\Core\LLARS_LauncherRunSettingsUI.ahk
+#Include %A_LineFile%\..\Core\LLARS_InputSettingsUI.ahk
+#Include %A_LineFile%\..\Core\LLARS_LauncherGlobalHotkeysUI.ahk
+#Include %A_LineFile%\..\Core\LLARS_LauncherRunSettingsUI.ahk
 
 HubOpenRecent:
 ; ListBox A_EventInfo identifies the item actually double-clicked, even
@@ -1801,6 +1839,7 @@ LLARS_SelectorRefreshRegistry(selectName := "", showAll := false)
     LLARS_SelectorSavePreferences()
     LLARS_HubFilter()
     LLARS_HubRecentRefresh()
+    LLARS_PersonalQueue(A_ScriptDir)
     if (selectName != "")
     {
         LLARS_HubSelect(selectName)
@@ -3979,6 +4018,8 @@ LLARS_HubLaunchRequestedName := ""
 ; Do not launch while a Launcher preference or setup review dialog is open.
 if LLARS_LauncherPrefsDialogActive()
     return
+if (LLARS_CSHwnd && DllCall("IsWindow","Ptr",LLARS_CSHwnd))
+    return
 if (LLARSSetupReviewHwnd && DllCall("user32\IsWindow", "Ptr", LLARSSetupReviewHwnd))
     return
 ; Ignore pending actions while a child dialog owns the input.
@@ -4050,6 +4091,7 @@ LaunchSelectedScript(ScriptDirectory, ScriptFile, ScriptDisplayName := "")
 		return false
 	}
 
+	LLARS_WizardRememberLaunch()
 	LLARS_SelectorRememberRecent(ScriptDisplayName)
 	LLARS_LauncherSaveSession()
 
@@ -4102,4 +4144,4 @@ Exitapp
 CloseError:	
 ExitApp
 
-#Include %A_ScriptDir%\Core\LLARS_ToolHub.ahk
+#Include %A_LineFile%\..\Core\LLARS_ToolHub.ahk
