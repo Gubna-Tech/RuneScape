@@ -245,6 +245,7 @@ else if (EternalTreeState = "Wait Tree Gone")
 						EternalTreeSignatureAbsentStartTick := 0
 						EternalTreeEstablishAbsentChecks := 0
 						EternalTreeEstablishAbsentStartTick := 0
+						LLARS_DeveloperDetectionClear()
 						EternalTreeState := "Find Tree"
 					}
 				}
@@ -393,6 +394,7 @@ else if (EternalTreeState = "Wait Tree Gone")
 			EternalTreeSignatureAbsentStartTick := 0
 			EternalTreeEstablishAbsentChecks := 0
 			EternalTreeEstablishAbsentStartTick := 0
+			LLARS_DeveloperDetectionClear()
 			EternalTreeState := "Find Tree"
 		}
 		else

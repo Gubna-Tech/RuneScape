@@ -802,6 +802,7 @@ Divination_FindBestDepositCandidateFromCapture(capture, ByRef foundX, ByRef foun
 				bestBodySamples := bodySamples
 				bestBodyWidth := bodyWidth
 				bestBodyHeight := bodyHeight
+				bestBounds := [minX, minY, maxX, maxY]
 				foundX := Round(sumX / Max(1, bodySamples))
 				foundY := Round(sumY / Max(1, bodySamples))
 				targetScore := candidateScore
@@ -815,6 +816,7 @@ Divination_FindBestDepositCandidateFromCapture(capture, ByRef foundX, ByRef foun
 
 	if (bestBodySamples > 0)
 	{
+		LLARS_DeveloperDetectionSelected(capture, "Deposit body", foundX, foundY, bestBodySamples, targetDensity, bestBounds)
 		LLARS_DeveloperAction("Divination || Deposit body selected || Samples=" . bestBodySamples . " || Spread=" . bestBodyWidth . "x" . bestBodyHeight)
 		return true
 	}
@@ -1257,6 +1259,7 @@ Divination_ClearResourceTarget()
 	DivinationResourceStartDensity := 0
 	DivinationResourceTrackingEstablished := false
 	DivinationResourceSignature := ""
+	LLARS_DeveloperDetectionClear()
 	DivinationResourceSignatureAbsentChecks := 0
 	DivinationResourceSignatureAbsentStartTick := 0
 	DivinationEnrichedScanTick := 0
@@ -1844,6 +1847,7 @@ Divination_FindSmallNormalWispFromCapture(capture, ByRef foundX, ByRef foundY, B
 			foundY := candidateY
 			targetScore := candidateScore
 			targetDensity := candidateDensity
+			LLARS_DeveloperDetectionSelected(capture, "Small wisp", foundX, foundY, wispSamples, targetDensity)
 			return true
 		}
 
@@ -1933,7 +1937,7 @@ Divination_FindActivatedNormalFromCapture(capture, originX, originY, ByRef found
 		candidateScore := 0
 		candidateDensity := 0
 
-		if !LLARS_ColorFindLargeClusterFromCapture(capture, "Divination_IsResourceColor", candidateX, candidateY, candidateScore, candidateDensity, 10, 4, 48, 8, 8, 2, 20, 4, "center-biased")
+		if !LLARS_ColorFindLargeClusterFromCaptureImpl(capture, "Divination_IsResourceColor", candidateX, candidateY, candidateScore, candidateDensity, 10, 4, 48, 8, 8, 2, 20, 4, "center-biased", false)
 			break
 
 		enrichedSamples := 0
@@ -1970,6 +1974,8 @@ Divination_FindActivatedNormalFromCapture(capture, originX, originY, ByRef found
 		Divination_MaskCaptureArea(capture, candidateX, candidateY, 58)
 	}
 
+	if (foundX != "")
+		LLARS_DeveloperDetectionSelected(capture, "Activated spring", foundX, foundY, targetScore, targetDensity)
 	return (foundX != "")
 }
 

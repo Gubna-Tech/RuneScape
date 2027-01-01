@@ -82,7 +82,6 @@ AFKCombatSetup()
     AFKCombat_SetupHotkey("Prayer Powder", "Activated Prayer Powder")
     AFKCombat_SetupHotkey("Summon", "Familiar Summoned")
     AFKCombat_SetupHotkey("Saradomin Brew", "Saradomin Brew Dose Consumed")
-    AFKCombat_SetupLoot()
     AFKCombat_SetupCannon()
     AFKCombat_SetupBindingContract()
 }
@@ -168,35 +167,6 @@ AFKCombat_MouseMoveAction()
         return
     LLARS_InputMouseMove(x, y, RandomSpeed)
     AFKCombat_ShowTooltip("Activated Anti-AFK")
-}
-
-AFKCombat_SetupLoot()
-{
-    if !LLARS_ConfigReadBool("Loot")
-        return
-
-    AFKCombat_ScheduleLoot()
-    LLARS_SetStatus("Looting", "Auto-Loot")
-    LLARS_PressKey("Space")
-    AFKCombat_ShowTooltip("Auto-Loot Activated")
-}
-
-AFKCombat_ScheduleLoot()
-{
-    global AFKCombatTimers
-    AFKCombatTimers["Loot"] := LLARS_TimerOnce("Loot", Func("AFKCombat_LootTimer"))
-}
-
-AFKCombat_LootTimer()
-{
-    if !LLARS_RunActive()
-        return
-
-    AFKCombat_ScheduleLoot()
-    DisableButton()
-    LLARS_SetStatus("Looting", "Auto-Loot")
-    LLARS_PressKey("Space")
-    AFKCombat_ShowTooltip("Auto-Loot Activated")
 }
 
 AFKCombat_SetupCannon()
