@@ -14,3 +14,7 @@ STEPS TO RUN
 1. Check the Setup Checklist and resolve any Missing or Invalid entries before starting.
 
 2. Press Start and choose how long you want to run. Watch the first tree selection and make sure the script clicks the Eternal Tree, then waits for it to be depleted before selecting another.
+
+DETECTION DEBUGGING
+
+Open Developer Mode during a run to see detection markers directly on the game client. The console stays the same size. In Debug Tools, choose Latest to follow new targets automatically, Acquisition to review the detected cluster or tracked anchor, or Signature to view the current canopy/resource pattern. Open Detection Overlay Settings to change point size, anchor size, region line width, colors, outlines and which markers appear. Live color swatches sit alongside the hex fields. Apply saves choices in %LOCALAPPDATA%\LLARS\Preferences.ini for future runs. By default yellow marks the anchor, blue marks samples and bounds, and green/red mark matched/missing signature points. A missed tracking check marks the last known anchor in the missing color; confirmed depletion clears the markers; a new detection replaces them. The click-through overlay stays visible during ordinary frame captures and live inspector reads, including when the pointer rests on a marker. Verified-click checks and other reads that cannot safely exclude the overlay may briefly hide it. It hides when the game loses focus. Keep Developer Mode outside the game client. The overlay is read-only and does not change target selection.

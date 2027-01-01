@@ -5,7 +5,7 @@ BEFORE YOU START
 
 - Equip your combat gear and put an aggression potion or flask on the action bar. It is required for runs longer than 10 minutes.
 
-- Other potions, prayers, abilities, looting and contract binding are optional; configure them only if you plan to use them.
+- Other potions, prayers, abilities and contract binding are optional; configure them only if you plan to use them.
 
 STEPS TO RUN
 
@@ -23,7 +23,6 @@ OPTIONAL SETTINGS
 
 - [AFK]: Optional idle actions and timing.
 
-- [Loot]: Optional ground-item pickup using Space; enable only if desired.
 
 - [Cannon Restock]: Enable only if restocking a cannon; capture its location in Setup > Coordinates.
 
